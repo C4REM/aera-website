@@ -78,7 +78,7 @@ PAGES = {
         kind='project', creator='vance', genre='Commercial'),
     'headspace': dict(
         title='Headspace | Award-Winning Short Film by Jack Careem | Aera',
-        desc='Headspace: a psychological thriller about one man and the other versions of him, by Jack Careem. UAE Student Film Award winner; screening at HollyShorts MENA 2027.',
+        desc='Headspace: a psychological thriller by Jack Careem about one man and his alter ego. Winner of the UAE Student Film Award and Best Editing at Dune Creative Festival.',
         og='og-headspace.jpg', kind='project', creator='jack', genre='Psychological thriller', type='Movie',
         award=['UAE Student Film Award, The Black Sheep Film Festival 2026', 'Best Editing, Dune Creative Festival 2026']),
     'warwick-application': dict(
