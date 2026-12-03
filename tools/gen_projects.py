@@ -36,11 +36,12 @@ P['headspace'] = dict(
     hero=(H + 'falling.webp', 'Nolan falling backwards through total darkness'), dark=True, origin='50% 45%',
     logline='Nolan isn’t the only version of himself in the room. A psychological thriller about the things people keep to themselves.',
     billing=[('Written, directed, edited & scored by', 'Jack Careem'), ('Starring', 'Andrija Jovanovic'), ('Year', '2025'),
-             ('Running time', '12 min 55 sec')],
+             ('Next screening', 'HollyShorts MENA, Dubai<br>14–17 January 2027')],
     laurels=[('assets/img/awards/black-sheep-winner.png?v=20261123b', 'Winner, UAE Student Film Award, The Black Sheep Film Festival, 14th edition, 2026'),
              ('assets/img/awards/dune-editing.svg?v=20261123b', 'Winner, Best Editing, Dune Creative Festival 2026'),
              ('assets/img/awards/dune-cinematography-nominee.svg?v=20261123b', 'Nominee, Best Cinematography, Dune Creative Festival 2026'),
-             ('assets/img/awards/dune-mise-en-scene.svg?v=20261123b', 'Nominee, Best Mise en Scène, Dune Creative Festival 2026')],
+             ('assets/img/awards/dune-mise-en-scene.svg?v=20261123b', 'Nominee, Best Mise en Scène, Dune Creative Festival 2026'),
+             ('assets/img/awards/hollyshorts-dubai.svg?v=20261123b', 'Official selection, HollyShorts MENA, Dubai, January 2027')],
     frames=[(H + 'library.webp', 'Nolan stands still in a library while blurred figures rush past him'),
             (H + 'mirror.webp', 'Nolan sits facing another version of himself across a mirrored pillar'),
             (H + 'floor.webp', 'Nolan sits on the floor of a dark stage beside a tipped-over chair'),
@@ -52,15 +53,16 @@ P['headspace'] = dict(
                 'It’s built like a thriller, but it’s about men’s mental health, and how long you can carry something on your own before you have to say it out loud.']),
             ('reel', 0, 4),
             ('text', 'Making it', [
-                'Headspace was Jack’s first script, written as his final BTEC project at Sunmarke School in Dubai. Andrija Jovanovic plays both Nolan and his alter ego, and Jack shot it with Vaino Ritari over eleven days across the UAE, from the Mohammed Bin Rashid Library to the Al Madam ghost village.',
-                'Very little went to plan. A museum closed early for Eid, the black box was double-booked, permit checks ate into night shoots, the mirror smash had one take and the gimbal gave out on the final day.',
+                'Headspace was Jack’s first script, written as his final BTEC project at Sunmarke School in Dubai. Andrija Jovanovic plays both Nolan and his alter ego, and Jack shot it with Vaino Ritari over eleven days across the UAE.',
+                'The shoot ran from late nights in the Mohammed Bin Rashid Library to a black void built in the school’s black box, where the mirror smash was captured in a single take, and wrapped in the scorching heat of the Al Madam ghost village.',
                 'Then six weeks in the edit. Jack taught himself rotoscoping to build more than 19 VFX shots, with three or four Nolans sharing a frame, and wrote the original score himself. Those sequences won Best Editing at Dune.']),
             ('reel', 4, 6),
             ('ledger', 'Festival run', [('2026', 'The Black Sheep Film Festival, Dubai', 'UAE Student Film Award · Winner'),
                                         ('2026', 'Dune Creative Festival', 'Best Editing · Winner'),
                                         ('2026', 'Dune Creative Festival', 'Best Cinematography · Nominee'),
-                                        ('2026', 'Dune Creative Festival', 'Best Mise en Scène · Nominee')]),
-            ('note', 'The UAE Student Film Award was new at Black Sheep’s fourteenth edition, the first year SAE Dubai opened its festival to students from across the country.')])
+                                        ('2026', 'Dune Creative Festival', 'Best Mise en Scène · Nominee'),
+                                        ('2027', 'HollyShorts MENA, Dubai', 'Official selection')]),
+            ('note', 'The UAE Student Film Award was new at Black Sheep’s fourteenth edition, the first year SAE Dubai opened its festival to students from across the country. HollyShorts MENA is the Dubai edition of the Oscar and BAFTA qualifying HollyShorts festival.')])
 
 h, g = imgs('never-felt-so-alone')
 P['never-felt-so-alone'] = dict(
