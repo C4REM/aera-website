@@ -49,8 +49,8 @@ P['headspace'] = dict(
             (H + 'red.webp', 'A kaleidoscope of red-lit doorways, Nolan standing in each one'),
             (H + 'run.webp', 'A blurred figure runs through a dim corridor')],
     blocks=[('text', 'The film', [
-                'Every version of Nolan wants something different. One argues, one runs, one stands perfectly still while everyone else rushes past. The film puts them in the same frame until it’s hard to tell which one is really him.',
-                'It’s built like a thriller, but it’s about men’s mental health, and how long you can carry something on your own before you have to say it out loud.']),
+                'Nolan has spent years keeping his doubts to himself. In Headspace they take a body of their own: the Alter Ego, the physical form of every insecurity he has ever carried. It follows him through the library, waits in every doorway and pushes harder the further he runs, until Nolan finally snaps.',
+                'It’s built like a thriller, but it’s about men’s mental health, and what it takes to stop carrying something alone and open up to the people closest to you.']),
             ('reel', 0, 4),
             ('text', 'Making it', [
                 'Headspace was Jack’s first script, written as his final BTEC project at Sunmarke School in Dubai. Andrija Jovanovic plays both Nolan and his alter ego, and Jack shot it with Vaino Ritari over eleven days across the UAE.',
