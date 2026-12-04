@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Aera</title>
+<link rel="icon" type="image/svg+xml" href="/assets/img/logo/aera-monogram-favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/client/client.css">
+<style>
+.wrap{max-width:820px;margin:0 auto;padding:0 24px}
+.top{padding:18px 0}
+.hero{padding:26px 0 44px}
+.hero .k{font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:var(--gold)}
+.hero h1{font-size:clamp(34px,6vw,54px);line-height:1.05;margin:10px 0 14px}
+.hero p{margin:0;max-width:600px;color:#CFC4B0;font-size:17px;line-height:1.6}
+section{padding:44px 0;border-bottom:1px solid var(--line)}
+section:last-of-type{border-bottom:0}
+h2{font-family:var(--display);font-weight:400;font-size:30px;margin:0 0 22px}
+.items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.item{background:#FBF8F2;border:1px solid var(--line);border-radius:6px;padding:20px}
+.item .n{font-family:var(--display);font-size:15px;color:var(--gold-ink)}
+.item h3{margin:6px 0 6px;font-size:17px;font-weight:600}
+.item p{margin:0;font-size:15px;color:var(--ink2);line-height:1.55}
+.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;counter-reset:s}
+.steps li{counter-increment:s;font-size:15.5px;line-height:1.55}
+.steps li::before{content:counter(s);display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--brown);color:var(--cream);font-size:13px;margin-bottom:10px}
+.steps b{display:block;font-weight:600;margin-bottom:2px}
+.cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:6px}
+.note{font-size:14px;color:var(--muted);margin:18px 0 0}
+@media(max-width:700px){.items,.steps{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="wrap top"><a class="mark" href="/"><svg viewBox="61 51 78 98" fill="none" aria-hidden="true"><path d="M100,60 L70,100 L130,100 Z M100,140 L70,100 M130,100 L100,140 M82,85 L118,85 M82,115 L118,115" stroke="#C2A878" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg><span>AERA</span></a></div>
+  <div class="wrap hero"><div class="k">Prepared for</div><h1 class="display" id="name">&nbsp;</h1><p id="hook"></p></div>
+</header>
+<main class="wrap" id="app">
+  <section><h2>What we'd make for you</h2><div class="items" id="items"><div class="skeleton" style="height:150px"></div><div class="skeleton" style="height:150px"></div><div class="skeleton" style="height:150px"></div></div></section>
+  <section><h2>How it works</h2>
+    <ol class="steps">
+      <li><b>A quick chat</b>Fifteen minutes, free, to hear what you need and what's coming up.</li>
+      <li><b>One visit</b>We shoot photo and video together, usually in two or three hours, around your day.</li>
+      <li><b>Ready to post</b>Edited photos and videos within a week, sized for every platform.</li>
+    </ol></section>
+  <section><h2>Who we are</h2>
+    <p style="margin:0 0 12px;font-size:16.5px;line-height:1.65;max-width:640px">Aera is a small photo and film studio in Leeds. We work with independent businesses, bands and events, and we price for independent budgets rather than agency ones.</p>
+    <p style="margin:0"><a href="/work.html">See our work</a></p></section>
+  <section><h2>Shall we talk?</h2>
+    <div class="cta"><a class="btn" id="book" href="/enquire/">Book a free 15-minute call</a><a class="btn ghost" id="mail" href="mailto:bookings@aerastudios.org">Email Jack</a></div>
+    <p class="note">No pressure. We'll quote after the call, once we know what would actually be useful.</p></section>
+</main>
+<footer class="band foot" style="padding:16px 24px"><b>Aera</b> · Photo and film studio · Leeds · aerastudios.org</footer>
+<script>
+(async function(){
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const key = location.hash.slice(1).split('?')[0];
+  const preview = /[?&]preview/.test(location.hash);
+  let o;
+  try { const r = await fetch('/api/outline', { headers: Object.assign({ 'X-Key': key }, preview ? { 'X-Preview': '1' } : {}), cache: 'no-store' }); if (!r.ok) throw 0; o = await r.json(); }
+  catch { document.getElementById('name').textContent = 'Aera'; document.getElementById('hook').textContent = "This page isn't available any more."; document.getElementById('app').innerHTML = '<section><p><a href="/">Visit aerastudios.org</a></p></section>'; return; }
+  document.title = o.name + ' · Aera';
+  document.getElementById('name').textContent = o.name;
+  document.getElementById('hook').textContent = o.hook;
+  document.getElementById('items').innerHTML = o.items.map(([t, d], i) => `<div class="item fade-in" style="animation-delay:${i * 80}ms"><div class="n">0${i + 1}</div><h3>${esc(t)}</h3><p>${esc(d)}</p></div>`).join('');
+  document.getElementById('book').href = '/enquire/?type=' + encodeURIComponent(o.enquire || 'business');
+  document.getElementById('mail').href = 'mailto:bookings@aerastudios.org?subject=' + encodeURIComponent('Hello from ' + o.name);
+})();
+</script>
+</body>
+</html>

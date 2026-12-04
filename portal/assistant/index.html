@@ -96,6 +96,7 @@ details.imp .row{display:flex;gap:10px;align-items:center;margin-top:10px}
 .mail textarea{min-height:260px;resize:vertical;overflow:hidden}
 .mail .acts{margin-top:10px}
 .mail a.btn{text-decoration:none;display:inline-block}
+.olrow{font-size:13px;margin:0 0 8px;opacity:.85}
 </style>
 </head>
 <body>
@@ -220,16 +221,25 @@ details.imp .row{display:flex;gap:10px;align-items:center;margin-top:10px}
     ].join('\n');
     return { subject, body };
   }
+  const outlineLink = l => l.outlineKey ? location.origin + '/o/#' + l.outlineKey : '';
+  function withOutline(l, body){
+    const link = outlineLink(l); if (!link || body.indexOf('/o/#') !== -1) return body;
+    const para = `I've put together a short page on what we'd make for ${l.name}: ${link}`;
+    const at = body.search(/\n\n(No pressure|Thanks,)/);
+    return at === -1 ? body + '\n\n' + para : body.slice(0, at) + '\n\n' + para + body.slice(at);
+  }
   function mailFor(l){
     const d = defaultMail(l);
-    return { subject: l.draftSubject || d.subject, body: l.draft || d.body };
+    return { subject: l.draftSubject || d.subject, body: withOutline(l, l.draft || d.body) };
   }
   function mailtoFor(l, m){
     return 'mailto:' + encodeURIComponent(l.email || '') + '?subject=' + encodeURIComponent(m.subject) + '&body=' + encodeURIComponent(m.body);
   }
   function mailBlock(l){
     const m = mailFor(l), id = esc(l.id);
+    const ol = outlineLink(l);
     return `<div class="mail"><div class="pl">Draft email${l.draft ? '<span>Saved</span>' : ''}</div>
+      ${ol ? `<p class="olrow">Their page: <a href="${esc(ol)}?preview" target="_blank" rel="noopener">Preview ↗</a><span id="ov-${id}"></span></p>` : ''}
       <input id="ms-${id}" value="${esc(m.subject)}" aria-label="Subject">
       <textarea id="mb-${id}" aria-label="Email">${esc(m.body)}</textarea>
       <div class="acts">
@@ -257,7 +267,7 @@ details.imp .row{display:flex;gap:10px;align-items:center;margin-top:10px}
       ${(l.signals||[]).length?`<div class="chips">${l.signals.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:''}
       ${l.assessment?`<p class="text">${esc(l.assessment)}</p>`:''}
       ${links?`<div class="links">${links}</div>`:''}
-      <div class="acts">${acts}<button class="btn ghost" data-a="mail" data-id="${esc(l.id)}">${openMail[l.id] ? 'Hide email' : 'Draft email'}</button></div>${openMail[l.id] ? mailBlock(l) : ''}${l.status === 'Pursuing' ? pitchBlock(l) : ''}</article>`;
+      <div class="acts">${acts}<button class="btn" data-a="email-them" data-id="${esc(l.id)}">Email them</button><button class="btn ghost" data-a="mail" data-id="${esc(l.id)}">${openMail[l.id] ? 'Hide email' : 'Draft email'}</button>${l.outlineSent ? `<span class="state">Page sent ${esc(l.outlineSent)}</span>` : ''}</div>${openMail[l.id] ? mailBlock(l) : ''}${l.status === 'Pursuing' ? pitchBlock(l) : ''}</article>`;
   }
 
   function render(){
@@ -280,10 +290,26 @@ details.imp .row{display:flex;gap:10px;align-items:center;margin-top:10px}
     leads = (await api(LEADS,'PUT',{ id, status, ...(extra||{}) })).leads;
   }
 
+  async function showViews(id){
+    try { const r = await api('/portal/api/outline?lead=' + encodeURIComponent(id), 'GET'); const el = document.getElementById('ov-' + id);
+      if (el && r.key) el.textContent = r.views ? ` · opened ${r.views} time${r.views > 1 ? 's' : ''}, last ${new Date(r.lastView).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : ' · not opened yet'; } catch(_){}
+  }
   $('list').addEventListener('click', async e => {
     const b = e.target.closest('button[data-a]'); if (!b) return;
     const id = b.dataset.id, l = leads.find(x => x.id === id); if (!l) return;
-    if (b.dataset.a === 'mail'){ openMail[id] = !openMail[id]; render(); return; }
+    if (b.dataset.a === 'mail'){ openMail[id] = !openMail[id]; render(); if (openMail[id] && l.outlineKey) showViews(id); return; }
+    if (b.dataset.a === 'email-them'){
+      b.disabled = true; b.textContent = 'Making their page…';
+      try {
+        const { key } = await api('/portal/api/outline', 'POST', { lead: id });
+        l.outlineKey = key; l.outlineSent = new Date().toISOString().slice(0, 10);
+        openMail[id] = true; render();
+        const m = mailFor(l); location.href = mailtoFor(l, m);
+        say(l.email ? 'Draft opened in Mail with their page linked' : 'No email address for them yet: the draft is below to copy');
+        showViews(id);
+      } catch(err){ say(err.message || 'Could not make their page'); render(); }
+      return;
+    }
     if (b.dataset.a.indexOf('mail-') === 0){
       const subj = document.getElementById('ms-' + id), body = document.getElementById('mb-' + id);
       if (b.dataset.a === 'mail-copy'){

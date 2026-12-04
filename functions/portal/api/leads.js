@@ -65,6 +65,9 @@ function clean(body, existing = {}) {
       if (url) return 'ready';
       return pick(body.pitchStatus ?? existing.pitchStatus, PITCH, '');
     })(),
+    // set by outline.js only: the lead's personalised outline page
+    outlineKey: existing.outlineKey || '',
+    outlineSent: existing.outlineSent || '',
     updated:    new Date().toISOString()
   };
 }
