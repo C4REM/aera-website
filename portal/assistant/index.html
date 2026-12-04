@@ -97,6 +97,7 @@ details.imp .row{display:flex;gap:10px;align-items:center;margin-top:10px}
 .mail .acts{margin-top:10px}
 .mail a.btn{text-decoration:none;display:inline-block}
 .olrow{font-size:13px;margin:0 0 8px;opacity:.85}
+.pimg{display:block;border-radius:10px;overflow:hidden;margin:0 0 12px;border:1px solid rgba(255,255,255,.08)}.pimg img{display:block;width:100%}
 </style>
 </head>
 <body>
@@ -163,11 +164,14 @@ details.imp .row{display:flex;gap:10px;align-items:center;margin-top:10px}
   }
 
   function promptFor(l){
-    return ['Build the Aera pitch for ' + l.name + ' (' + [l.type, l.area].filter(Boolean).join(', ') + ').',
-      'Use the pitch template in the Aera project (templates/pitch-presenter): a website mock-up, an Instagram kit and the presenter page, all in their own visual identity, not Aera\'s.',
+    return ['Build the full Aera pitch for ' + l.name + ' (' + [l.type, l.area].filter(Boolean).join(', ') + ') and get the email ready, the same way as Cheena Chatti.',
+      (l.website ? 'Website: ' + l.website : ''), (l.instagram ? 'Instagram: ' + l.instagram : ''), (l.facebook ? 'Facebook: ' + l.facebook : ''), (l.email ? 'Email: ' + l.email : 'No email address yet: find one if you can.'),
       'My notes on them: ' + (l.assessment || 'none') + (l.signals && l.signals.length ? ' Signals: ' + l.signals.join(', ') + '.' : ''),
-      (l.facebook ? 'Facebook: ' + l.facebook : ''), (l.website ? 'Website: ' + l.website : ''),
-      'Publish it as a private artifact and give me the link so I can add it in the portal.'].filter(Boolean).join('\n');
+      '1. Research their brand identity (look, type, colours, voice) and who their customers are.',
+      '2. Decide what would win them over: a website, an Instagram, a film, photography, or a mix. Only build what fits them.',
+      '3. Build the pitch page at aerastudios.org/for/<slug> in their own visual identity, with mock-ups of what we would make and a short personalised summary of what Aera offers them. Make the PDF and the email preview image too, and push them live.',
+      '4. Write the email in Aera\'s voice with the preview image linking to the page, and save it as a draft from jack@aerastudios.org.',
+      '5. Set the lead\'s forSlug and draftAt in the portal so the Assistant shows it.'].filter(Boolean).join('\n');
   }
   function editPromptFor(l){ return 'Update the pitch for ' + l.name + ' (' + l.pitchUrl + '). Republish it to the same link so the portal shows it. Changes I want: '; }
   function pitchBlock(l){
@@ -250,6 +254,25 @@ details.imp .row{display:flex;gap:10px;align-items:center;margin-top:10px}
       </div></div>`;
   }
 
+  const openPitch = {};
+  function pitchMail(l){
+    const id = esc(l.id), base = 'https://aerastudios.org/for/' + l.forSlug;
+    if (!l.forSlug){
+      const req = shown['req-' + l.id];
+      return `<div class="mail"><div class="pl">Their pitch</div>
+        <p class="text" style="margin:0 0 10px">There's no pitch built for ${esc(l.name)} yet. Claude researches their brand and audience, builds what would win them over (website, Instagram, film, photos), makes the page, PDF and email image, and saves the email as a draft.</p>
+        <div class="acts"><button class="btn" data-a="pitch-request" data-id="${id}">${l.pitchStatus === 'requested' ? 'Copy the request again' : 'Ask Claude to build it'}</button><button class="btn ghost" data-a="email-quick" data-id="${id}">Quick email instead</button></div>
+        ${req ? `<div class="reveal"><p>Copied. Paste it into Claude (the Aera project).</p><textarea readonly rows="6">${esc(req)}</textarea><a class="btn ghost" href="${esc(CLAUDE_URL)}" target="_blank" rel="noopener">Open Claude ↗</a></div>` : ''}</div>`;
+    }
+    return `<div class="mail"><div class="pl">Pitch email${l.draftAt ? `<span>Draft ready ${esc(l.draftAt)}</span>` : ''}</div>
+      <a href="${esc(base)}" target="_blank" rel="noopener" class="pimg"><img src="/for/img/${esc(l.forSlug)}-preview.jpg" alt="Email preview for ${esc(l.name)}" loading="lazy"></a>
+      <div class="acts">
+        ${l.draftAt ? `<a class="btn" href="https://mail.google.com/mail/u/0/#drafts" target="_blank" rel="noopener">Open the draft</a>` : `<button class="btn" data-a="pitch-request" data-id="${id}">Ask Claude to write the draft</button>`}
+        <a class="btn ghost" href="${esc(base)}" target="_blank" rel="noopener">Their page ↗</a>
+        <a class="btn ghost" href="${esc(base)}.pdf" target="_blank" rel="noopener">PDF ↗</a>
+      </div>
+      <p class="olrow" style="margin-top:8px">${l.draftAt ? 'The draft is in your Drafts (Mail and Gmail), sending from jack@aerastudios.org. Check it, then send.' : 'The page and PDF are live; the email draft hasn\'t been written yet.'}</p></div>`;
+  }
   function card(l, i){
     const links = [
       ok(l.website)   && `<a href="${esc(l.website)}" target="_blank" rel="noopener noreferrer">Website ↗</a>`,
@@ -267,7 +290,7 @@ details.imp .row{display:flex;gap:10px;align-items:center;margin-top:10px}
       ${(l.signals||[]).length?`<div class="chips">${l.signals.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:''}
       ${l.assessment?`<p class="text">${esc(l.assessment)}</p>`:''}
       ${links?`<div class="links">${links}</div>`:''}
-      <div class="acts">${acts}<button class="btn" data-a="email-them" data-id="${esc(l.id)}">Email them</button><button class="btn ghost" data-a="mail" data-id="${esc(l.id)}">${openMail[l.id] ? 'Hide email' : 'Draft email'}</button>${l.outlineSent ? `<span class="state">Page sent ${esc(l.outlineSent)}</span>` : ''}</div>${openMail[l.id] ? mailBlock(l) : ''}${l.status === 'Pursuing' ? pitchBlock(l) : ''}</article>`;
+      <div class="acts">${acts}<button class="btn" data-a="email-them" data-id="${esc(l.id)}">${l.forSlug ? (openPitch[l.id] ? 'Hide pitch email' : 'Email them') : l.pitchStatus === 'requested' && !l.pitchUrl ? 'Pitch being built' : 'Email them'}</button><button class="btn ghost" data-a="mail" data-id="${esc(l.id)}">${openMail[l.id] ? 'Hide email' : 'Draft email'}</button>${l.outlineSent ? `<span class="state">Page sent ${esc(l.outlineSent)}</span>` : ''}</div>${openPitch[l.id] ? pitchMail(l) : ''}${openMail[l.id] ? mailBlock(l) : ''}${l.status === 'Pursuing' ? pitchBlock(l) : ''}</article>`;
   }
 
   function render(){
@@ -298,13 +321,14 @@ details.imp .row{display:flex;gap:10px;align-items:center;margin-top:10px}
     const b = e.target.closest('button[data-a]'); if (!b) return;
     const id = b.dataset.id, l = leads.find(x => x.id === id); if (!l) return;
     if (b.dataset.a === 'mail'){ openMail[id] = !openMail[id]; render(); if (openMail[id] && l.outlineKey) showViews(id); return; }
-    if (b.dataset.a === 'email-them'){
+    if (b.dataset.a === 'email-them'){ openPitch[id] = !openPitch[id]; render(); return; }
+    if (b.dataset.a === 'email-quick'){
       b.disabled = true; b.textContent = 'Making their page…';
       try {
         const { key } = await api('/portal/api/outline', 'POST', { lead: id });
         l.outlineKey = key; l.outlineSent = new Date().toISOString().slice(0, 10);
-        openMail[id] = true; render();
-        const m = mailFor(l); location.href = mailtoFor(l, m);
+        openMail[id] = true; openPitch[id] = false; render();
+        location.href = mailtoFor(l, mailFor(l));
         say(l.email ? 'Draft opened in Mail with their page linked' : 'No email address for them yet: the draft is below to copy');
         showViews(id);
       } catch(err){ say(err.message || 'Could not make their page'); render(); }
@@ -326,7 +350,7 @@ details.imp .row{display:flex;gap:10px;align-items:center;margin-top:10px}
       if (a === 'pitch-request' || a === 'pitch-edit'){
         const text = a === 'pitch-request' ? promptFor(l) : editPromptFor(l);
         try { await navigator.clipboard.writeText(text); } catch(_){}
-        shown[id] = { text };
+        shown[id] = { text }; if (openPitch[id]) { shown['req-' + id] = text; delete shown[id]; }
         try { if (a === 'pitch-request' && !l.pitchStatus) await setStatus(id, 'Pursuing', { pitchStatus: 'requested' }); } catch(_){}
         say('Prompt copied. Paste it into Claude.'); render();
       } else if (a === 'pitch-link'){ shown[id] = Object.assign({}, shown[id], { link: true }); render(); }

@@ -66,6 +66,9 @@ function clean(body, existing = {}) {
       return pick(body.pitchStatus ?? existing.pitchStatus, PITCH, '');
     })(),
     // set by outline.js only: the lead's personalised outline page
+    // bespoke pitch built by Claude: aerastudios.org/for/<forSlug> (+ .pdf, img/<slug>-preview.jpg)
+    forSlug:    /^[a-z0-9-]{2,60}$/.test(body.forSlug ?? existing.forSlug ?? '') ? (body.forSlug ?? existing.forSlug) : '',
+    draftAt:    /^\d{4}-\d{2}-\d{2}$/.test(body.draftAt ?? existing.draftAt ?? '') ? (body.draftAt ?? existing.draftAt) : '',
     outlineKey: existing.outlineKey || '',
     outlineSent: existing.outlineSent || '',
     updated:    new Date().toISOString()
