@@ -9,7 +9,7 @@ replaces everything from <body> to </html>.
 import re, pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-CSS_V = '20261123a'
+CSS_V = '20261207a'
 JS_V = '20261013b'
 
 SQ = 'https://images.squarespace-cdn.com/content/v1/67a046e3af281e412f15579a/'
@@ -127,7 +127,7 @@ def chrome_bottom():
 </footer>
 
 <script src="assets/js/lenis.min.js?v=20260803h"></script>
-<script src="assets/js/main.js?v=20261012a"></script>
+<script src="assets/js/main.js?v=20261207a"></script>
 <script src="assets/js/ed-home.js?v=20261012a"></script>
 <script src="assets/js/ed-services.js?v={JS_V}"></script>
 </body>

@@ -3453,3 +3453,39 @@ body:not(.pg-live) .pg-head{position:static;max-width:none;padding:clamp(90px,12
   .ed-work > .ed-center{margin-top:72px}
   .foot-nap{display:block;margin:8px 0 4px;line-height:1.7}
 }
+
+/* ==========================================================================
+   POLISH (7 Dec 2026): calmer labels, tighter rhythm
+   - Decorative counters go: the (04) count and the I–V numerals. The 01/05
+     counter on the pinned services stays because it tells you where you are
+     in a scroll-driven section.
+   - Every Selected Work caption sits under its photo.
+   - Section padding is cut by roughly a third (more on phones). The pinned
+     services and showreel scrolls are left alone: their length IS the motion.
+   ========================================================================== */
+
+/* ---- fewer decorative labels ---- */
+.ed-svc-list i{visibility:hidden;flex-basis:1.2em}
+.ed-svc-list li.is-on a{transform:translateX(clamp(6px,.8vw,14px))}
+
+/* ---- Selected work: every caption sits under its photo ---- */
+.ed-cap.ed-cap-side{position:static;width:auto;flex-direction:row;align-items:baseline;gap:18px;margin-top:16px;padding-left:0}
+.ed-cap-side .ed-tick{display:none}
+
+/* ---- tighter rhythm ---- */
+.ed{padding-top:clamp(84px,13vh,160px);padding-bottom:clamp(84px,13vh,160px)}
+.ed-intro{padding-top:clamp(96px,15vh,180px)}
+.ed-home .ed-socials{padding-top:clamp(84px,13vh,160px);padding-bottom:clamp(40px,6vh,80px)}
+.ed-contact{padding-top:clamp(70px,11vh,140px);padding-bottom:clamp(80px,12vh,150px)}
+.ed-drop{height:clamp(60px,9vh,100px)}
+.ed-p2{margin-top:clamp(90px,14vh,180px)}
+.ed-p3{margin-top:clamp(170px,30vh,360px)}
+.ed-p4{margin-top:clamp(100px,16vh,200px)}
+.ed-home .ed-contact .ask-pick{margin:clamp(40px,6vh,64px) 0 clamp(32px,5vh,48px)}
+@media(max-width:760px){
+  .ed{padding-top:88px;padding-bottom:88px}
+  .ed-intro{padding-top:96px}
+  .ed-home .ed-socials{padding-top:88px;padding-bottom:40px}
+  .ed-contact{padding-top:64px;padding-bottom:88px}
+  .ed-work .ed-p2,.ed-work .ed-p3,.ed-work .ed-p4{margin-top:56px}
+}

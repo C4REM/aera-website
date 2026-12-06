@@ -740,7 +740,18 @@
   // after growth finished. Bumped to .6 (growth now takes more of a shorter
   // scroll range) so there's still a genuine pause to watch, just not one
   // that reads as "stuck".
-  const GROW_END = .6;      // fraction of the section's scroll range spent growing; the rest is hold
+  const GROW_END = .6;
+  /* The cut opens on ~1.5s of black. Starting (and looping) from the black
+     meant the player went full screen on a black frame and looked broken, so
+     playback starts just past it, and the loop jumps back to the same point.
+     The video is also asked to buffer as soon as the section is near. */
+  const REEL_IN = 1.55;
+  video.addEventListener('timeupdate', () => {
+    if (live && !video.paused && video.currentTime < REEL_IN - .05) video.currentTime = REEL_IN;
+  });
+  new IntersectionObserver((en, o) => {
+    if (en[0].isIntersecting){ video.preload = 'auto'; try { video.load(); } catch(e){} o.disconnect(); }
+  }, { rootMargin: '600px 0px' }).observe(section);      // fraction of the section's scroll range spent growing; the rest is hold
   let stacked = false, ticking = false, live = false;
 
   // The frame's resting corner radius, taken from the stylesheet (--radius-img
@@ -770,7 +781,10 @@
     if (live === on) return;
     live = on;
     frame.classList.toggle('is-live', on);
-    if (on){ if (video.paused) video.play().catch(() => {}); }
+    if (on){
+      if (video.currentTime < REEL_IN) video.currentTime = REEL_IN;   // skip the black lead-in
+      if (video.paused) video.play().catch(() => {});
+    }
     else if (!video.paused) video.pause();
   }
 
