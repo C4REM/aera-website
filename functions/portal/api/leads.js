@@ -69,6 +69,10 @@ function clean(body, existing = {}) {
     // bespoke pitch built by Claude: aerastudios.org/for/<forSlug> (+ .pdf, img/<slug>-preview.jpg)
     forSlug:    /^[a-z0-9-]{2,60}$/.test(body.forSlug ?? existing.forSlug ?? '') ? (body.forSlug ?? existing.forSlug) : '',
     draftAt:    /^\d{4}-\d{2}-\d{2}$/.test(body.draftAt ?? existing.draftAt ?? '') ? (body.draftAt ?? existing.draftAt) : '',
+    // set server-side when the portal starts a pitch build (pitchjob.js / pitch-done.js)
+    pitchSession: existing.pitchSession || '',
+    pitchStarted: existing.pitchStarted || '',
+    pitchError: body.pitchError !== undefined ? String(body.pitchError).slice(0, 300) : (existing.pitchError || ''),
     outlineKey: existing.outlineKey || '',
     outlineSent: existing.outlineSent || '',
     updated:    new Date().toISOString()

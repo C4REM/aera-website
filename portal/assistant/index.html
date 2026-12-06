@@ -97,6 +97,7 @@ details.imp .row{display:flex;gap:10px;align-items:center;margin-top:10px}
 .mail .acts{margin-top:10px}
 .mail a.btn{text-decoration:none;display:inline-block}
 .olrow{font-size:13px;margin:0 0 8px;opacity:.85}
+.pnote{width:100%;margin:0 0 10px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:10px;color:inherit;font:inherit;font-size:13.5px;padding:9px 12px}
 .pimg{display:block;border-radius:10px;overflow:hidden;margin:0 0 12px;border:1px solid rgba(255,255,255,.08)}.pimg img{display:block;width:100%}
 </style>
 </head>
@@ -259,10 +260,15 @@ details.imp .row{display:flex;gap:10px;align-items:center;margin-top:10px}
     const id = esc(l.id), base = 'https://aerastudios.org/for/' + l.forSlug;
     if (!l.forSlug){
       const req = shown['req-' + l.id];
+      const building = l.pitchSession && l.pitchStatus === 'requested' && !l.pitchError;
+      const mins = l.pitchStarted ? Math.round((Date.now() - new Date(l.pitchStarted)) / 6e4) : 0;
       return `<div class="mail"><div class="pl">Their pitch</div>
-        <p class="text" style="margin:0 0 10px">There's no pitch built for ${esc(l.name)} yet. Claude researches their brand and audience, builds what would win them over (website, Instagram, film, photos), makes the page, PDF and email image, and saves the email as a draft.</p>
-        <div class="acts"><button class="btn" data-a="pitch-request" data-id="${id}">${l.pitchStatus === 'requested' ? 'Copy the request again' : 'Ask Claude to build it'}</button><button class="btn ghost" data-a="email-quick" data-id="${id}">Quick email instead</button></div>
-        ${req ? `<div class="reveal"><p>Copied. Paste it into Claude (the Aera project).</p><textarea readonly rows="6">${esc(req)}</textarea><a class="btn ghost" href="${esc(CLAUDE_URL)}" target="_blank" rel="noopener">Open Claude ↗</a></div>` : ''}</div>`;
+        ${building ? `<p class="text" style="margin:0 0 10px">Claude is building it now${mins ? ` (started ${mins < 60 ? mins + ' min' : Math.round(mins / 60) + 'h'} ago)` : ''}: researching ${esc(l.name)}, then making the page, PDF, email image and draft. This card updates on its own when it's done, usually within the hour.</p>
+          <div class="acts"><a class="btn ghost" href="${esc(l.pitchSession)}" target="_blank" rel="noopener">Watch it work ↗</a></div>`
+        : `${l.pitchError ? `<p class="text" style="margin:0 0 10px;color:#E58A7C">Last build stopped: ${esc(l.pitchError)}</p>` : `<p class="text" style="margin:0 0 10px">No pitch for ${esc(l.name)} yet. Claude researches their brand and audience, builds what would win them over (website, Instagram, film, photos), makes the page, PDF and email image, and saves the email as a draft.</p>`}
+          <input class="pnote" id="pn-${id}" placeholder="Anything Claude should know? (optional)">
+          <div class="acts"><button class="btn" data-a="build-now" data-id="${id}">${l.pitchError ? 'Try again' : 'Build it now'}</button><button class="btn ghost" data-a="email-quick" data-id="${id}">Quick email instead</button></div>`}
+        ${req ? `<div class="reveal"><p>Automatic building isn't switched on yet, so here's the request to paste into Claude instead.</p><textarea readonly rows="6">${esc(req)}</textarea><a class="btn ghost" href="${esc(CLAUDE_URL)}" target="_blank" rel="noopener">Open Claude ↗</a></div>` : ''}</div>`;
     }
     return `<div class="mail"><div class="pl">Pitch email${l.draftAt ? `<span>Draft ready ${esc(l.draftAt)}</span>` : ''}</div>
       <a href="${esc(base)}" target="_blank" rel="noopener" class="pimg"><img src="/for/img/${esc(l.forSlug)}-preview.jpg" alt="Email preview for ${esc(l.name)}" loading="lazy"></a>
@@ -306,13 +312,24 @@ details.imp .row{display:flex;gap:10px;align-items:center;margin-top:10px}
   }
 
   async function load(){
-    try { leads = (await api(LEADS,'GET')).leads || []; render(); }
+    try { leads = (await api(LEADS,'GET')).leads || []; render(); watchBuilds(); }
     catch(e){ $('list').innerHTML = '<div class="empty">Could not load leads.</div>'; }
   }
   async function setStatus(id, status, extra){
     leads = (await api(LEADS,'PUT',{ id, status, ...(extra||{}) })).leads;
   }
 
+  let watchT = null;
+  function watchBuilds(){
+    clearInterval(watchT);
+    if (!leads.some(l => l.pitchSession && l.pitchStatus === 'requested' && !l.forSlug && !l.pitchError)) return;
+    watchT = setInterval(async () => {
+      try { const d = await api(LEADS, 'GET'); const before = leads.filter(l => l.forSlug).length; leads = d.leads;
+        if (leads.filter(l => l.forSlug).length > before) say('A pitch is ready');
+        render(); if (!leads.some(l => l.pitchSession && l.pitchStatus === 'requested' && !l.forSlug && !l.pitchError)) clearInterval(watchT);
+      } catch(_){}
+    }, 60000);
+  }
   async function showViews(id){
     try { const r = await api('/portal/api/outline?lead=' + encodeURIComponent(id), 'GET'); const el = document.getElementById('ov-' + id);
       if (el && r.key) el.textContent = r.views ? ` · opened ${r.views} time${r.views > 1 ? 's' : ''}, last ${new Date(r.lastView).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : ' · not opened yet'; } catch(_){}
@@ -322,6 +339,19 @@ details.imp .row{display:flex;gap:10px;align-items:center;margin-top:10px}
     const id = b.dataset.id, l = leads.find(x => x.id === id); if (!l) return;
     if (b.dataset.a === 'mail'){ openMail[id] = !openMail[id]; render(); if (openMail[id] && l.outlineKey) showViews(id); return; }
     if (b.dataset.a === 'email-them'){ openPitch[id] = !openPitch[id]; render(); return; }
+    if (b.dataset.a === 'build-now'){
+      const note = (document.getElementById('pn-' + id) || {}).value || '';
+      b.disabled = true; b.textContent = 'Starting…';
+      try {
+        const r = await fetch('/portal/api/pitchjob', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lead: id, note }) });
+        const d = await r.json().catch(() => ({}));
+        if (r.status === 501){ const text = promptFor(l); try { await navigator.clipboard.writeText(text); } catch(_){} shown['req-' + id] = text; say('Copied the request for Claude'); render(); return; }
+        if (!r.ok) throw new Error(d.error || 'Could not start it');
+        l.pitchStatus = 'requested'; l.pitchSession = d.session; l.pitchStarted = new Date().toISOString(); l.pitchError = '';
+        say('Claude has started on ' + l.name); render(); watchBuilds();
+      } catch(err){ say(err.message); render(); }
+      return;
+    }
     if (b.dataset.a === 'email-quick'){
       b.disabled = true; b.textContent = 'Making their page…';
       try {
