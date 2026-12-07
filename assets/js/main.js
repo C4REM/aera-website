@@ -1473,13 +1473,13 @@
    content (see the .no-js rules and the static fallbacks in style.css).
    ========================================================================== */
 
-/* ---- SCROLL-MASK PARAGRAPH (.smask) ----
-   Words light from --stone to --cream as the block crosses the viewport, so
-   the copy resolves at reading pace instead of all at once. Deliberately its
-   OWN splitter rather than an entry in the sitewide SELECTORS list: that list
-   drives the one-shot .split/.in blur reveal, and this needs per-word state
-   tied to a continuously-updating scroll position, which is a different
-   animation model on the same markup. */
+/* ---- LINE-RISE PARAGRAPH (.smask) ----
+   Dec 2026: was a scroll-scrubbed word-by-word "lighting" effect. That device
+   is on every template site this year, so the paragraph now reveals by LINE:
+   each visual line rises out of a soft blur together, one line after the
+   next, once, as the block comes into view. Words are still wrapped (that's
+   how the lines are found), but they move as rows, never one at a time.
+   Line numbers are re-measured on resize until the block has revealed. */
 (function(){
   const blocks = Array.from(document.querySelectorAll('.smask'));
   if (!blocks.length) return;
@@ -1505,41 +1505,39 @@
     });
   }
 
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-
   const items = blocks.map(el => {
     const words = [];
     splitInto(el, words);
     return { el, words };
   }).filter(i => i.words.length);
 
-  if (reduce){
-    items.forEach(i => i.words.forEach(w => w.classList.add('lit')));
-    return;
-  }
-
-  let ticking = false;
-  function update(){
-    ticking = false;
-    const vh = innerHeight;
+  function measure(){
     items.forEach(({ el, words }) => {
-      const r = el.getBoundingClientRect();
-      /* progress runs 0→1 as the block travels from "top just entered the
-         lower third" to "bottom has reached the upper third", which keeps the
-         whole fill inside the comfortable reading band rather than finishing
-         while the text is still near the bottom edge */
-      const start = vh * 0.82;
-      const end   = vh * 0.32;
-      const p = (start - r.top) / Math.max(1, (start - end) + r.height * 0.55);
-      const lit = Math.round(Math.min(1, Math.max(0, p)) * words.length);
-      words.forEach((w, i) => w.classList.toggle('lit', i < lit));
+      if (el.classList.contains('in')) return;
+      let line = -1, lastTop = null;
+      words.forEach(w => {
+        const t = w.offsetTop;
+        if (lastTop === null || t > lastTop + 4){ line++; lastTop = t; }
+        w.style.setProperty('--li', line);
+      });
     });
   }
-  addEventListener('scroll', () => {
-    if (!ticking){ ticking = true; requestAnimationFrame(update); }
-  }, { passive: true });
-  addEventListener('resize', update);
-  update();
+
+  document.documentElement.classList.add('smask-js');
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)){
+    items.forEach(i => i.el.classList.add('in'));
+    return;
+  }
+  measure();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
+  addEventListener('resize', measure);
+
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(en => {
+      if (en.isIntersecting){ en.target.classList.add('in'); io.unobserve(en.target); }
+    });
+  }, { rootMargin: '0px 0px -18% 0px', threshold: 0.15 });
+  items.forEach(i => io.observe(i.el));
 })();
 
 /* ---- STORY TRAY (.tray) ----

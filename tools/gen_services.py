@@ -9,7 +9,7 @@ replaces everything from <body> to </html>.
 import re, pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-CSS_V = '20261207a'
+CSS_V = '20261207b'
 JS_V = '20261013b'
 
 SQ = 'https://images.squarespace-cdn.com/content/v1/67a046e3af281e412f15579a/'
@@ -127,7 +127,7 @@ def chrome_bottom():
 </footer>
 
 <script src="assets/js/lenis.min.js?v=20260803h"></script>
-<script src="assets/js/main.js?v=20261207a"></script>
+<script src="assets/js/main.js?v=20261207b"></script>
 <script src="assets/js/ed-home.js?v=20261012a"></script>
 <script src="assets/js/ed-services.js?v={JS_V}"></script>
 </body>
@@ -326,7 +326,7 @@ def social():
 <!-- 5 · a month, in four weeks -->
 <section class="ed sv-month" aria-label="How a month runs">
   <div class="sv-month-head">
-    <h2 class="sv-h2" data-ed="rise"><span class="ed-line"><span>How a month</span></span><span class="ed-line"><span><em>actually runs.</em></span></span></h2>
+    <h2 class="sv-h2" data-ed="rise"><span class="ed-line"><span>How a month</span></span><span class="ed-line"><span><em>runs.</em></span></span></h2>
     <span class="ed-label" data-ed="fade">You&rsquo;re needed for one of these</span>
   </div>
   <div class="sv-weeks">
@@ -345,7 +345,7 @@ def social():
     ) + faq('Good to know', 'before you email.', [
         ('Do you post on our behalf or just create content?', 'Either. Content-only hands everything back for you to post. Full management means we post and schedule it too, so you can stop thinking about it.'),
         ('What if we just want a one-off shoot?', 'That&rsquo;s what the starter content set is. One shoot, no ongoing commitment, and no follow-up call trying to upsell you.'),
-        ('Which platforms do you create for?', 'Mostly Instagram and TikTok, formatted for wherever your audience actually is rather than whatever&rsquo;s trendy that week.'),
+        ('Which platforms do you create for?', 'Mostly Instagram and TikTok, cut to the right shape for each.'),
         ('Is there a minimum contract length?', 'No. Monthly means monthly. Pause or stop whenever it stops being useful to you.'),
         ('Do you work with small local businesses in Leeds?', 'Mostly, yes. Restaurants, caf&eacute;s, barbers, salons, independent shops and gyms across Leeds and West Yorkshire: places that need a feed that looks as good as the real thing, without paying for an agency.'),
     ]) + related([
@@ -460,7 +460,7 @@ def events():
         'Running a uni society or charity event on basically no budget? Ask anyway. We were a uni society two minutes ago too.'
     ) + faq('Good to know', 'before the night.', [
         ('How quickly do we get photos back?', 'Same week as standard. If it&rsquo;s time-sensitive, like press or a launch, say so and we&rsquo;ll move faster.'),
-        ('Can you cover multi-day events?', 'Yes, quoted to however many days you actually need covered rather than a fixed package that doesn&rsquo;t fit.'),
+        ('Can you cover multi-day events?', 'Yes, quoted for the number of days you need covered.'),
         ('Do you shoot video and stills together?', 'Usually, yes. Same team, same day, so the stills and the recap edit look like they belong together.'),
         ('What&rsquo;s included in the recap edit?', 'A 60 to 90 second highlight film that captures the atmosphere, not a slideshow with music slapped over it.'),
     ]) + related([
@@ -591,7 +591,7 @@ def brand():
          ('Ongoing commercial partner', 'Recurring product or campaign shoots, quoted to your catalogue and schedule.', 'Quoted')]
     ) + faq('Good to know', 'before the shoot.', [
         ('What&rsquo;s included in a content day?', 'Half a day on site covering hero stills, product or interior shots and a short reel. Usually 20 to 30 edited images, not two hundred near-duplicates.'),
-        ('Do you shoot product photography for e-commerce?', 'Yes. Clean, consistent stills that actually match each other, quoted per session or per range.'),
+        ('Do you shoot product photography for e-commerce?', 'Yes. Clean, consistent stills that match across the range, quoted per session or per range.'),
         ('Can I get headshots for my team?', 'Yes, individually or as a group, at your workplace or somewhere that isn&rsquo;t a plain grey wall.'),
         ('How do I use the images?', 'However you like. Full usage rights come with every delivered image.'),
         ('Do you do food and restaurant photography in Leeds?', 'Yes. Menu shots, the room, the people behind the counter and short vertical clips for socials, shot during a quiet service or before opening so nothing goes cold.'),
