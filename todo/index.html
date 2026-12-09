@@ -87,10 +87,12 @@ h2{font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:var(--cham
   </div>
   <div id="app"><h1>Loading…</h1></div>
 </div>
+<script src="/client/tz.js"></script>
 <script>
 (function(){
   'use strict';
   const app = document.getElementById('app');
+  const TZ = (d, t, z) => window.AERA_TZ ? window.AERA_TZ.show(d, t, z) : (t || '');
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const ok = u => /^https?:\/\//i.test(u || '');
   // Key lives in the #hash so it is never sent to the server in the URL.
@@ -128,8 +130,8 @@ h2{font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:var(--cham
           ${(i.links || []).filter(l => ok(l.url)).length ? `<div class="tl">${i.links.filter(l => ok(l.url)).map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.label || 'Link')} ↗</a>`).join('')}</div>` : ''}</div>
         </div>`).join('')}</div>`).join('') : '<div class="empty">No tasks yet.</div>'}
       ${(data.sheets || []).length ? `<h2>Shoot sheets</h2>${data.sheets.map((sh, si) => `<div class="sheet" style="animation-delay:${si * 60}ms">
-        <div class="sh-h"><b>${esc(sh.client)}</b><span>${esc([niceDate(sh.date), sh.call ? 'Call ' + sh.call : ''].filter(Boolean).join(' · '))}</span></div>
-        <dl>${[['Venue', sh.venue], ['Address', sh.address], ['Times', [sh.start, sh.end].filter(Boolean).join(' – ')], ['Access', sh.access], ['Contact', sh.contact]]
+        <div class="sh-h"><b>${esc(sh.client)}</b><span>${esc([niceDate(sh.date), sh.call ? 'Call ' + TZ(sh.date, sh.call, sh.tz) : ''].filter(Boolean).join(' · '))}</span></div>
+        <dl>${[['Venue', sh.venue], ['Address', sh.address], ['Times', [TZ(sh.date, sh.start, sh.tz), TZ(sh.date, sh.end, sh.tz)].filter(Boolean).join(' – ')], ['Access', sh.access], ['Contact', sh.contact]]
           .filter(x => x[1]).map(([k, v]) => `<dt>${k}</dt><dd>${k === 'Address' ? `<a href="https://maps.google.com/?q=${encodeURIComponent(v)}" target="_blank" rel="noopener noreferrer">${esc(v)}</a>` : esc(v)}</dd>`).join('')}</dl>
         ${sh.crew.length ? `<h4>Crew</h4><ul>${sh.crew.map(c => `<li>${esc(c.name)}${c.role ? ' · ' + esc(c.role) : ''}</li>`).join('')}</ul>` : ''}
         ${sh.kit.length ? `<h4>Kit</h4><ul>${sh.kit.map(k => `<li>${esc(k)}</li>`).join('')}</ul>` : ''}

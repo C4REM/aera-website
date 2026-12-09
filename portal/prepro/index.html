@@ -11,6 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/client/client.css">
 <script src="/client/forms.js"></script>
+<script src="/client/tz.js"></script>
 <style>
 /* Pre-production workspace: one page per job, in the ivory client look.
    Everything autosaves; typing never re-renders, so focus is never lost. */
@@ -277,6 +278,8 @@ table.sl img{width:72px;aspect-ratio:16/9;object-fit:cover;border-radius:3px;dis
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const jobId = new URLSearchParams(location.search).get('job') || '';
+const Z = window.AERA_TZ;
+const T = (d, t, z) => Z ? Z.show(d, t, z) : (t || '');
 const SECTIONS = [['overview','Overview'],['brief','Brief'],['mood','Moodboard'],['board','Storyboard'],['shots','Shot list'],['locs','Locations'],['people','People & props'],['schedule','Schedule'],['paper','Paperwork']];
 const SIZES = ['','EWS','WS','MS','MCU','CU','ECU','OTS','POV','Insert','Two-shot'];
 const ANGLES = ['','Eye level','Low','High','Overhead','Dutch'];
@@ -404,7 +407,7 @@ function overview(){
     <div class="card"><h3>Where</h3>${main ? `${main.photos[0] ? `<img src="${imgSrc(main.photos[0])}" alt="" style="width:100%;height:130px;object-fit:cover;border-radius:4px;display:block;margin-bottom:10px">` : ''}<b style="font-weight:600">${esc(main.name || 'Unnamed location')}</b><div style="font-size:14px;color:var(--muted)">${esc(main.status)}${main.address ? ' · ' + esc(main.address) : ''}</div><a href="#locs" data-go="locs" style="font-size:13px">Recce report</a>` : `<p style="margin:0;color:var(--muted)">No location yet. <a href="#locs" data-go="locs">Add one</a></p>`}</div>
     <div class="card"><h3>On the day</h3><dl style="margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:14.5px">
       <dt style="color:var(--muted)">Date</dt><dd style="margin:0">${esc(shortDate(doc.date || job.date) || 'Not set')}</dd>
-      ${doc.schedule.length ? `<dt style="color:var(--muted)">First</dt><dd style="margin:0">${esc(doc.schedule[0].time)} ${esc(doc.schedule[0].what)}</dd><dt style="color:var(--muted)">Last</dt><dd style="margin:0">${esc(doc.schedule[doc.schedule.length - 1].time)} ${esc(doc.schedule[doc.schedule.length - 1].what)}</dd>` : ''}
+      ${doc.schedule.length ? `<dt style="color:var(--muted)">First</dt><dd style="margin:0">${esc(T(doc.date || job.date, doc.schedule[0].time, doc.tz))} ${esc(doc.schedule[0].what)}</dd><dt style="color:var(--muted)">Last</dt><dd style="margin:0">${esc(T(doc.date || job.date, doc.schedule[doc.schedule.length - 1].time, doc.tz))} ${esc(doc.schedule[doc.schedule.length - 1].what)}</dd>` : ''}
       ${s ? `<dt style="color:var(--muted)">Light</dt><dd style="margin:0">Sunrise ${s.rise} · sunset ${s.set}</dd>` : ''}
       ${crew.length ? `<dt style="color:var(--muted)">Crew</dt><dd style="margin:0">${crew.map(esc).join('<br>')}</dd>` : ''}</dl></div>
   </aside></div>`;
@@ -568,8 +571,11 @@ function people(){
 function schedule(){
   const s = sun(doc.date || job.date);
   return head('Schedule', 'The running order for the day') + `<div class="f2" style="max-width:760px"><div class="row"><label class="lab2" for="f-date">Shoot date</label><input class="field" type="date" id="f-date" data-k="date" data-re="1" value="${esc(doc.date || job.date || '')}"></div>
+    ${Z ? `<div class="row"><label class="lab2" for="f-tz">Times are in</label><select class="field" id="f-tz" data-k="tz">${Z.options(doc.tz || Z.HOME).map(([z, l]) => `<option value="${esc(z)}"${z === (doc.tz || Z.HOME) ? ' selected' : ''}>${esc(l)} time</option>`).join('')}</select></div>` : ''}
     <div class="row"><span class="lab2">Daylight in Leeds</span>${s ? `<div class="sun"><span>Sunrise <b>${s.rise}</b></span><span>Golden hour from <b>${s.golden}</b></span><span>Sunset <b>${s.set}</b></span></div>` : '<span style="color:var(--muted)">Set a date</span>'}</div></div>
     <div class="rows" style="max-width:900px">${doc.schedule.map((x, i) => `<div class="r s"><input class="field" data-k="schedule.${i}.time" value="${esc(x.time)}" placeholder="16:00" aria-label="Time"><input class="field" data-k="schedule.${i}.what" value="${esc(x.what)}" placeholder="What happens" aria-label="What"><input class="field" data-k="schedule.${i}.who" value="${esc(x.who)}" placeholder="Who" aria-label="Who"><button class="x" data-del="schedule.${i}" aria-label="Remove">×</button></div>`).join('')}</div>
+    ${(() => { const z = doc.tz || (Z && Z.HOME), dd = doc.date || job.date; const conv = Z ? doc.schedule.filter(x => x.time).map(x => [x.time, T(dd, x.time, z)]).filter(([a, b]) => a !== b) : [];
+      return conv.length ? `<p style="font-size:13px;color:var(--muted);margin:6px 0 0">In your time (${esc(Z.label(Z.dev()))}): ${conv.map(([a, b]) => esc(a) + ' → ' + esc(b.split(' (')[0])).join(' · ')}. The crew pack shows each person their own time.</p>` : ''; })()}
     <div style="display:flex;gap:16px;margin-top:8px"><button class="addline" id="addslot">+ Add a time</button>${doc.schedule.length > 1 ? '<button class="addline" id="sortslots">Sort by time</button>' : ''}</div>`;
 }
 function paper(){

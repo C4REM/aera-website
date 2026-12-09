@@ -86,7 +86,7 @@ export async function onRequest({ request, env }) {
     const crew = [...String(j.assignee || '').split(','), ...(sh.crew || []).map(c => c.name)].map(n => String(n).trim().split(' ')[0].toLowerCase());
     if (!mine || !crew.includes(mine)) continue;
     if ((sh.date || j.date) && (sh.date || j.date) < yday) continue;
-    sheets.push({ jobId: j.id, client: j.client, type: j.type, date: sh.date || j.date, call: sh.call, start: sh.start, end: sh.end,
+    sheets.push({ jobId: j.id, client: j.client, type: j.type, date: sh.date || j.date, tz: sh.tz || '', call: sh.call, start: sh.start, end: sh.end,
       venue: sh.venue, address: sh.address, access: sh.access, contact: sh.contact, crew: sh.crew || [], kit: (sh.kit || []).map(k => k.text),
       shots: (sh.shots || []).map(x => x.text), notes: sh.notes, seen: !!(sh.seen && sh.seen[memberId]) });
   }

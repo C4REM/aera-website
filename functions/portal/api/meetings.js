@@ -22,6 +22,8 @@ const json = (data, status = 200) =>
 const str = (v, max) => String(v ?? '').trim().slice(0, max);
 const list = (v, max) => (Array.isArray(v) ? v.slice(0, max) : []);
 
+const tzv = v => { const z = String(v ?? '').trim().slice(0, 50); if (!z) return ''; try { new Intl.DateTimeFormat('en-GB', { timeZone: z }); return z; } catch { return ''; } };
+
 /* Trim and cap everything so a stray paste can't bloat the KV value. */
 function clean(body, existing = {}) {
   const pick = k => (body[k] !== undefined ? body[k] : existing[k]);
@@ -30,6 +32,7 @@ function clean(body, existing = {}) {
     title:     str(pick('title'), 100) || 'Team meeting',
     date:      str(pick('date'), 10),            // YYYY-MM-DD
     time:      str(pick('time'), 20),
+    tz:        tzv(pick('tz')),
     location:  str(pick('location'), 100),
     attendees: str(pick('attendees'), 300),
     status:    STATUSES.includes(pick('status')) ? pick('status') : 'Draft',

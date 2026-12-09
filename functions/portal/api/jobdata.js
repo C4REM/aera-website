@@ -60,10 +60,11 @@ function cleanProposal(b, old = {}) {
   };
 }
 
+const tzv = v => { const z = String(v ?? '').trim().slice(0, 50); if (!z) return ''; try { new Intl.DateTimeFormat('en-GB', { timeZone: z }); return z; } catch { return ''; } };
 function cleanSheet(b, old = {}) {
   const list = (arr, n) => (Array.isArray(arr) ? arr : []).slice(0, n);
   return {
-    date: date(b.date), call: str(b.call, 20), start: str(b.start, 20), end: str(b.end, 20),
+    date: date(b.date), tz: tzv(b.tz), call: str(b.call, 20), start: str(b.start, 20), end: str(b.end, 20),
     venue: str(b.venue, 120), address: str(b.address, 200), access: str(b.access, 200),
     contact: str(b.contact, 120),
     crew: list(b.crew, 12).map(c => ({ name: str(c.name, 60), role: str(c.role, 80) })).filter(c => c.name),

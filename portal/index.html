@@ -697,7 +697,11 @@ input.need{border-color:rgba(201,123,110,.7)!important}
 .mt-day.other{width:auto;padding:9px 14px;display:flex;align-items:center;font-size:12.5px}
 .mt-other{display:none;max-width:200px;margin-top:4px}
 .mt-other.open{display:block}
-.mt-whenrow{display:grid;grid-template-columns:150px 1fr;gap:12px;margin:12px 0 14px}
+.mt-whenrow{display:grid;grid-template-columns:150px 130px 1fr;gap:12px;margin:12px 0 14px}
+.tzbar{background:rgba(194,168,120,.1);border-bottom:1px solid rgba(194,168,120,.25);font-size:13px;color:var(--dim)}
+.tzbar .wrap{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding-top:8px;padding-bottom:8px}
+.tzbar select{background:transparent;color:inherit;border:1px solid rgba(194,168,120,.35);border-radius:6px;padding:2px 6px;font:inherit}
+.tzhint{font-size:12px;color:var(--stone);margin-top:4px;min-height:1em}
 .mt-ppl{display:flex;flex-wrap:wrap;gap:8px}
 .mt-ppl label{display:inline-flex;align-items:center;gap:9px;margin:0;cursor:pointer;background:var(--panel2);border:1px solid transparent;border-radius:999px;padding:7px 14px 7px 8px;font-size:13.5px;letter-spacing:0;text-transform:none;color:var(--dim);transition:all .2s}
 .mt-ppl input{position:absolute;opacity:0;width:0;height:0}
@@ -1037,6 +1041,7 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
     </div>
   </div>
 </header>
+<div class="tzbar" id="tzbar" hidden></div>
 
 <main class="wrap">
   <nav class="tabs" role="tablist">
@@ -1438,11 +1443,42 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
 <div class="enq-pop" id="enqpop" hidden aria-live="polite"></div>
 <div class="toast" id="toast"></div>
 
+<script src="/client/tz.js"></script>
 <script>
 (function(){
   'use strict';
 
   const $ = id => document.getElementById(id);
+
+  /* ---------------- time zones ----------------
+     Saved times carry their zone (none = UK). Show them in this device's zone,
+     original in brackets, so being abroad never moves a call. */
+  const Z = window.AERA_TZ;
+  const T = (date, t, tz) => Z ? Z.show(date, t, tz) : (t || '');
+  const zoneSel = (name, cur) => Z ? `<select name="${name}" aria-label="Times are in">${Z.options(cur).map(([z, l]) => `<option value="${esc(z)}"${z === cur ? ' selected' : ''}>${esc(l)} time</option>`).join('')}</select>` : '';
+  function renderTzBar(){
+    const bar = $('tzbar'); if (!bar || !Z) return;
+    const msg = Z.banner();
+    let over = ''; try { over = localStorage.getItem('aera-tz') || ''; } catch {}
+    if (!msg && !over){ bar.hidden = true; return; }
+    bar.hidden = false;
+    bar.innerHTML = `<div class="wrap"><span>${esc(msg || 'You’re on UK time.')}</span>
+      <label style="display:flex;gap:6px;align-items:center">Not right? Show times in
+      <select id="tzpick">${[['', 'this device’s zone (' + Z.label(Z.sys()) + ')'], ...Z.options(Z.dev()).map(([z, l]) => [z, l])].map(([z, l]) => `<option value="${esc(z)}"${z === over ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label></div>`;
+    $('tzpick').onchange = e => { Z.setDev(e.target.value); location.reload(); };
+  }
+  setTimeout(renderTzBar, 0);
+  // While typing a time in another zone, say what it is here: "= 18:00 your time"
+  function tzHint(form, timeName, hintEl){
+    if (!Z || !form || !hintEl) return;
+    const tz = (form.elements.tz || {}).value || Z.HOME, date = (form.elements.date || {}).value || '';
+    const raw = String((form.elements[timeName] || {}).value || '').trim();
+    const t = /^\d{1,2}[:.]\d{2}$/.test(raw) ? raw : (typeof parseTime === 'function' ? parseTime(raw) : null);
+    const c = t ? Z.conv(date, t, tz, Z.dev()) : null;
+    hintEl.textContent = c && !c.same ? `= ${c.t}${c.shift > 0 ? ' next day' : c.shift < 0 ? ' day before' : ''} your time (${Z.label(Z.dev())})` : '';
+  }
+  document.addEventListener('input', e => { const f = e.target.form; if (f && f.id === 'mtform') tzHint(f, 'time', $('mt-tzhint')); if (f && f.id === 'sheetform') tzHint(f, 'call', $('sh-tzhint')); });
+  document.addEventListener('change', e => { const f = e.target.form; if (f && f.id === 'mtform') tzHint(f, 'time', $('mt-tzhint')); if (f && f.id === 'sheetform') tzHint(f, 'call', $('sh-tzhint')); });
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c =>
     ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -2780,7 +2816,7 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
       return;
     }
     const d = mtDate(m.date);
-    const when = [d.long, m.time, m.location].filter(Boolean).map(esc).join(' · ');
+    const when = [d.long, T(m.date, m.time, m.tz), m.location].filter(Boolean).map(esc).join(' · ');
     const decisions = (m.decisions || '').split('\n').map(s => s.replace(/^[-•*]\s*/, '').trim()).filter(Boolean);
     box.innerHTML = `<article class="mt-doc">
       <div class="mt-head">
@@ -2875,7 +2911,8 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
       <label>Date</label>
       ${dayStrip(m.date)}
       <div class="mt-whenrow">
-        <div><label>Time</label><input name="time" type="text" inputmode="text" autocomplete="off" placeholder="e.g. 14:30 or 2.30pm" value="${esc(m.time)}"></div>
+        <div><label>Time</label><input name="time" type="text" inputmode="text" autocomplete="off" placeholder="e.g. 14:30 or 2.30pm" value="${esc(m.time)}"><div class="tzhint" id="mt-tzhint"></div></div>
+        <div><label>Times are in</label>${zoneSel('tz', m.tz || (m.id ? (Z ? Z.HOME : '') : (Z ? Z.dev() : '')))}</div>
         <div><label>Where</label><input name="location" placeholder="Video call, studio, café…" value="${esc(m.location)}"></div>
       </div>
       <label>Attending</label>
@@ -2937,7 +2974,7 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
 
   function mtText(m){
     const d = mtDate(m.date), L = [];
-    L.push(`${m.title.toUpperCase()} (${m.status})`, [d.long, m.time, m.location].filter(Boolean).join(' · '), '');
+    L.push(`${m.title.toUpperCase()} (${m.status})`, [d.long, m.time ? m.time + ' ' + (Z ? Z.label(m.tz || Z.HOME) : 'UK') + ' time' : '', m.location].filter(Boolean).join(' · '), '');
     L.push('Attending: ' + (m.attendees || 'TBC'));
     if ((m.links || []).length){ L.push('', 'PITCHES & FILES'); m.links.forEach(l => L.push(`- ${l.label}: ${l.url}`)); }
     L.push('', 'AGENDA & DISCUSSION');
@@ -3216,7 +3253,7 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
     const q = daysSince(lastTouch(j));
     if ((j.status === 'Enquiry' || (p && p.status !== 'accepted' && j.status !== 'Delivered')) && q >= 7 && q < 999 && !snoozed(j))
       out.push(['bad', `Quiet for ${q} days`]);
-    if (j.call && j.call.slice(0, 10) >= todayIso()) out.push(['warn', 'Call ' + shortDay(j.call.slice(0, 10)) + ' ' + j.call.slice(11)]);
+    if (j.call && j.call.slice(0, 10) >= todayIso()) out.push(['warn', 'Call ' + shortDay(j.call.slice(0, 10)) + ' ' + T(j.call.slice(0, 10), j.call.slice(11))]);
     return out.length ? `<div class="nudges">${out.map(([c, t]) => `<span class="nudge ${c}">${esc(t)}</span>`).join('')}</div>` : '';
   }
 
@@ -3307,7 +3344,7 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
           ${j.assignee ? `<dt>Team</dt><dd>${esc(j.assignee)}</dd>` : ''}
           ${j.fee ? `<dt>Fee</dt><dd>${esc(pounds(j.fee))}</dd>` : ''}
           ${j.email ? `<dt>Email</dt><dd><a href="mailto:${esc(j.email)}">${esc(j.email)}</a></dd>` : ''}
-          ${j.call ? `<dt>Call</dt><dd>${esc(shortDay(j.call.slice(0, 10)) + ' at ' + j.call.slice(11))}</dd>` : ''}
+          ${j.call ? `<dt>Call</dt><dd>${esc(shortDay(j.call.slice(0, 10)) + ' at ' + T(j.call.slice(0, 10), j.call.slice(11)))}</dd>` : ''}
           ${j.source ? `<dt>Came from</dt><dd>${esc(j.source)}</dd>` : ''}
           ${/^https:\/\//i.test(j.pitchUrl || '') ? `<dt>Pitch</dt><dd><a href="${esc(j.pitchUrl)}" target="_blank" rel="noopener">Pitch deck ↗</a></dd>` : ''}
         </dl>
@@ -3320,7 +3357,7 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
         ${p ? payToggles(p, total, dep) : `<button class="btn ghost sm" data-ov="proposal">Write a proposal</button>`}
       </div>
       <div class="panel"><h4>Shoot sheet</h4>
-        ${sh ? `<p style="font-size:13.5px">${esc([sh.date ? niceDate(sh.date) : '', sh.call ? 'call ' + sh.call : '', sh.venue].filter(Boolean).join(' · ')) || 'Started'}</p>
+        ${sh ? `<p style="font-size:13.5px">${esc([sh.date ? niceDate(sh.date) : '', sh.call ? 'call ' + T(sh.date, sh.call, sh.tz) : '', sh.venue].filter(Boolean).join(' · ')) || 'Started'}</p>
           <p style="font-size:12.5px;color:var(--stone);margin-top:4px">${seen.length ? 'Read by ' + esc(seen.join(', ')) : 'Nobody has marked it read yet'}</p>`
           : `<button class="btn ghost sm" data-ov="sheet">Make the shoot sheet</button>`}
       </div>
@@ -3508,7 +3545,8 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
     const seen = s.seen ? Object.entries(s.seen) : [];
     return `<div class="jp-grid"><form id="sheetform" autocomplete="off">
       <div class="panel"><h4>The day</h4>
-        <div class="f4 fr"><div><label>Date</label><input name="date" type="date" value="${esc(s.date)}"></div><div><label>Call time</label><input name="call" placeholder="08:30" value="${esc(s.call)}"></div><div><label>Starts</label><input name="start" placeholder="10:00" value="${esc(s.start)}"></div><div><label>Wrap</label><input name="end" placeholder="18:00" value="${esc(s.end)}"></div></div>
+        <div class="f4 fr"><div><label>Date</label><input name="date" type="date" value="${esc(s.date)}"></div><div><label>Call time</label><input name="call" placeholder="08:30" value="${esc(s.call)}"><div class="tzhint" id="sh-tzhint"></div></div><div><label>Starts</label><input name="start" placeholder="10:00" value="${esc(s.start)}"></div><div><label>Wrap</label><input name="end" placeholder="18:00" value="${esc(s.end)}"></div></div>
+        <div class="fr" style="max-width:260px"><label>Times are in</label>${zoneSel('tz', s.tz || (Z ? Z.HOME : ''))}<small style="display:block;color:var(--stone);font-size:12px;margin-top:4px">Pick where the shoot is. Crew abroad see their own time.</small></div>
         <div class="f2 fr"><div><label>Venue</label><input name="venue" value="${esc(s.venue)}"></div><div><label>On-the-day contact</label><input name="contact" placeholder="Name and number" value="${esc(s.contact)}"></div></div>
         <div class="fr"><label>Address</label><input name="address" value="${esc(s.address)}"></div>
         <div class="fr"><label>Parking &amp; access</label><input name="access" placeholder="Load in round the back, parking on…" value="${esc(s.access)}"></div>
@@ -3528,7 +3566,7 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
   }
   function readSheet(){
     const f = $('sheetform'), v = n => f.elements[n].value;
-    return { date: v('date'), call: v('call'), start: v('start'), end: v('end'), venue: v('venue'), contact: v('contact'),
+    return { date: v('date'), tz: f.elements.tz ? v('tz') : '', call: v('call'), start: v('start'), end: v('end'), venue: v('venue'), contact: v('contact'),
       address: v('address'), access: v('access'), venueOk: f.elements.venueOk.checked, notes: v('notes'),
       crew: [...f.querySelectorAll('#crew .reprow')].map(r => ({ name: r.querySelector('[data-k=name]').value, role: r.querySelector('[data-k=role]').value })),
       kit: [...f.querySelectorAll('#kitlist .reprow')].map(r => ({ text: r.querySelector('[data-k=text]').value, done: r.querySelector('[data-k=done]').checked })),
@@ -3756,7 +3794,7 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
         <div class="k"><i></i>New enquiry<span>${esc(ago(j))}</span></div>
         <h5>${esc(j.client)}</h5>
         <p>${esc([j.type, firstAns(j)].filter(Boolean).join(' · '))}</p>
-        ${j.call ? `<p class="call">Wants a call ${esc(shortDay(j.call.slice(0, 10)))} at ${esc(j.call.slice(11))}</p>` : ''}
+        ${j.call ? `<p class="call">Wants a call ${esc(shortDay(j.call.slice(0, 10)))} at ${esc(T(j.call.slice(0, 10), j.call.slice(11)))}</p>` : ''}
         <div class="a"><button class="btn sm" data-openjob="${esc(j.id)}">Open</button>${j.email ? `<a class="btn ghost sm" href="mailto:${esc(j.email)}">Reply</a>` : ''}<button class="linkbtn" data-enqread="${esc(j.id)}">Mark read</button></div>
       </div>`).join('') + (list.length > 2 ? `<div class="enq-more">+${list.length - 2} more in Jobs</div>` : '')
       + (canAsk ? `<div class="enq-more"><button class="linkbtn" data-enqalerts>Turn on desktop alerts</button></div>` : '');
@@ -3779,7 +3817,7 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
     else { jobs = list; renderJobs(); }
     fresh.forEach(id => { const j = list.find(x => x.id === id);
       try { if ('Notification' in window && Notification.permission === 'granted'){
-        const n = new Notification('New enquiry · ' + j.client, { body: [j.type, j.call ? 'Wants a call ' + shortDay(j.call.slice(0, 10)) + ' ' + j.call.slice(11) : ''].filter(Boolean).join(' · '), tag: 'enq-' + id });
+        const n = new Notification('New enquiry · ' + j.client, { body: [j.type, j.call ? 'Wants a call ' + shortDay(j.call.slice(0, 10)) + ' ' + T(j.call.slice(0, 10), j.call.slice(11)) : ''].filter(Boolean).join(' · '), tag: 'enq-' + id });
         n.onclick = () => { window.focus(); openJob(id); n.close(); }; } } catch {} });
   }
   setInterval(checkEnquiries, 45000);

@@ -41,6 +41,7 @@ export function clean(b = {}, old = {}) {
     people: arr(b.people, 40).map(p => ({ name: str(p.name, 60), role: str(p.role, 60), contact: str(p.contact, 120), notes: str(p.notes, 200) })).filter(p => p.name.trim()),
     props: lines(b.props, 60, 160),
     date: /^\d{4}-\d{2}-\d{2}$/.test(b.date || '') ? b.date : '',
+    tz: (z => { try { if (z) new Intl.DateTimeFormat('en-GB', { timeZone: z }); return z; } catch { return ''; } })(str(b.tz, 50)),
     schedule: arr(b.schedule, 60).map(s => ({ time: str(s.time, 10), what: str(s.what, 160), who: str(s.who, 80) })).filter(s => s.time || s.what),
     paper: arr(b.paper, 30).map(p => ({ text: str(p.text, 120), status: pick(p.status, ['To do', 'Sent', 'Done', 'Not needed'], 'To do'), url: url(p.url), note: str(p.note, 200), formId: str(p.formId, 60) }))
       .filter(p => p.text.trim()),

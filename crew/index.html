@@ -39,12 +39,14 @@ dl{display:grid;grid-template-columns:120px 1fr;gap:8px 14px;margin:0;font-size:
 <nav class="jump" id="jump" hidden></nav>
 <main class="wrap" id="app"></main>
 <footer class="band foot" style="padding:16px 20px;margin-top:30px"><b>Aera</b> · Keep this link within the crew</footer>
+<script src="/client/tz.js"></script>
 <script>
 (function(){
 'use strict';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const key = location.hash.slice(1);
+const TZ = (d, t, z) => window.AERA_TZ ? window.AERA_TZ.show(d, t, z) : (t || '');
 const img = id => '/api/img?id=' + id;
 const yt = u => { const m = String(u).match(/(?:youtu\.be\/|v=|shorts\/)([\w-]{11})/); return m ? m[1] : ''; };
 const day = d => d ? new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) : '';
@@ -59,7 +61,7 @@ const day = d => d ? new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { wee
   const secs = [];
   if (p.schedule.length || main) secs.push(['day', 'The day', `
     ${main ? `<dl><dt>Where</dt><dd>${esc(main.name)}${main.address ? `<br><a href="https://maps.google.com/?q=${encodeURIComponent(main.address)}">${esc(main.address)}</a>` : ''}</dd>${main.contact ? `<dt>Contact</dt><dd>${esc(main.contact)}</dd>` : ''}${main.access ? `<dt>Getting in</dt><dd>${esc(main.access)}</dd>` : ''}</dl>` : ''}
-    ${p.schedule.length ? `<div class="sched" style="margin-top:14px">${p.schedule.map(s => `<div><b>${esc(s.time)}</b><span>${esc(s.what)}${s.who ? ` <span style="color:var(--muted)">· ${esc(s.who)}</span>` : ''}</span></div>`).join('')}</div>` : ''}`]);
+    ${p.schedule.length ? `<div class="sched" style="margin-top:14px">${p.schedule.map(s => `<div><b>${esc(TZ(p.date || j.date, s.time, p.tz))}</b><span>${esc(s.what)}${s.who ? ` <span style="color:var(--muted)">· ${esc(s.who)}</span>` : ''}</span></div>`).join('')}</div>` : ''}`]);
   if (p.people.length) secs.push(['people', 'People', p.people.map(x => `<div class="person"><span><b style="font-weight:600">${esc(x.name)}</b>${x.role ? ` · ${esc(x.role)}` : ''}${x.notes ? `<br><span style="font-size:13.5px;color:var(--muted)">${esc(x.notes)}</span>` : ''}</span>${x.contact ? (/^[+\d][\d\s]{6,}$/.test(x.contact) ? `<a href="tel:${esc(x.contact.replace(/\s/g, ''))}">${esc(x.contact)}</a>` : `<span>${esc(x.contact)}</span>`) : ''}</div>`).join('')]);
   const br = [['What it\'s for', b.purpose], ['How it should feel', b.feel], ['Must have', b.must], ['Avoid', b.avoid], ['Delivering', b.deliverables]].filter(x => x[1]);
   if (br.length) secs.push(['brief', 'Brief', `<dl>${br.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`]);
