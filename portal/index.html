@@ -1334,10 +1334,14 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
       </div>
       <div class="row two optional">
         <div>
-          <label for="tm-hours">Hours — optional</label>
-          <input id="tm-hours" type="text" inputmode="decimal" autocomplete="off" placeholder="e.g. 1.5, 1h30, 90m (or leave blank)">
+          <label for="tm-hours">How long — optional</label>
+          <input id="tm-hours" type="text" autocomplete="off" placeholder="e.g. 40 mins, 1h30, 2h">
         </div>
-        <div></div>
+        <div>
+          <label for="tm-time">Time — optional</label>
+          <input id="tm-time" type="text" autocomplete="off" placeholder="e.g. 14:00 or 2pm">
+          <div class="tzhint" id="tm-tzhint"></div>
+        </div>
       </div>
       <datalist id="tasklist">
         <option>Shoot</option><option>Second shooter</option><option>Edit — V1</option>
@@ -1553,7 +1557,10 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
   }
 
   // 4 → "4h", 4.5 → "4.5h", 0 → "0h" — only ever shown as an optional tag now.
-  const fmtH = n => (Math.round(n*100)/100).toString().replace(/\.00?$/,'') + 'h';
+  // 0.67 → "40 min", 1.5 → "1h 30m", 2 → "2h"
+  const fmtH = n => { const t = Math.round(n * 60); if (t < 60) return t + ' min'; const h = Math.floor(t / 60), m = t % 60; return m ? `${h}h ${m}m` : h + 'h'; };
+  // the same, for putting back in the edit box: "40m", "1h30", "2h"
+  const durText = n => { const t = Math.round(n * 60); if (t < 60) return t + 'm'; const h = Math.floor(t / 60), m = t % 60; return m ? `${h}h${String(m).padStart(2, '0')}` : h + 'h'; };
 
   const isOff = (date, memberId) => !on.includes(`${date}|${memberId}`);   // not working unless marked on
   const awayOn = (date, memberId) => away.find(a => a.memberId === memberId && a.from <= date && date <= a.to);
@@ -1687,7 +1694,7 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
               <div class="txt">
                 <div class="c">${esc(t.client || t.task)}</div>
                 ${t.client && t.task ? `<div class="k">${esc(t.task)}</div>` : ''}
-                ${t.hours ? `<div class="hrs">${esc(fmtH(t.hours))}</div>` : ''}
+                ${t.time || t.hours ? `<div class="hrs">${esc([t.time ? T(date, t.time, t.tz) : '', t.hours ? fmtH(t.hours) : ''].filter(Boolean).join(' · '))}</div>` : ''}
               </div>
             </div>
             <span class="pill2" data-cycle="${esc(t.id)}" title="${cyc}" style="--c:${col};--c-bg:color-mix(in srgb, ${col} 16%, transparent)"><i></i>${esc(st)}</span>
@@ -1814,7 +1821,10 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
     $('tm-when').textContent = d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
     $('tm-client').value = t ? (t.client || '') : '';
     $('tm-task').value   = t ? (t.task   || '') : '';
-    $('tm-hours').value  = t && t.hours ? t.hours : '';
+    $('tm-hours').value  = t && t.hours ? durText(t.hours) : '';
+    $('tm-time').value   = t ? (t.time || '') : '';
+    editing.tz = t && t.time ? (t.tz || (Z ? Z.HOME : '')) : (Z ? Z.dev() : '');
+    paintTaskTz();
     $('tm-status').value = t ? (t.status || 'To do') : 'To do';
     setFlagSeg(t ? (t.flag || '') : '');
     paintStatusHint();
@@ -1864,8 +1874,16 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
     else if ((m = v.match(/^(\d+)\s*(?:m|min|mins|minutes?)$/))) h = +m[1] / 60;
     else return null;
     if (!isFinite(h) || h < 0 || h > 24) return null;
-    return Math.round(h * 100) / 100;
+    return Math.round(h * 60) / 60;   // whole minutes, so 40 mins stays 40 mins
   }
+  // If the time belongs to another zone (set abroad, or vice versa), say what it is here.
+  function paintTaskTz(){
+    const el = $('tm-tzhint'); if (!el || !editing) return;
+    const t = parseTime($('tm-time').value), z = editing.tz || (Z && Z.HOME);
+    const c = t && Z ? Z.conv(editing.date, t, z, Z.dev()) : null;
+    el.textContent = c && !c.same ? `${Z.label(z)} time · ${c.t} for you` : '';
+  }
+  $('tm-time').addEventListener('input', paintTaskTz);
   function setFlagSeg(v){ $('tm-flag').querySelectorAll('[data-fv]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.fv === v))); }
   const flagSegValue = () => { const b = $('tm-flag').querySelector('[aria-checked="true"]'); return b ? b.dataset.fv : ''; };
   $('tm-flag').addEventListener('click', e => { const b = e.target.closest('[data-fv]'); if (b) setFlagSeg(b.dataset.fv); });
@@ -2123,7 +2141,7 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
     const who = members.find(m => m.id === toMember);
     const day = new Date(toDate + 'T12:00:00').toLocaleDateString('en-GB', { weekday:'short', day:'numeric' });
     return send({ op:'task.add', memberId: toMember, date: toDate, client: t.client, task: t.task,
-                  hours: t.hours || 0, status: t.status === 'Done' ? 'To do' : (t.status || 'To do'), flag: t.flag || '' },
+                  hours: t.hours || 0, time: t.time || '', tz: t.tz || '', status: t.status === 'Done' ? 'To do' : (t.status || 'To do'), flag: t.flag || '' },
                 'Copied to ' + (who ? who.name.split(' ')[0] : '') + ', ' + day,
                 () => {
                   tasks.push({ ...t, id: 'tmp-' + Date.now(), memberId: toMember, date: toDate, status: t.status === 'Done' ? 'To do' : t.status });
@@ -2143,7 +2161,10 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
     const client = $('tm-client').value.trim();
     const task   = $('tm-task').value.trim();
     const hrs    = parseHours($('tm-hours').value);
-    if (hrs === null){ $('tm-hours').focus(); toast('Hours: try something like 1.5, 1h30 or 90m'); return; }
+    if (hrs === null){ $('tm-hours').focus(); toast('How long: try 40 mins, 1h30 or 2h'); return; }
+    const rawTime = $('tm-time').value.trim(), time = rawTime ? parseTime(rawTime) : '';
+    if (time === null){ $('tm-time').focus(); toast('Time: try 14:00 or 2pm'); return; }
+    const tz = time ? (editing.tz || (Z ? Z.dev() : '')) : '';
     const st     = $('tm-status').value;
     if (!client && !task){
       $('tm-err').hidden = false;
@@ -2156,8 +2177,8 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
     const when = editing.date, who = members.find(m => m.id === editing.memberId);
     const addJob = wasNew && client && !jobByClient(client) && $('tm-savejob').checked;
     const ok = editing.taskId
-      ? await send({ op:'task.update', id: editing.taskId, client, task, hours: hrs, status: st, flag: flagSegValue() }, 'Saved')
-      : await send({ op:'task.add', memberId: editing.memberId, date: editing.date, client, task, hours: hrs, status: st, flag: flagSegValue() }, 'Added');
+      ? await send({ op:'task.update', id: editing.taskId, client, task, hours: hrs, time, tz, status: st, flag: flagSegValue() }, 'Saved')
+      : await send({ op:'task.add', memberId: editing.memberId, date: editing.date, client, task, hours: hrs, time, tz, status: st, flag: flagSegValue() }, 'Added');
     if (ok) closeTask();
     if (!ok || !client) return;
     // keep the Jobs tab in step: a new project becomes a job, and booking work

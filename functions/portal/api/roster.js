@@ -45,7 +45,7 @@ const status = v => STATUSES.includes(v) ? v : 'To do';
 function hours(v, fallback = 0) {
   const n = Number(v);
   if (!Number.isFinite(n) || n < 0) return fallback;
-  return Math.min(24, Math.round(n * 100) / 100);   // keep what was typed (1.3 stays 1.3)
+  return Math.min(24, Math.round(n * 10000) / 10000);   // fine enough that 40 mins stays 40 mins
 }
 
 const DEFAULT_MEMBERS = [
@@ -101,6 +101,8 @@ const save = (kv, data) => kv.put(KEY, JSON.stringify(data));
 
 /* Highlight on a task: '' (none), 'important' or 'urgent'. */
 const FLAGS = ['', 'important', 'urgent'];
+const hhmm = v => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(v ?? '').trim()); return m && +m[1] < 24 && +m[2] < 60 ? m[1].padStart(2, '0') + ':' + m[2] : ''; };
+const zone = v => { const z = String(v ?? '').trim().slice(0, 50); if (!z) return ''; try { new Intl.DateTimeFormat('en-GB', { timeZone: z }); return z; } catch { return ''; } };
 const flag = v => (FLAGS.includes(String(v ?? '')) ? String(v ?? '') : '');
 
 export async function onRequest(context) {
@@ -165,6 +167,8 @@ export async function onRequest(context) {
         memberId: str(body.memberId, 40),
         client, task,
         hours: hours(body.hours, 0),
+        time: hhmm(body.time),
+        tz: hhmm(body.time) ? zone(body.tz) : '',
         status: status(body.status),
         flag: flag(body.flag),
         updated: new Date().toISOString()
@@ -189,6 +193,7 @@ export async function onRequest(context) {
       if (body.client !== undefined) t.client = str(body.client, 60);
       if (body.task   !== undefined) t.task   = str(body.task, 60);
       if (body.hours  !== undefined) t.hours  = hours(body.hours, t.hours);
+      if (body.time   !== undefined) { t.time = hhmm(body.time); t.tz = t.time ? zone(body.tz) : ''; }
       if (body.status !== undefined) t.status = status(body.status);
       if (body.flag   !== undefined) t.flag   = flag(body.flag);
       t.updated = new Date().toISOString();
