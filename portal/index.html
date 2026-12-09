@@ -616,13 +616,14 @@ input.need{border-color:rgba(201,123,110,.7)!important}
 .mt-top .lede{margin-bottom:0}
 .mt-layout{display:grid;grid-template-columns:250px minmax(0,1fr);gap:22px;align-items:start}
 .mt-list{display:flex;flex-direction:column;gap:6px;position:sticky;top:84px}
-.mt-item{display:grid;grid-template-columns:46px 1fr;gap:12px;align-items:center;text-align:left;background:var(--panel);border:1px solid transparent;border-radius:14px;padding:11px 13px;color:var(--dim);font:inherit;cursor:pointer;transition:background .2s,border-color .2s,color .2s}
+.mt-item{display:grid;grid-template-columns:46px minmax(0,1fr);width:100%;box-sizing:border-box;overflow:hidden;gap:12px;align-items:center;text-align:left;background:var(--panel);border:1px solid transparent;border-radius:14px;padding:11px 13px;color:var(--dim);font:inherit;cursor:pointer;transition:background .2s,border-color .2s,color .2s}
 .mt-item:hover{background:var(--panel2);color:var(--cream)}
 .mt-item[aria-current="true"]{background:var(--panel2);border-color:rgba(205,179,134,.45);color:var(--cream)}
 .mt-item .d{font-family:var(--display);font-size:1.5rem;line-height:1;text-align:center;color:var(--champagne)}
 .mt-item .d small{display:block;font-family:var(--sans);font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--stone);margin-top:4px}
-.mt-item .t{font-size:13.5px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mt-item .s{font-size:11.5px;color:var(--stone);margin-top:2px}
+.mt-item>*{min-width:0}
+.mt-item .t{font-size:13.5px;line-height:1.3;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mt-item .s{font-size:11.5px;color:var(--stone);margin-top:2px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .mt-doc{background:var(--panel);border-radius:18px;padding:30px 34px 32px;min-width:0;animation:riseIn .35s var(--ease) backwards}
 .mt-head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap;padding-bottom:20px;border-bottom:1px solid var(--line);margin-bottom:6px}
 .mt-head h4{font-family:var(--display);font-weight:400;font-size:clamp(1.6rem,3vw,2.1rem);line-height:1.05;margin-bottom:8px}
@@ -3019,6 +3020,7 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
       const upcoming = [...meetings].filter(m => m.date >= today).sort((a, b) => a.date.localeCompare(b.date))[0];
       mtSel = (upcoming || meetings[0] || {}).id || null;
       renderMeetings();
+      loadPlanner();   // loading meetings may have put new ones on the Week
     } catch (err) {
       if (err.data && err.data.error === 'no-kv'){
         $('mtbanner').hidden = false;
@@ -3036,7 +3038,7 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
       const fresh = list.find(m => !known.has(m.id));
       if (fresh) mtSel = fresh.id;
     }
-    meetings = list; toast(msg);
+    meetings = list; toast(msg); loadPlanner();
   }
 
   $('newmeetingbtn').addEventListener('click', () => {
@@ -3145,7 +3147,7 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
       try {
         const { meetings: list } = await api(MEET_API, 'DELETE', { id: mtEditing.id });
         meetings = list; mtEditing = null; mtSel = (meetings[0] || {}).id || null;
-        renderMeetings(); toast('Meeting deleted');
+        renderMeetings(); toast('Meeting deleted'); loadPlanner();
       } catch { toast('Delete failed'); }
     }
   });

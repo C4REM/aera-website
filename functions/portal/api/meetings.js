@@ -67,6 +67,44 @@ async function readAll(kv) {
   }
 }
 
+/* Put each upcoming meeting on the Week planner for everyone attending.
+   Planner cards made this way carry meetingId, so editing the meeting moves
+   them, unticking someone removes theirs, and deleting the meeting clears them.
+   Past meetings are left alone. Only writes when something actually changed. */
+async function syncPlanner(kv, meetings) {
+  const raw = await kv.get('planner');
+  if (!raw) return;
+  let p; try { p = JSON.parse(raw); } catch { return; }
+  if (!Array.isArray(p.members) || !Array.isArray(p.tasks)) return;
+  const d = new Date(Date.now() - 864e5), cutoff = d.toISOString().slice(0, 10);
+  const low = s => String(s || '').trim().toLowerCase();
+  const memberFor = name => p.members.find(m => low(m.name) === low(name)) || p.members.find(m => low(m.name).split(' ')[0] === low(name).split(' ')[0]);
+  const want = new Map();   // `${meetingId}|${memberId}` -> card fields
+  for (const m of meetings) {
+    if (!m.date || m.date < cutoff) continue;
+    String(m.attendees || '').split(',').map(s => s.trim()).filter(Boolean).forEach(n => {
+      const mem = memberFor(n); if (!mem) return;
+      want.set(m.id + '|' + mem.id, { meetingId: m.id, memberId: mem.id, date: m.date, client: 'Meeting', task: String(m.title || 'Team meeting').slice(0, 60), time: m.time || '', tz: m.time ? (m.tz || '') : '' });
+    });
+  }
+  let changed = false;
+  p.tasks = p.tasks.filter(t => {
+    if (!t.meetingId) return true;
+    const w = want.get(t.meetingId + '|' + t.memberId);
+    if (!w) { if (t.date >= cutoff) { changed = true; return false; } return true; }   // keep history
+    for (const k of ['date', 'task', 'time', 'tz']) if ((t[k] || '') !== w[k]) { t[k] = w[k]; changed = true; }
+    want.delete(t.meetingId + '|' + t.memberId);
+    return true;
+  });
+  p.on = Array.isArray(p.on) ? p.on : [];
+  for (const w of want.values()) {
+    p.tasks.push({ id: crypto.randomUUID(), ...w, hours: 0, status: 'To do', flag: '', updated: new Date().toISOString() });
+    changed = true;
+  }
+  p.tasks.forEach(t => { if (t.meetingId && t.date >= cutoff) { const k = `${t.date}|${t.memberId}`; if (!p.on.includes(k)) { p.on.push(k); changed = true; } } });
+  if (changed) await kv.put('planner', JSON.stringify(p));
+}
+
 const sortDesc = arr => arr.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
 
 export async function onRequest({ request, env }) {
@@ -74,7 +112,7 @@ export async function onRequest({ request, env }) {
   if (!kv) return json({ error: 'no-kv', message: 'KV namespace PORTAL_KV is not bound.' }, 501);
 
   const method = request.method;
-  if (method === 'GET') return json({ meetings: sortDesc(await readAll(kv)) });
+  if (method === 'GET') { const all = await readAll(kv); try { await syncPlanner(kv, all); } catch {} return json({ meetings: sortDesc(all) }); }
 
   let body;
   try { body = await request.json(); } catch { return json({ error: 'Body must be JSON' }, 400); }
@@ -96,5 +134,6 @@ export async function onRequest({ request, env }) {
   }
 
   await kv.put(KEY, JSON.stringify(all));
+  try { await syncPlanner(kv, all); } catch {}
   return json({ meetings: sortDesc(all) });
 }
