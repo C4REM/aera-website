@@ -702,6 +702,13 @@ input.need{border-color:rgba(201,123,110,.7)!important}
 .tzbar{background:rgba(194,168,120,.1);border-bottom:1px solid rgba(194,168,120,.25);font-size:13px;color:var(--dim)}
 .tzbar .wrap{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding-top:8px;padding-bottom:8px}
 .tzbar select{background:transparent;color:inherit;border:1px solid rgba(194,168,120,.35);border-radius:6px;padding:2px 6px;font:inherit}
+.dt-wrap{position:relative;display:block}
+.dt-wrap>input.dt{padding-right:38px;width:100%;box-sizing:border-box}
+.dt-wrap>input.dt.bad{border-color:#c46a5a}
+.dt-wrap .dt-btn{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:30px;height:30px;border:0;background:transparent;color:var(--stone);cursor:pointer;border-radius:6px;padding:0;display:grid;place-items:center}
+.dt-wrap .dt-btn:hover{color:var(--champagne)}
+.dt-wrap .dt-pick{position:absolute;right:0;bottom:0;width:30px;height:30px;opacity:0;pointer-events:none;border:0;padding:0}
+.mt-other.dt-wrap{display:none}.mt-other.dt-wrap.open{display:block}
 .tzhint{font-size:12px;color:var(--stone);margin-top:4px;min-height:1em}
 .mt-ppl{display:flex;flex-wrap:wrap;gap:8px}
 .mt-ppl label{display:inline-flex;align-items:center;gap:9px;margin:0;cursor:pointer;background:var(--panel2);border:1px solid transparent;border-radius:999px;padding:7px 14px 7px 8px;font-size:13.5px;letter-spacing:0;text-transform:none;color:var(--dim);transition:all .2s}
@@ -1473,6 +1480,72 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
     $('tzpick').onchange = e => { Z.setDev(e.target.value); location.reload(); };
   }
   setTimeout(renderTzBar, 0);
+
+  /* ---------------- dates ----------------
+     The browser's own date box rejected typed dates on some setups ("invalid
+     value"), like the old time box did. Every date field is now plain text:
+     type it however you like (20/12, 20 Dec, 2026-12-20, fri, tomorrow) and it
+     becomes 2026-12-20 when you leave the box. The calendar button still opens
+     the browser's picker for clicking. Code reading .value still gets YYYY-MM-DD. */
+  const MON = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+  const DOW = ['sun','mon','tue','wed','thu','fri','sat'];
+  const isoOf = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  function parseDate(raw){
+    const v = String(raw || '').trim().toLowerCase().replace(/(\d)(st|nd|rd|th)\b/g, '$1').replace(/,/g, ' ').replace(/\s+/g, ' ');
+    if (!v) return '';
+    const now = new Date(); now.setHours(12, 0, 0, 0);
+    if (v === 'today') return isoOf(now);
+    if (v === 'tomorrow' || v === 'tmrw'){ now.setDate(now.getDate() + 1); return isoOf(now); }
+    const dw = DOW.findIndex(d => v.replace(/^(next|this) /, '').startsWith(d));
+    if (dw >= 0 && /^(next |this )?[a-z]+$/.test(v)){ let n = (dw - now.getDay() + 7) % 7 || 7; now.setDate(now.getDate() + n); return isoOf(now); }
+    let y, m, d, mm;
+    if ((mm = v.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/))) [y, m, d] = [+mm[1], +mm[2], +mm[3]];
+    else if ((mm = v.match(/^(\d{1,2})[-/. ](\d{1,2})(?:[-/. ](\d{2,4}))?$/))) [d, m, y] = [+mm[1], +mm[2], mm[3] && +mm[3]];
+    else if ((mm = v.match(/^(\d{1,2}) ?([a-z]{3,})\.?(?: (\d{2,4}))?$/))) [d, m, y] = [+mm[1], MON.indexOf(mm[2].slice(0, 3)) + 1, mm[3] && +mm[3]];
+    else if ((mm = v.match(/^([a-z]{3,})\.? (\d{1,2})(?: (\d{2,4}))?$/))) [m, d, y] = [MON.indexOf(mm[1].slice(0, 3)) + 1, +mm[2], mm[3] && +mm[3]];
+    else if ((mm = v.match(/^(\d{2})(\d{2})(\d{4})$/))) [d, m, y] = [+mm[1], +mm[2], +mm[3]];
+    else return null;
+    if (y && y < 100) y += 2000;
+    if (!y){   // no year: the next time that date comes round (or within the last few months)
+      y = now.getFullYear();
+      const t = new Date(y, m - 1, d, 12);
+      if ((now - t) / 864e5 > 120) y++;
+    }
+    const dt = new Date(y, m - 1, d, 12);
+    if (!m || dt.getMonth() !== m - 1 || dt.getDate() !== d) return null;
+    return isoOf(dt);
+  }
+  const CAL = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
+  function enhanceDate(inp){
+    if (inp.dataset.dt) return;
+    inp.dataset.dt = '1';
+    const wrap = document.createElement('span');
+    wrap.className = 'dt-wrap' + (inp.classList.contains('mt-other') ? ' mt-other' : '');
+    if (inp.classList.contains('mt-other')) inp.classList.remove('mt-other');
+    inp.parentNode.insertBefore(wrap, inp); wrap.appendChild(inp);
+    inp.type = 'text'; inp.classList.add('dt'); inp.autocomplete = 'off';
+    if (!inp.placeholder) inp.placeholder = 'e.g. 20 Dec or 20/12';
+    const pick = document.createElement('input'); pick.type = 'date'; pick.className = 'dt-pick'; pick.tabIndex = -1; pick.setAttribute('aria-hidden', 'true');
+    const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'dt-btn'; btn.innerHTML = CAL; btn.setAttribute('aria-label', 'Pick a date');
+    wrap.append(btn, pick);
+    const tidy = () => {
+      const r = parseDate(inp.value);
+      inp.classList.toggle('bad', r === null);
+      inp.setCustomValidity(r === null ? 'Try 20 Dec, 20/12 or 2026-12-20' : '');
+      if (r !== null && r !== inp.value){ inp.value = r; inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true })); }
+    };
+    inp.addEventListener('blur', tidy);
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') tidy(); });
+    btn.addEventListener('click', () => {
+      pick.value = parseDate(inp.value) || '';
+      try { pick.showPicker(); } catch { inp.focus(); }
+    });
+    pick.addEventListener('change', () => { if (pick.value){ inp.value = pick.value; tidy(); inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true })); } });
+  }
+  const enhanceAll = root => (root.querySelectorAll ? root.querySelectorAll('input[type=date]:not(.dt-pick)') : []).forEach(enhanceDate);
+  enhanceAll(document);
+  new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1){ if (n.matches && n.matches('input[type=date]:not(.dt-pick)')) enhanceDate(n); else enhanceAll(n); } })))
+    .observe(document.body, { childList: true, subtree: true });
   // While typing a time in another zone, say what it is here: "= 18:00 your time"
   function tzHint(form, timeName, hintEl){
     if (!Z || !form || !hintEl) return;
@@ -3063,10 +3136,10 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
   $('mtdoc').addEventListener('click', async e => {
     const day = e.target.closest('[data-day]');
     if (day){
-      const f = $('mtform'), input = f.querySelector('input[name=date]');
+      const f = $('mtform'), input = f.querySelector('input[name=date]'), box = input.closest('.dt-wrap') || input;
       f.querySelectorAll('.mt-day').forEach(b => b.setAttribute('aria-pressed', String(b === day)));
-      if (day.dataset.day === 'other'){ input.classList.add('open'); input.showPicker ? input.showPicker() : input.focus(); }
-      else { input.classList.remove('open'); input.value = day.dataset.day; }
+      if (day.dataset.day === 'other'){ box.classList.add('open'); input.focus(); input.select(); }
+      else { box.classList.remove('open'); input.value = day.dataset.day; }
       return;
     }
     const add = e.target.closest('[data-add]');
