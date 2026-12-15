@@ -1027,6 +1027,73 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
 
 .jp-tabs a.jp-pre{color:var(--champagne);font-size:11px;letter-spacing:.14em;text-transform:uppercase;padding:10px 18px;text-decoration:none;white-space:nowrap;border-radius:var(--r-pill);transition:background .25s}
 .jp-tabs a.jp-pre:hover{background:var(--panel2)}
+
+/* ============================== BUSINESS PLAN ============================== */
+.pl-top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+.pl-top .lede{margin-bottom:0}
+.pl-top .acts{display:flex;gap:8px;flex-wrap:wrap}
+.pl-top .acts a{text-decoration:none}
+.tile .tr{height:6px;border-radius:3px;background:rgba(255,255,255,.06);overflow:hidden;margin-top:12px}
+.tile .tr i{display:block;height:100%;border-radius:3px;background:var(--champagne);transition:width .7s var(--ease)}
+.tile .tg{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--stone);margin-top:6px}
+.tile .tg button{background:none;border:0;color:var(--stone);font:inherit;cursor:pointer;padding:0;text-decoration:underline dotted;text-underline-offset:3px}
+.tile .tg button:hover{color:var(--cream)}
+.pl-next .wl:first-of-type{border-top:0}
+.pl-next .late{color:var(--rust)}
+.pl-road{display:flex;flex-direction:column;gap:14px}
+.ph{border-radius:var(--r-md);background:var(--grad-panel);box-shadow:var(--shadow);padding:18px 22px 14px;animation:cardIn .34s var(--ease) backwards}
+.ph-h{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:baseline;margin-bottom:6px}
+.ph-h .n{font-family:var(--display);font-size:1.6rem;color:var(--champagne);line-height:1}
+.ph-h h4{font-family:var(--display);font-weight:400;font-size:1.35rem;line-height:1.1}
+.ph-h h4 small{display:block;font-family:var(--sans);font-size:12px;color:var(--stone);margin-top:3px}
+.ph-h .pc{font-size:12px;color:var(--stone);white-space:nowrap}
+.ph .pbar{height:3px;border-radius:2px;background:rgba(255,255,255,.05);margin:10px 0 6px;overflow:hidden}
+.ph .pbar i{display:block;height:100%;background:var(--champagne);transition:width .6s var(--ease)}
+.ms{display:grid;grid-template-columns:26px 1fr auto;gap:10px;align-items:start;padding:10px 0;border-top:1px solid rgba(255,255,255,.05);font-size:14px}
+.ms:first-of-type{border-top:0}
+.ms .tick{width:20px;height:20px;border-radius:6px;border:1px solid rgba(255,255,255,.18);background:none;cursor:pointer;margin-top:1px;display:grid;place-items:center;color:var(--obsidian);font-size:12px;padding:0;transition:background .2s,border-color .2s}
+.ms .tick:hover{border-color:var(--champagne)}
+.ms.done .tick{background:var(--champagne);border-color:var(--champagne)}
+.ms.done .t{color:var(--stone);text-decoration:line-through;text-decoration-color:rgba(140,136,127,.5)}
+.ms .t small{display:block;color:var(--stone);font-size:12px;margin-top:2px}
+.ms .m{display:flex;gap:10px;align-items:center;font-size:12px;color:var(--stone);white-space:nowrap}
+.ms .m .late{color:var(--rust)}
+.ms .m .who{background:var(--panel2);border-radius:var(--r-pill);padding:2px 9px;color:var(--dim)}
+.ms .ed{opacity:0;transition:opacity .2s}
+.ms:hover .ed,.ms:focus-within .ed{opacity:1}
+@media(hover:none){.ms .ed{opacity:1}}
+.ms-form{display:grid;grid-template-columns:1fr 130px 110px auto auto;gap:8px;padding:10px 0 4px}
+.ms-form input,.ms-form select{padding:8px 11px;font-size:13px}
+@media(max-width:700px){.ms-form{grid-template-columns:1fr 1fr}.ms-form input[name=text]{grid-column:1/-1}}
+.ph .add{margin-top:6px}
+.nd-wrap{overflow-x:auto}
+.nd{width:100%;border-collapse:collapse;font-size:13.5px}
+.nd th{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--stone);font-weight:400;text-align:left;padding:0 10px 10px 0}
+.nd td{padding:10px 10px 10px 0;border-top:1px solid rgba(255,255,255,.05);vertical-align:top}
+.nd td small{display:block;color:var(--stone);font-size:12px;margin-top:2px;max-width:46ch}
+.nd .cat td{border-top:0;padding-top:18px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--champagne)}
+.nd .cost{font-size:13.5px;font-weight:400;white-space:nowrap}
+.nd select{padding:5px 8px;font-size:12.5px;width:auto}
+.nd .st-Have,.nd .st-Bought,.nd .st-Funded{color:var(--sage)}
+.nd .st-Ask{color:var(--champagne)}
+.nd tfoot td{border-top:1px solid rgba(255,255,255,.12);padding-top:14px}
+.nd input{padding:6px 9px;font-size:13px}
+.nd-sum{display:flex;gap:22px;flex-wrap:wrap;font-size:13px;color:var(--stone);margin-top:14px}
+.nd-sum b{font-weight:400;font-size:15px;color:var(--cream);margin-left:8px}
+.iv-steps{display:flex;gap:0;margin:6px 0 18px;flex-wrap:wrap}
+.iv-steps button{flex:1;min-width:120px;background:none;border:0;border-top:2px solid rgba(255,255,255,.08);color:var(--stone);font:inherit;font-size:12.5px;text-align:left;padding:10px 12px 4px 0;cursor:pointer;transition:color .2s,border-color .2s}
+.iv-steps button.on{border-top-color:var(--champagne);color:var(--cream)}
+.iv-steps button span{display:block;font-size:10px;letter-spacing:.16em;text-transform:uppercase;margin-bottom:3px}
+.iv-cols{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+@media(max-width:760px){.iv-cols{grid-template-columns:1fr}}
+.iv-cols ul{list-style:none;font-size:13.5px}
+.iv-cols li{padding:7px 0 7px 16px;position:relative;border-top:1px solid rgba(255,255,255,.05)}
+.iv-cols li:first-child{border-top:0}
+.iv-cols li::before{content:'';position:absolute;left:0;top:15px;width:6px;height:6px;border-radius:2px;background:var(--champagne);opacity:.7}
+.iv-cols h5{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--stone);font-weight:400;margin-bottom:6px}
+.pl-cp{display:flex;justify-content:space-between;gap:18px;align-items:center;flex-wrap:wrap}
+.pl-cp p{font-size:13.5px;color:var(--dim);max-width:62ch}
+.pl-imp textarea{min-height:120px;font-family:ui-monospace,monospace;font-size:12px;margin:10px 0}
 </style>
 </head>
 <body>
@@ -1057,6 +1124,7 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
     <button role="tab" aria-selected="false" data-tab="jobs">Jobs</button>
     <button role="tab" aria-selected="false" data-tab="meetings">Meetings</button>
     <button role="tab" aria-selected="false" data-tab="money">Money</button>
+    <button role="tab" aria-selected="false" data-tab="plan">Plan</button>
     <button role="tab" aria-selected="false" data-tab="gear">Kit</button>
     <button role="tab" aria-selected="false" data-tab="kit">Brand kit</button>
   </nav>
@@ -1185,6 +1253,19 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
       <div class="panel"><h4>Waiting on</h4><div id="mn-wait"></div></div>
       <div class="panel"><h4>By stage</h4><div class="bars" id="mn-bars"></div></div>
     </div>
+  </section>
+
+  <!-- ============================ BUSINESS PLAN ============================ -->
+  <section id="plan" hidden>
+    <div class="pl-top">
+      <div>
+        <div class="eyebrow">Business plan</div>
+        <h2>The plan</h2>
+        <p class="lede" id="pl-lede">Where Aera is going, what it needs to get there and what's next. Tick a milestone when it happens.</p>
+      </div>
+      <div class="acts"><a class="btn ghost sm" href="https://compass-dashboard-b9q.pages.dev/" target="_blank" rel="noopener">Open Compass ↗</a></div>
+    </div>
+    <div id="pl-body"><div class="empty">Loading…</div></div>
   </section>
 
   <!-- ================================= KIT ================================= -->
@@ -3327,7 +3408,7 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
   }
   async function loadSummary(){
     try { jsum = (await api(JD_API + '?summary=1', 'GET')).jobs || {}; } catch { jsum = {}; }
-    renderJobs(); if (!$('money').hidden) renderMoney(); if (!$('gear').hidden) renderFollowups();
+    renderJobs(); if (!$('money').hidden) renderMoney(); if (!$('plan').hidden && plan && !plan.empty) renderPlan(); if (!$('gear').hidden) renderFollowups();
   }
 
   // What a job card says needs doing, in a few words.
@@ -3861,9 +3942,127 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
     if (m){ mtSel = m.dataset.fumeet; document.querySelector('nav.tabs [data-tab=meetings]').click(); renderMeetings(); }
   });
 
+  /* ---------------- business plan ----------------
+     Lives in KV 'plan' (never in this public repo). Goals with auto set read
+     live numbers from Jobs: retainers are active, confirmed jobs whose type
+     says retainer or monthly; recurring is their monthly fee; paid in is every
+     deposit and balance marked paid. */
+  const PLAN_API = '/portal/api/plan';
+  let plan = null, plEdit = null, plAdd = null, ndEdit = null;
+  const NEED_ST = ['Have', 'Need', 'Ask investor', 'Funded', 'Bought'];
+  async function loadPlan(){ try { plan = await api(PLAN_API, 'GET'); } catch { plan = { error: true }; } renderPlan(); }
+  async function planOp(body, msg){
+    try { plan = await api(PLAN_API, 'POST', body); renderPlan(); if (msg) toast(msg); return true; }
+    catch (e) { toast(e.message || 'Could not save'); return false; }
+  }
+  const isRetainer = j => j.active !== false && j.status !== 'Enquiry' && /retainer|monthly/i.test(j.type || '');
+  function liveGoal(g){
+    if (g.auto === 'retainers') return jobs.filter(isRetainer).length;
+    if (g.auto === 'recurring') return jobs.filter(isRetainer).reduce((s, j) => s + money(j).total, 0);
+    if (g.auto === 'paid') return jobs.reduce((s, j) => s + money(j).paid, 0);
+    if (g.auto === 'milestones') return plan.milestones.filter(m => m.done).length;
+    return null;
+  }
+  const monthYr = d => d ? new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }) : '';
+  const fmtGoal = (g, v) => g.unit === 'gbp' ? gbp(v || 0) : String(v || 0);
+  const range = (lo, hi) => lo == null && hi == null ? 'TBC' : (lo === hi || hi == null) ? gbp(lo || 0) : lo == null ? 'up to ' + gbp(hi) : `${gbp(lo)} to ${gbp(hi)}`;
+
+  function renderPlan(){
+    const box = $('pl-body'); if (!box) return;
+    if (!plan || plan.error){ box.innerHTML = '<div class="empty">Couldn\'t load the plan. Try again in a moment.</div>'; return; }
+    if (plan.empty){ box.innerHTML = `<div class="panel pl-imp"><h4 style="margin-bottom:6px">No plan yet</h4>
+      <p style="font-size:13.5px;color:var(--stone)">Paste the plan file Claude gave you and press Import. It's saved privately, never on the public site.</p>
+      <textarea id="pl-imp" placeholder='{"goals": …}'></textarea><button class="btn sm" id="pl-impgo">Import</button></div>`; return; }
+    const t = todayIso();
+    const ms = plan.milestones;
+    const goalTiles = plan.goals.map((g, i) => {
+      const v = liveGoal(g); if (g.auto === 'milestones') g = { ...g, target: plan.milestones.length }; const pct = g.target && v != null ? Math.min(100, v / g.target * 100) : 0;
+      return `<div class="tile" style="animation-delay:${i * 40}ms"><div class="l">${esc(g.label)}</div>
+        <div class="v">${v == null ? '—' : esc(fmtGoal(g, v))}</div>
+        <div class="tr"><i style="width:${pct}%"></i></div>
+        <div class="tg"><span>${g.by ? 'by ' + esc(monthYr(g.by)) : ''}</span>${g.auto === 'milestones' ? `<span>of ${g.target}</span>` : `<button data-goal="${esc(g.key)}" title="Change the target">target ${esc(g.target == null ? 'not set' : fmtGoal(g, g.target))}</button>`}</div></div>`; }).join('');
+    const next = ms.filter(m => !m.done).sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999')).slice(0, 5);
+    const nextHtml = next.length ? next.map(m => `<div class="wl"><div>${esc(m.text)}<small>${esc((plan.phases.find(p => p.id === m.phaseId) || {}).name || '')}</small></div>
+      <div style="display:flex;gap:14px;align-items:center;font-size:12.5px"><span class="${m.due && m.due < t ? 'late' : ''}" style="white-space:nowrap">${m.due ? (m.due < t ? 'Overdue · ' : '') + shortDay(m.due) : 'No date'}</span><button class="linkbtn" data-mstick="${esc(m.id)}">Done</button></div></div>`).join('')
+      : '<p style="font-size:13px;color:var(--stone)">Every milestone is ticked. Time to add the next ones.</p>';
+    const road = plan.phases.map((p, pi) => {
+      const list = ms.filter(m => m.phaseId === p.id).sort((a, b) => (a.due || '9999').localeCompare(b.due || '9999'));
+      const done = list.filter(m => m.done).length;
+      const rows = list.map(m => plEdit === m.id ? msForm(m) : `<div class="ms${m.done ? ' done' : ''}">
+          <button class="tick" data-mstick="${esc(m.id)}" aria-label="${m.done ? 'Mark not done' : 'Mark done'}">${m.done ? '✓' : ''}</button>
+          <div class="t">${esc(m.text)}${m.note ? `<small>${esc(m.note)}</small>` : ''}${m.done && m.doneAt ? `<small>Done ${esc(shortDay(m.doneAt))}</small>` : ''}</div>
+          <div class="m">${m.owner ? `<span class="who">${esc(m.owner)}</span>` : ''}<span class="${!m.done && m.due && m.due < t ? 'late' : ''}">${m.due ? esc(shortDay(m.due)) + (m.due.slice(0, 4) !== t.slice(0, 4) ? ' ' + m.due.slice(2, 4) : '') : ''}</span><button class="linkbtn ed" data-msedit="${esc(m.id)}">Edit</button></div></div>`).join('');
+      return `<div class="ph" style="animation-delay:${pi * 50}ms"><div class="ph-h"><span class="n">${pi + 1}</span><h4>${esc(p.name)}<small>${esc(p.window)}</small></h4><span class="pc">${done} of ${list.length}</span></div>
+        <div class="pbar"><i style="width:${list.length ? done / list.length * 100 : 0}%"></i></div>${rows}
+        ${plAdd === p.id ? msForm({ phaseId: p.id, owner: 'Jack' }) : `<button class="linkbtn add" data-msadd="${esc(p.id)}">+ Add milestone</button>`}</div>`; }).join('');
+    const cats = [...new Set(plan.needs.map(n => n.cat))];
+    const sumBy = f => plan.needs.filter(f).reduce((a, n) => [a[0] + (n.low || 0), a[1] + (n.high ?? n.low ?? 0)], [0, 0]);
+    const toFind = sumBy(n => n.status === 'Need' || n.status === 'Ask investor'), askInv = sumBy(n => n.status === 'Ask investor'), sorted = sumBy(n => n.status === 'Funded' || n.status === 'Bought');
+    const ndRows = cats.map(c => `<tr class="cat"><td colspan="4">${esc(c)}</td></tr>` + plan.needs.filter(n => n.cat === c).map(n => ndEdit === n.id
+      ? `<tr><td><input name="item" value="${esc(n.item)}" data-nd="${esc(n.id)}"><input name="why" value="${esc(n.why)}" style="margin-top:6px" data-nd="${esc(n.id)}"></td>
+         <td><input name="low" value="${n.low ?? ''}" placeholder="from" style="width:80px" data-nd="${esc(n.id)}"> <input name="high" value="${n.high ?? ''}" placeholder="to" style="width:80px" data-nd="${esc(n.id)}"></td>
+         <td></td><td style="white-space:nowrap"><button class="btn sm" data-ndsave="${esc(n.id)}">Save</button> <button class="linkbtn" data-nddel="${esc(n.id)}" style="color:var(--rust)">Delete</button></td></tr>`
+      : `<tr><td>${esc(n.item)}${n.why ? `<small>${esc(n.why)}</small>` : ''}</td><td class="cost">${n.status === 'Have' ? '<span style="color:var(--stone)">owned</span>' : esc(range(n.low, n.high))}</td>
+         <td><select data-ndst="${esc(n.id)}" class="st-${esc(n.status.split(' ')[0])}">${NEED_ST.map(s => `<option${s === n.status ? ' selected' : ''}>${s}</option>`).join('')}</select></td>
+         <td><button class="linkbtn" data-ndedit="${esc(n.id)}">Edit</button></td></tr>`).join('')).join('');
+    const inv = plan.investor;
+    const invHtml = inv && inv.name ? `<h3>Investment</h3><div class="panel">
+      <div class="iv-steps">${inv.steps.map((s, i) => `<button class="${s.done ? 'on' : ''}" data-ivstep="${i}"><span>${s.done ? 'Done' : 'Step ' + (i + 1)}</span>${esc(s.text)}</button>`).join('')}</div>
+      <div class="iv-cols"><div><h5>What ${esc(inv.name)} has offered</h5><ul>${inv.offered.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
+      <div><h5>Ask him next</h5><ul>${inv.ask.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div></div>
+      ${inv.notes ? `<p style="font-size:13px;color:var(--stone);margin-top:16px;white-space:pre-line">${esc(inv.notes)}</p>` : ''}</div>` : '';
+    box.innerHTML = `<div class="tiles">${goalTiles}</div>
+      <div class="jp-grid">
+        <div class="panel pl-next"><h4>Up next</h4>${nextHtml}</div>
+        <div class="panel"><h4>Compass</h4><div class="pl-cp"><p>Every milestone with a date is also a step in the <b>Studio business plan 2027-28</b> project in Compass, so North can remind you when one is close and log progress as you go.</p></div></div>
+      </div>
+      <h3>Roadmap</h3><div class="pl-road">${road}</div>
+      <h3>What Aera needs</h3><div class="panel"><div class="nd-wrap"><table class="nd"><thead><tr><th>Item</th><th>Cost</th><th>Status</th><th></th></tr></thead><tbody>${ndRows}</tbody></table></div>
+        <div class="nd-sum"><span>Still to find<b>${esc(range(toFind[0], toFind[1]))}</b></span><span>Asking the investor<b>${esc(range(askInv[0], askInv[1]))}</b></span><span>Sorted<b>${esc(range(sorted[0], sorted[1]))}</b></span></div>
+        <p style="font-size:12px;color:var(--stone);margin-top:10px">Costs are rough estimates for planning, not quotes.</p></div>
+      ${invHtml}`;
+  }
+  function msForm(m){
+    const owners = ['Jack', 'Toosh', 'Vance', 'Owen', 'Aoife', 'Hafeez', 'Team'];
+    return `<form class="ms-form" data-msform="${esc(m.id || '')}" data-phase="${esc(m.phaseId)}">
+      <input name="text" value="${esc(m.text || '')}" placeholder="What has to happen" maxlength="160" required>
+      <input name="due" type="date" value="${esc(m.due || '')}">
+      <select name="owner">${owners.map(o => `<option${o === m.owner ? ' selected' : ''}>${o}</option>`).join('')}</select>
+      <button class="btn sm" type="submit">Save</button>
+      <span style="display:flex;gap:10px;align-items:center">${m.id ? `<button class="linkbtn" type="button" data-msdel="${esc(m.id)}" style="color:var(--rust)">Delete</button>` : ''}<button class="linkbtn" type="button" data-mscancel style="color:var(--stone)">Cancel</button></span>
+      ${m.id ? `<input name="note" value="${esc(m.note || '')}" placeholder="Note (optional)" maxlength="300" style="grid-column:1/-1">` : ''}</form>`;
+  }
+  $('plan').addEventListener('click', async e => {
+    const q = s => e.target.closest(s);
+    let b;
+    if ((b = q('#pl-impgo'))){ let p; try { p = JSON.parse($('pl-imp').value); } catch { toast('That isn\'t a plan file'); return; }
+      planOp({ op: 'import', plan: p }, 'Plan imported'); return; }
+    if ((b = q('[data-mstick]'))){ const m = plan.milestones.find(x => x.id === b.dataset.mstick); if (m) planOp({ op: 'ms.update', id: m.id, done: !m.done }, m.done ? 'Reopened' : 'Done. Nice.'); return; }
+    if ((b = q('[data-msedit]'))){ plEdit = b.dataset.msedit; plAdd = null; renderPlan(); return; }
+    if ((b = q('[data-msadd]'))){ plAdd = b.dataset.msadd; plEdit = null; renderPlan(); setTimeout(() => { const i = document.querySelector('#plan .ms-form input[name=text]'); if (i) i.focus(); }, 30); return; }
+    if (q('[data-mscancel]')){ plEdit = plAdd = null; renderPlan(); return; }
+    if ((b = q('[data-msdel]'))){ plEdit = null; planOp({ op: 'ms.delete', id: b.dataset.msdel }, 'Milestone removed'); return; }
+    if ((b = q('[data-goal]'))){ const g = plan.goals.find(x => x.key === b.dataset.goal);
+      const tile = b.closest('.tile'); const f = document.createElement('form'); f.style.cssText = 'display:flex;gap:6px;margin-top:8px';
+      f.innerHTML = `<input name="t" value="${g.target ?? ''}" style="padding:6px 9px;font-size:13px" aria-label="Target"><button class="btn sm">Set</button>`;
+      f.onsubmit = ev => { ev.preventDefault(); planOp({ op: 'goal.set', key: g.key, target: f.t.value }, 'Target updated'); };
+      b.closest('.tg').replaceWith(f); f.t.focus(); return; }
+    if ((b = q('[data-ndedit]'))){ ndEdit = b.dataset.ndedit; renderPlan(); return; }
+    if ((b = q('[data-nddel]'))){ ndEdit = null; planOp({ op: 'need.delete', id: b.dataset.nddel }, 'Removed'); return; }
+    if ((b = q('[data-ndsave]'))){ const id = b.dataset.ndsave, v = {}; document.querySelectorAll(`#plan [data-nd="${id}"]`).forEach(i => v[i.name] = i.value);
+      ndEdit = null; planOp({ op: 'need.update', id, ...v }, 'Saved'); return; }
+    if ((b = q('[data-ivstep]'))){ const i = +b.dataset.ivstep; planOp({ op: 'inv.step', i, done: !plan.investor.steps[i].done }); return; }
+  });
+  $('plan').addEventListener('change', e => { const s = e.target.closest('[data-ndst]'); if (s) planOp({ op: 'need.update', id: s.dataset.ndst, status: s.value }, 'Status: ' + s.value); });
+  $('plan').addEventListener('submit', e => { const f = e.target.closest('[data-msform]'); if (!f) return; e.preventDefault();
+    const v = { text: f.text.value, due: parseDate(f.due.value) || '', owner: f.owner.value };
+    if (f.dataset.msform){ if (f.note) v.note = f.note.value; plEdit = null; planOp({ op: 'ms.update', id: f.dataset.msform, ...v }, 'Saved'); }
+    else { plAdd = null; planOp({ op: 'ms.add', phaseId: f.dataset.phase, ...v }, 'Milestone added'); } });
+
   // render the new tabs when they're opened
   document.querySelectorAll('nav.tabs button').forEach(t => t.addEventListener('click', () => {
     if (t.dataset.tab === 'money') renderMoney();
+    if (t.dataset.tab === 'plan') loadPlan();
     if (t.dataset.tab === 'gear'){ loadGear(); renderFollowups(); }
   }));
   const hashJob = (location.hash.match(/^#job=(.+)$/) || [])[1];
