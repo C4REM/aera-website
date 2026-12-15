@@ -1043,6 +1043,7 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
 .pl-road{display:flex;flex-direction:column;gap:14px}
 .ph{border-radius:var(--r-md);background:var(--grad-panel);box-shadow:var(--shadow);padding:18px 22px 14px;animation:cardIn .34s var(--ease) backwards}
 .ph-h{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:baseline;margin-bottom:6px}
+.pl-north{margin-bottom:18px}.pl-north .ln{font-family:var(--display);font-size:1.5rem;line-height:1.2;color:var(--champagne);margin-bottom:10px}.pl-north p{font-size:13.5px;margin-top:6px}.pl-north b{font-weight:600}
 .ph-h .n{font-family:var(--display);font-size:1.6rem;color:var(--champagne);line-height:1}
 .ph-h h4{font-family:var(--display);font-weight:400;font-size:1.35rem;line-height:1.1}
 .ph-h h4 small{display:block;font-family:var(--sans);font-size:12px;color:var(--stone);margin-top:3px}
@@ -1076,6 +1077,7 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
 .nd select{padding:5px 8px;font-size:12.5px;width:auto}
 .nd .st-Have,.nd .st-Bought,.nd .st-Funded{color:var(--sage)}
 .nd .st-Ask{color:var(--champagne)}
+.nd .st-Not{color:var(--stone)}
 .nd tfoot td{border-top:1px solid rgba(255,255,255,.12);padding-top:14px}
 .nd input{padding:6px 9px;font-size:13px}
 .nd-sum{display:flex;gap:22px;flex-wrap:wrap;font-size:13px;color:var(--stone);margin-top:14px}
@@ -3949,7 +3951,7 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
      deposit and balance marked paid. */
   const PLAN_API = '/portal/api/plan';
   let plan = null, plEdit = null, plAdd = null, ndEdit = null;
-  const NEED_ST = ['Have', 'Need', 'Ask investor', 'Funded', 'Bought'];
+  const NEED_ST = ['Have', 'Need', 'Ask investor', 'Not now', 'Funded', 'Bought'];
   async function loadPlan(){ try { plan = await api(PLAN_API, 'GET'); } catch { plan = { error: true }; } renderPlan(); }
   async function planOp(body, msg){
     try { plan = await api(PLAN_API, 'POST', body); renderPlan(); if (msg) toast(msg); return true; }
@@ -3992,7 +3994,7 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
           <button class="tick" data-mstick="${esc(m.id)}" aria-label="${m.done ? 'Mark not done' : 'Mark done'}">${m.done ? '✓' : ''}</button>
           <div class="t">${esc(m.text)}${m.note ? `<small>${esc(m.note)}</small>` : ''}${m.done && m.doneAt ? `<small>Done ${esc(shortDay(m.doneAt))}</small>` : ''}</div>
           <div class="m">${m.owner ? `<span class="who">${esc(m.owner)}</span>` : ''}<span class="${!m.done && m.due && m.due < t ? 'late' : ''}">${m.due ? esc(shortDay(m.due)) + (m.due.slice(0, 4) !== t.slice(0, 4) ? ' ' + m.due.slice(2, 4) : '') : ''}</span><button class="linkbtn ed" data-msedit="${esc(m.id)}">Edit</button></div></div>`).join('');
-      return `<div class="ph" style="animation-delay:${pi * 50}ms"><div class="ph-h"><span class="n">${pi + 1}</span><h4>${esc(p.name)}<small>${esc(p.window)}</small></h4><span class="pc">${done} of ${list.length}</span></div>
+      return `<div class="ph" style="animation-delay:${pi * 50}ms"><div class="ph-h"><span class="n">${pi + 1}</span><h4>${esc(p.name)}<small>${esc(p.window)}${p.gate ? ' · Gate: ' + esc(p.gate) : ''}</small></h4><span class="pc">${done} of ${list.length}</span></div>
         <div class="pbar"><i style="width:${list.length ? done / list.length * 100 : 0}%"></i></div>${rows}
         ${plAdd === p.id ? msForm({ phaseId: p.id, owner: 'Jack' }) : `<button class="linkbtn add" data-msadd="${esc(p.id)}">+ Add milestone</button>`}</div>`; }).join('');
     const cats = [...new Set(plan.needs.map(n => n.cat))];
@@ -4011,7 +4013,9 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
       <div class="iv-cols"><div><h5>What ${esc(inv.name)} has offered</h5><ul>${inv.offered.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
       <div><h5>Ask him next</h5><ul>${inv.ask.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div></div>
       ${inv.notes ? `<p style="font-size:13px;color:var(--stone);margin-top:16px;white-space:pre-line">${esc(inv.notes)}</p>` : ''}</div>` : '';
-    box.innerHTML = `<div class="tiles">${goalTiles}</div>
+    const nt = plan.north || {};
+    const northHtml = nt.line ? `<div class="panel pl-north"><p class="ln">${esc(nt.line)}</p>${nt.now ? `<p><b>Right now:</b> ${esc(nt.now)}</p>` : ''}${nt.goal ? `<p><b>Where it goes:</b> ${esc(nt.goal)}</p>` : ''}</div>` : '';
+    box.innerHTML = `${northHtml}<div class="tiles">${goalTiles}</div>
       <div class="jp-grid">
         <div class="panel pl-next"><h4>Up next</h4>${nextHtml}</div>
         <div class="panel"><h4>Compass</h4><div class="pl-cp"><p>Every milestone with a date is also a step in the <b>Studio business plan 2027-28</b> project in Compass, so North can remind you when one is close and log progress as you go.</p></div></div>

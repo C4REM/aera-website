@@ -2,9 +2,9 @@
    AERA — BUSINESS PLAN (behind the portal password)
    KV 'plan': {
      goals:      [{ key, label, target, unit, by }]          unit: 'count' | 'gbp'
-     phases:     [{ id, name, window }]
+     phases:     [{ id, name, window, gate }]   north: { line, goal, now }
      milestones: [{ id, phaseId, text, due, owner, done, doneAt, note }]
-     needs:      [{ id, cat, item, why, low, high, status }]  status: Have | Need | Ask investor | Funded | Bought
+     needs:      [{ id, cat, item, why, low, high, status }]  status: Have | Need | Ask investor | Not now | Funded | Bought
      investor:   { name, steps: [{ text, done }], offered: [str], ask: [str], notes }
      updated
    }
@@ -21,15 +21,17 @@ const json = (d, s = 200) => new Response(JSON.stringify(d), {
 const str = (v, n) => String(v ?? '').trim().slice(0, n);
 const num = v => { const n = Number(String(v ?? '').replace(/[£,\s]/g, '')); return Number.isFinite(n) && String(v ?? '').trim() !== '' ? Math.max(0, Math.round(n)) : null; };
 const date = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v) : '';
-const STATUSES = ['Have', 'Need', 'Ask investor', 'Funded', 'Bought'];
+const STATUSES = ['Have', 'Need', 'Ask investor', 'Not now', 'Funded', 'Bought'];
 const status = v => STATUSES.includes(v) ? v : 'Need';
 const arr = v => Array.isArray(v) ? v : [];
 const id = () => crypto.randomUUID().slice(0, 12);
 
 function clean(p) {
-  const phases = arr(p.phases).slice(0, 12).map(x => ({ id: str(x.id, 40) || id(), name: str(x.name, 60), window: str(x.window, 40) }));
+  const phases = arr(p.phases).slice(0, 12).map(x => ({ id: str(x.id, 40) || id(), name: str(x.name, 60), window: str(x.window, 40), gate: str(x.gate, 80) }));
   const pids = new Set(phases.map(x => x.id));
+  const n = p.north || {};
   return {
+    north: { line: str(n.line, 160), goal: str(n.goal, 240), now: str(n.now, 240) },
     goals: arr(p.goals).slice(0, 8).map(g => ({ key: str(g.key, 30), label: str(g.label, 60), target: num(g.target), unit: g.unit === 'gbp' ? 'gbp' : 'count', by: date(g.by), auto: str(g.auto, 20) })),
     phases,
     milestones: arr(p.milestones).slice(0, 200).filter(m => pids.has(m.phaseId)).map(m => ({
