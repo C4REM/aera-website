@@ -1210,6 +1210,8 @@ html.aera-starting body > :not(#aera-start):not(script):not(style){visibility:hi
 @keyframes aeraFrame{from{transform:scaleX(0);opacity:0}to{transform:scaleX(.72);opacity:1}}
 @media(prefers-reduced-motion:reduce){.aera-start-portal:before,.aera-start-portal:after{animation:none}}
 </style>
+<link rel="stylesheet" href="/portal/resources.css?v=20261217a">
+<script defer src="/portal/resources.js?v=20261217a"></script>
 </head>
 <body>
 <div id="aera-start" hidden role="status" aria-live="polite" aria-label="Loading Aera Studio Portal">
@@ -1264,6 +1266,7 @@ html.aera-starting body > :not(#aera-start):not(script):not(style){visibility:hi
     <button role="tab" aria-selected="false" data-tab="money">Money</button>
     <button role="tab" aria-selected="false" data-tab="plan">Plan</button>
     <button role="tab" aria-selected="false" data-tab="gear">Kit</button>
+    <button role="tab" aria-selected="false" data-tab="resources" id="resources-tab" aria-controls="resources">Resources</button>
     <button role="tab" aria-selected="false" data-tab="kit">Brand kit</button>
   </nav>
 
@@ -1445,6 +1448,56 @@ html.aera-starting body > :not(#aera-start):not(script):not(style){visibility:hi
     <h3 style="margin-top:44px">Follow-ups</h3>
     <p class="lede" style="margin-bottom:14px">Anything that's gone quiet. Draft a chase or snooze it for a week.</p>
     <div class="panel" id="fu"><div class="empty">Loading…</div></div>
+  </section>
+
+
+  <!-- ============================= RESOURCES ============================== -->
+  <section id="resources" role="tabpanel" aria-labelledby="resources-tab" hidden>
+    <div class="res-intro">
+      <div>
+        <h2>Resources</h2>
+        <p class="lede">Free tools, assets and reference material for editing, motion design and post-production.</p>
+      </div>
+    </div>
+    <div class="res-toolbar" role="search" aria-label="Search editing resources">
+      <div class="res-search">
+        <label class="res-sr" for="res-query">Search resources</label>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.5"/><path d="m16 16 4.4 4.4" stroke-linecap="round"/></svg>
+        <input type="search" id="res-query" placeholder="Try film grain, whoosh, MOGRT…" autocomplete="off">
+      </div>
+      <div>
+        <label class="res-sr" for="res-app">Filter by software</label>
+        <select id="res-app">
+          <option value="all">Any software</option>
+          <option value="pr">Premiere Pro</option>
+          <option value="ae">After Effects</option>
+          <option value="resolve">DaVinci Resolve</option>
+          <option value="fcp">Final Cut Pro</option>
+          <option value="blender">Blender</option>
+        </select>
+      </div>
+      <div>
+        <label class="res-sr" for="res-rights">Filter by licence</label>
+        <select id="res-rights">
+          <option value="all">All licences</option>
+          <option value="client">Client-use options</option>
+          <option value="personal">Personal / practice</option>
+        </select>
+      </div>
+      <button class="res-clear" id="res-clear" type="button">Clear filters</button>
+    </div>
+    <div class="res-license-note"><strong>Before a client delivery:</strong> check the asset’s current licence, save a copy of the terms and any required credits with the project, and use official downloads only. Free does not always mean commercial use.</div>
+    <div class="res-layout">
+      <nav id="res-categories" class="res-categories" aria-label="Resource categories"></nav>
+      <div class="res-list">
+        <div class="res-results-head">
+          <h3 id="res-heading">All resources</h3>
+          <span id="res-count" role="status" aria-live="polite"></span>
+        </div>
+        <div id="res-results"></div>
+        <noscript><p>Enable JavaScript to browse the resource directory.</p></noscript>
+      </div>
+    </div>
   </section>
 
   <!-- =============================== BRAND KIT ============================= -->
