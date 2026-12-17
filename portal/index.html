@@ -1210,8 +1210,8 @@ html.aera-starting body > :not(#aera-start):not(script):not(style){visibility:hi
 @keyframes aeraFrame{from{transform:scaleX(0);opacity:0}to{transform:scaleX(.72);opacity:1}}
 @media(prefers-reduced-motion:reduce){.aera-start-portal:before,.aera-start-portal:after{animation:none}}
 </style>
-<link rel="stylesheet" href="/portal/resources.css?v=20261217a">
-<script defer src="/portal/resources.js?v=20261217a"></script>
+<link rel="stylesheet" href="/portal/resources.css?v=20261217b">
+<script defer src="/portal/resources.js?v=20261217b"></script>
 </head>
 <body>
 <div id="aera-start" hidden role="status" aria-live="polite" aria-label="Loading Aera Studio Portal">
@@ -1465,10 +1465,10 @@ html.aera-starting body > :not(#aera-start):not(script):not(style){visibility:hi
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.5"/><path d="m16 16 4.4 4.4" stroke-linecap="round"/></svg>
         <input type="search" id="res-query" placeholder="Try film grain, whoosh, MOGRT…" autocomplete="off">
       </div>
-      <div>
+      <div class="res-select">
         <label class="res-sr" for="res-app">Filter by software</label>
-        <select id="res-app">
-          <option value="all">Any software</option>
+        <select id="res-app" autocomplete="off">
+          <option value="all" selected>Any software</option>
           <option value="pr">Premiere Pro</option>
           <option value="ae">After Effects</option>
           <option value="resolve">DaVinci Resolve</option>
@@ -1476,17 +1476,16 @@ html.aera-starting body > :not(#aera-start):not(script):not(style){visibility:hi
           <option value="blender">Blender</option>
         </select>
       </div>
-      <div>
+      <div class="res-select">
         <label class="res-sr" for="res-rights">Filter by licence</label>
-        <select id="res-rights">
-          <option value="all">All licences</option>
+        <select id="res-rights" autocomplete="off">
+          <option value="all" selected>All licences</option>
           <option value="client">Client-use options</option>
           <option value="personal">Personal / practice</option>
         </select>
       </div>
       <button class="res-clear" id="res-clear" type="button">Clear filters</button>
     </div>
-    <div class="res-license-note"><strong>Before a client delivery:</strong> check the asset’s current licence, save a copy of the terms and any required credits with the project, and use official downloads only. Free does not always mean commercial use.</div>
     <div class="res-layout">
       <nav id="res-categories" class="res-categories" aria-label="Resource categories"></nav>
       <div class="res-list">
