@@ -135,10 +135,11 @@
   ].join(' '))]));
   function matching() {
     const words = normalise(query.value).split(' ').filter(Boolean);
+    const selectedApp = app.value || 'all', selectedRights = rights.value || 'all';
     return catalogue.filter(item =>
-      (app.value === 'all' || item.apps.includes('all') || item.apps.includes(app.value)) &&
-      (rights.value === 'all' || (rights.value === 'client' && item.kind === 'Client use') ||
-        (rights.value === 'personal' && ['Personal only','Reference'].includes(item.kind))) &&
+      (selectedApp === 'all' || item.apps.includes('all') || item.apps.includes(selectedApp)) &&
+      (selectedRights === 'all' || (selectedRights === 'client' && item.kind === 'Client use') ||
+        (selectedRights === 'personal' && ['Personal only','Reference'].includes(item.kind))) &&
       words.every(word => index.get(item.id).includes(word))
     );
   }
@@ -198,6 +199,9 @@
   function init() {
     if (initialised) return;
     initialised=true;
+    // Explicit defaults also guard against restored blank select values in browsers.
+    app.value = 'all';
+    rights.value = 'all';
     buildTabs();
     query.addEventListener('input',render);
     app.addEventListener('change',render);
