@@ -136,6 +136,21 @@ function loginPage(error) {
 
 /* ---------- the gate ---------- */
 
+// Presentation-only transformation, applied exclusively to authenticated HTML.
+function introPage(path) {
+  const p = path.replace(/\/index\.html$/, '/').replace(/\/+$/, '');
+  return p === '/portal' || p === '/portal/assistant' || p === '/portal/prepro';
+}
+function withPortalIntro(response) {
+  const transformed = new HTMLRewriter()
+    .on('head', { element(el) { el.prepend('<link rel="stylesheet" href="/client/aera-intro-v2.css"><script src="/client/aera-intro-v2.js"></script>', {html:true}); } })
+    .on('body', { element(el) { el.prepend('<div id="aera-opening" role="status" aria-label="Opening Aera Studio Portal"><div class="aera-opening-lockup"><svg viewBox="61 51 78 98" class="aera-opening-mark" fill="none" aria-hidden="true"><path d="M100,60 L70,100 L130,100 Z M100,140 L70,100 M130,100 L100,140 M82,85 L118,85 M82,115 L118,115" stroke="#C2A878" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="aera-opening-name">AERA</div><p class="aera-opening-label">STUDIO PORTAL</p></div></div>', {html:true}); } })
+    .on('#aera-start', { element(el) { el.remove(); } })
+    .transform(response);
+  transformed.headers.set('Cache-Control', 'private, no-store');
+  return transformed;
+}
+
 export async function onRequest(context) {
   const { request, env, next } = context;
   const password = env.PORTAL_PASSWORD;
@@ -166,6 +181,8 @@ export async function onRequest(context) {
     // Belt and braces: even authenticated pages should never be indexed.
     const out = new Response(response.body, response);
     out.headers.set('X-Robots-Tag', 'noindex, nofollow');
+    if (request.method === 'GET' && out.status === 200 && introPage(url.pathname) &&
+        (out.headers.get('Content-Type') || '').includes('text/html')) return withPortalIntro(out);
     return out;
   }
 
