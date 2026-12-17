@@ -4,6 +4,8 @@
    kept for code, pitches and the business plan.
      GET  -> { configured, model, spent, cap, calls, history }
      POST { task, ...fields } -> { text, cost, spent, cap }  (or { image } for task 'image')
+     POST { task, ...fields, promptOnly: true } -> { prompt }  for pasting into
+       ChatGPT Business by hand. Free: Business has no API access.
    Tasks: caption, reply, chase, actions, leadbrief, image.
 
    Needs Cloudflare Pages settings (Settings -> Variables and secrets):
@@ -113,7 +115,16 @@ async function addSpend(env, usd) {
 const cost = (model, u = {}) => { const p = PRICES[model] || PRICES['gpt-6.3-astra']; return ((u.input_tokens || 0) * p[0] + (u.output_tokens || 0) * p[1]) / 1e6; };
 
 /* Runs one task. Returns { ok, status, body } so both routes can share it. */
+/* For ChatGPT Business (no API): the full prompt to paste into ChatGPT, no OpenAI call, no cost. */
+export function buildPrompt(b) {
+  if (b.task === 'image') return `Make an image for Aera, a small photo and film studio in Leeds. It's a moodboard or reference, not a client deliverable.\n${clip(b.prompt, 2000)}\nShape: ${b.size || 'square'}`;
+  const t = TASKS[b.task]; if (!t) return '';
+  const f = {}; for (const k of t.fields) f[k] = clip(b[k], 6000);
+  return `${VOICE}\n\n${t.search ? 'Search the web for this.\n' : ''}${t.prompt(f)}`;
+}
+
 export async function runTask(env, b, by = 'portal') {
+  if (b.promptOnly) { const prompt = buildPrompt(b); return prompt ? { status: 200, body: { prompt } } : { status: 400, body: { error: 'Unknown task' } }; }
   if (!env.OPENAI_API_KEY) return { status: 501, body: { error: 'not_set_up' } };
   const st = await status(env);
   if (st.spent >= st.cap) return { status: 429, body: { error: `This month's ChatGPT budget ($${st.cap}) is used up. Raise GPT_MONTHLY_CAP_USD in Cloudflare if you want more.` } };

@@ -1102,6 +1102,8 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
 .gp-tasks button[aria-pressed="true"]{background:var(--champagne);color:var(--obsidian)}
 .gp-form{display:grid;gap:10px;max-width:720px}
 .gp-form label{font-size:12px;color:var(--stone);display:grid;gap:6px}
+.gp-link{display:grid;gap:6px;font-size:12px;color:var(--stone);max-width:720px;margin-top:26px}
+.gp-acts{display:flex;gap:8px;flex-wrap:wrap}
 .gp-form textarea{min-height:110px;line-height:1.55}
 .gp-out{margin-top:22px;max-width:720px;background:var(--panel);border-radius:var(--r-md);padding:18px 20px}
 .gp-out pre,.gp-hist pre{white-space:pre-wrap;font-family:inherit;font-size:14px;line-height:1.6;color:var(--cream);margin:0}
@@ -1279,11 +1281,12 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
   <section id="drafts" hidden>
     <div class="eyebrow">ChatGPT</div>
     <h2>Drafts</h2>
-    <p class="lede">Captions, email replies, chasers, meeting actions, lead briefs and quick images, written by ChatGPT so Claude is kept for code, pitches and the plan. Always read a draft before you use it.</p>
+    <p class="lede">Captions, email replies, chasers, meeting actions, lead briefs and quick images go to ChatGPT, so Claude is kept for code, pitches and the plan. Always read a draft before you use it.</p>
     <div id="gp-meter" class="gp-meter"></div>
     <div class="gp-tasks" id="gp-tasks"></div>
     <form id="gp-form" class="gp-form" autocomplete="off"></form>
     <div id="gp-out" class="gp-out" hidden></div>
+    <label class="gp-link">Your Aera GPT link (optional, so the button opens it)<input id="gp-gpturl" placeholder="https://chatgpt.com/g/…"></label>
     <h3 style="margin-top:40px">Recent drafts</h3>
     <div id="gp-hist"><div class="empty">Loading…</div></div>
   </section>
@@ -4113,19 +4116,19 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
     const m = $('gp-meter'); if (!gpInfo) return;
     m.innerHTML = gpInfo.configured
       ? `This month: <b>${usd(gpInfo.spent)}</b> of ${usd(gpInfo.cap)} budget · ${gpInfo.calls || 0} drafts · model ${esc(gpInfo.model)}`
-      : 'Not switched on yet. Add an <b>OPENAI_API_KEY</b> in Cloudflare Pages → Settings → Variables and secrets, then retry the latest deployment.';
+      : 'Fill in the boxes, then <b>Copy prompt &amp; open ChatGPT</b> and paste it into your Aera GPT or a new chat. Uses your ChatGPT Business seat, no extra cost.';
   }
   function gpForm(){
     $('gp-tasks').innerHTML = Object.keys(GP_FIELDS).map(k => `<button type="button" class="btn ghost sm" data-gptask="${k}" aria-pressed="${k === gpTask}">${GP_LABEL[k]}</button>`).join('');
     $('gp-form').innerHTML = GP_FIELDS[gpTask].map(([n, l, big]) => `<label>${esc(l)}${big ? `<textarea name="${n}"></textarea>` : `<input name="${n}">`}</label>`).join('')
-      + `<div><button class="btn sm" type="submit">Draft with ChatGPT</button></div>`;
+      + `<div class="gp-acts"><button class="btn sm" type="button" id="gp-copyopen">Copy prompt &amp; open ChatGPT</button>${gpInfo && gpInfo.configured ? '<button class="btn ghost sm" type="submit">Draft here (API)</button>' : ''}</div>`;
   }
   function gpHist(h){
     $('gp-hist').innerHTML = (h || []).length ? '<div class="gp-hist">' + h.map(x => `<details><summary>${esc(GP_LABEL[x.task] || x.task)}: ${esc(x.title)}<span>${esc(new Date(x.at).toLocaleString('en-GB', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' }))}${x.by && x.by !== 'portal' ? ' · ' + esc(x.by) : ''}</span></summary><pre>${esc(x.text)}</pre></details>`).join('') + '</div>'
       : '<div class="empty">Nothing yet.</div>';
   }
   async function loadDrafts(){
-    try { const d = await api('/portal/api/gpt', 'GET'); gpInfo = d; gpMeter(); gpHist(d.history); } catch { $('gp-hist').innerHTML = '<div class="empty">Could not load.</div>'; }
+    try { const d = await api('/portal/api/gpt', 'GET'); const had = gpInfo && gpInfo.configured; gpInfo = d; gpMeter(); gpHist(d.history); if (!!d.configured !== !!had) gpForm(); } catch { $('gp-hist').innerHTML = '<div class="empty">Could not load.</div>'; }
   }
   gpForm();
   $('gp-tasks').addEventListener('click', e => { const b = e.target.closest('[data-gptask]'); if (!b) return; gpTask = b.dataset.gptask; gpForm(); $('gp-out').hidden = true; });
@@ -4145,8 +4148,22 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
     } catch (err) {
       out.innerHTML = `<div class="empty">${err.message === 'not_set_up' ? 'ChatGPT isn\'t switched on yet: add OPENAI_API_KEY in Cloudflare.' : esc(err.message)}</div>`;
     }
-    btn.disabled = false; btn.textContent = 'Draft with ChatGPT';
+    btn.disabled = false; btn.textContent = 'Draft here (API)';
   });
+  const gptUrl = () => { const u = localStorage.getItem('aera_gpt_url') || ''; return /^https:\/\/chatgpt\.com\//.test(u) ? u : 'https://chatgpt.com/'; };
+  $('gp-form').addEventListener('click', async e => {
+    if (e.target.id !== 'gp-copyopen') return;
+    const f = $('gp-form'), body = { task: gpTask, promptOnly: true }, out = $('gp-out');
+    GP_FIELDS[gpTask].forEach(([n]) => body[n] = f[n].value);
+    if (!body[GP_FIELDS[gpTask][0][0]].trim()) return toast('Fill in the first box');
+    let d; try { d = await api('/portal/api/gpt', 'POST', body); } catch (err) { return toast(err.message); }
+    let copied = false; try { await navigator.clipboard.writeText(d.prompt); copied = true; } catch {}
+    out.hidden = false;
+    out.innerHTML = `<pre id="gp-text">${esc(d.prompt)}</pre><div class="acts"><button type="button" class="btn sm" id="gp-copy">Copy again</button><a class="btn ghost sm" href="${esc(gptUrl())}" target="_blank" rel="noopener">Open ChatGPT ↗</a><span class="gp-meter" style="margin:0">${copied ? 'Copied. Paste it in ChatGPT.' : 'Copy it, then paste it in ChatGPT.'}</span></div>`;
+    if (copied) window.open(gptUrl(), '_blank', 'noopener');
+  });
+  $('gp-gpturl').addEventListener('change', e => { const v = e.target.value.trim(); if (!v || /^https:\/\/chatgpt\.com\//.test(v)){ localStorage.setItem('aera_gpt_url', v); toast(v ? 'Saved your Aera GPT link' : 'Using plain ChatGPT'); } else toast('That needs to be a chatgpt.com link'); });
+  $('gp-gpturl').value = localStorage.getItem('aera_gpt_url') || '';
   $('gp-out').addEventListener('click', e => { if (e.target.id === 'gp-copy'){ navigator.clipboard.writeText($('gp-text').textContent).then(() => toast('Copied')); } });
 
   // render the new tabs when they're opened
