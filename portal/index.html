@@ -1097,76 +1097,74 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
 .pl-imp textarea{min-height:120px;font-family:ui-monospace,monospace;font-size:12px;margin:10px 0}
 /* plan v2: one clear view */
 .pv-ey{font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--stone)}
-.pv-hero{padding:30px 32px;border-radius:var(--r-lg);background:var(--grad-panel-hi);box-shadow:var(--shadow);margin-bottom:18px}
-.pv-line{font-family:var(--display);font-size:clamp(1.6rem,3vw,2.4rem);line-height:1.15;color:var(--champagne);margin:10px 0 22px;max-width:30ch}
-.pv-two{display:grid;grid-template-columns:1fr 1fr;gap:28px;font-size:14px;line-height:1.55;color:var(--dim)}
-.pv-two span{display:block;font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--cream);margin-bottom:6px}
-.pv-track{display:grid;grid-template-columns:repeat(6,minmax(140px,1fr));gap:8px;margin-bottom:18px;overflow-x:auto;padding-bottom:4px}
-.pv-stg{display:flex;flex-direction:column;gap:4px;text-align:left;padding:14px 14px 16px;border-radius:var(--r-md);background:var(--panel);border:1px solid transparent;color:var(--stone);font:inherit;cursor:pointer;transition:border-color .2s,background .2s}
-.pv-stg:hover{background:var(--panel2)}
-.pv-stg .bar{height:4px;border-radius:2px;background:rgba(255,255,255,.06);overflow:hidden;margin-bottom:8px}
-.pv-stg .bar i{display:block;height:100%;background:var(--champagne)}
-.pv-stg .k{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase}
-.pv-stg .nm{font-size:15px;color:var(--cream);font-weight:500}
+.pv-hero{position:relative;padding:6px 0 30px;margin-bottom:26px;border-bottom:1px solid var(--line2)}
+.pv-line{font-family:var(--display);font-size:clamp(1.6rem,3vw,2.3rem);line-height:1.15;color:var(--champagne);max-width:32ch}
+.pv-goalline{font-size:14px;line-height:1.55;color:var(--stone);margin-top:12px;max-width:72ch}
+.pv-hed{position:absolute;top:6px;right:0;font-size:12.5px;color:var(--stone)}.pv-hed:hover{color:var(--cream)}
+.pv-nform{display:flex;flex-direction:column;gap:12px}.pv-nform label{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--stone)}.pv-nform input,.pv-nform textarea{font-size:14px;padding:10px 12px}
+.pv-track{display:grid;grid-template-columns:repeat(6,minmax(118px,1fr));margin-bottom:26px;overflow-x:auto;padding:2px 0 6px}
+.pv-stg{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:3px;background:none;border:0;padding:0 12px 0 0;font:inherit;color:var(--stone);text-align:left;cursor:pointer}
+.pv-stg::before{content:'';position:absolute;top:14px;left:30px;right:0;height:1px;background:var(--line2)}
+.pv-stg:last-child::before{display:none}
+.pv-stg.done::before{background:var(--sage)}
+.pv-stg .dot{position:relative;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:12px;border:1px solid var(--line2);background:var(--obsidian);color:var(--stone);margin-bottom:8px;transition:border-color .2s,background .2s}
+.pv-stg.done .dot{background:var(--sage);border-color:var(--sage);color:var(--obsidian)}
+.pv-stg.cur .dot{border-color:var(--champagne);color:var(--champagne)}
+.pv-stg.sel .dot{background:var(--champagne);border-color:var(--champagne);color:var(--obsidian)}
+.pv-stg .nm{font-size:14px;color:var(--dim)}
+.pv-stg.sel .nm,.pv-stg.cur .nm{color:var(--cream)}
 .pv-stg .wn{font-size:12px}
-.pv-stg .gt{font-size:12px;color:var(--dim);margin-top:6px;padding-top:8px;border-top:1px solid var(--line2)}
-.pv-stg .gt::before{content:'Gate · ';color:var(--stone)}
-.pv-stg.done .k{color:var(--sage)}.pv-stg.done .bar i{background:var(--sage)}
-.pv-stg.cur{background:var(--panel2)}.pv-stg.cur .k{color:var(--champagne)}
-.pv-stg.next .nm{color:var(--dim)}
-.pv-stg.sel{border-color:var(--champagne)}
-.pv-grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr);gap:18px;align-items:start;margin-bottom:18px}
-.pv-col{display:flex;flex-direction:column;gap:18px}
+.pv-stg.cur .wn{color:var(--champagne)}
+.pv-stg:hover .nm{color:var(--cream)}
+.pv-stg:focus-visible{outline:2px solid var(--champagne);outline-offset:4px;border-radius:6px}
+.pv-grid{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(270px,1fr);gap:18px;align-items:start;margin-bottom:18px}
+.pv-col{display:flex;flex-direction:column;padding:6px 24px}
+.pv-blk{padding:18px 0}.pv-blk+.pv-blk{border-top:1px solid var(--line2)}
 .pv-focus{padding:26px 28px}
 .pv-fh{display:flex;justify-content:space-between;gap:20px;align-items:flex-start}
-.pv-fh h3{font-family:var(--display);font-weight:400;font-size:2rem;line-height:1.1;margin:6px 0 4px;color:var(--cream)}
-.pv-fh p{font-size:13px;color:var(--stone)}
-.pv-count{text-align:right;display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--stone)}
-.pv-count b{font-family:var(--sans);font-weight:300;font-size:2rem;line-height:1;color:var(--cream)}
-.pv-count b small{font-size:1rem;margin-left:2px;color:var(--stone)}
+.pv-fh h3{font-family:var(--display);font-weight:400;font-size:2rem;line-height:1.1;color:var(--cream)}
+.pv-gate{font-size:13.5px;color:var(--stone);margin-top:8px}.pv-gate b{font-weight:500;color:var(--champagne)}
+.pv-count{text-align:right;display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--stone);white-space:nowrap}
+.pv-count b{font-weight:400;font-size:20px;color:var(--cream)}
 .pv-count .late,.pv-list .late{color:var(--rust)}
-.pv-gate{margin:18px 0 8px;padding:12px 16px;border-radius:var(--r-sm);background:rgba(205,179,134,.08);border-left:3px solid var(--champagne);font-size:14.5px;color:var(--cream)}
-.pv-gate span{display:block;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--champagne);margin-bottom:3px}
+.pv-pbar{height:3px;border-radius:2px;background:rgba(255,255,255,.06);overflow:hidden;margin:18px 0 6px}
+.pv-pbar i{display:block;height:100%;background:var(--champagne);transition:width .6s var(--ease)}
 .pv-list .ms{font-size:14.5px;padding:13px 0}
+.pv-list .ms .t small{color:var(--faint,var(--stone))}
+.pv-list .ms.nx{background:rgba(205,179,134,.06);margin:4px -14px;padding:13px 14px;border-radius:var(--r-sm);border-top-color:transparent}
+.pv-list .ms.nx .t::before{content:'Next';display:block;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--champagne);margin-bottom:3px}
+.pv-list .ms.nx+.ms{border-top-color:transparent}
 .pv-none{font-size:13px;color:var(--stone);padding:12px 0}
 .pv-focus .add{margin-top:10px}
-.pv-side{padding:22px 24px}
 .pv-goal{margin-top:16px}
 .pv-goal .r{display:flex;justify-content:space-between;gap:10px;align-items:baseline;font-size:13px;color:var(--dim)}
-.pv-goal .r b{font-weight:500;font-size:17px;color:var(--cream);white-space:nowrap}
-.pv-goal .tr{height:5px;border-radius:3px;background:rgba(255,255,255,.06);overflow:hidden;margin-top:8px}
+.pv-goal .r b{font-weight:500;font-size:16px;color:var(--cream)}
+.pv-goal .r button{background:none;border:0;color:var(--stone);font:inherit;font-size:12.5px;cursor:pointer;padding:0}
+.pv-goal .r button:hover{color:var(--cream);text-decoration:underline dotted;text-underline-offset:3px}
+.pv-goal .tr{height:4px;border-radius:2px;background:rgba(255,255,255,.06);overflow:hidden;margin-top:8px}
 .pv-goal .tr i{display:block;height:100%;background:var(--champagne);transition:width .7s var(--ease)}
-.pv-goal .tg{display:flex;justify-content:space-between;font-size:11.5px;color:var(--stone);margin-top:5px}
-.pv-goal .tg button{background:none;border:0;color:var(--stone);font:inherit;cursor:pointer;padding:0;text-decoration:underline dotted;text-underline-offset:3px}
-.pv-goal .tg button:hover{color:var(--cream)}
-.pv-iv{display:flex;flex-direction:column;margin-top:12px}
-.pv-iv button{display:flex;gap:12px;align-items:center;background:none;border:0;border-top:1px solid var(--line);padding:9px 0;color:var(--dim);font:inherit;font-size:13.5px;text-align:left;cursor:pointer}
-.pv-iv button:first-child{border-top:0}
-.pv-iv i{flex:none;width:22px;height:22px;border-radius:50%;border:1px solid var(--line2);display:grid;place-items:center;font-style:normal;font-size:11px;color:var(--stone)}
+.pv-goal .tg{font-size:11.5px;color:var(--stone);margin-top:5px}
+.pv-iv{display:flex;flex-direction:column;margin-top:10px}
+.pv-iv button{display:flex;gap:12px;align-items:center;background:none;border:0;padding:7px 0;color:var(--dim);font:inherit;font-size:13.5px;text-align:left;cursor:pointer}
+.pv-iv i{flex:none;width:20px;height:20px;border-radius:50%;border:1px solid var(--line2);display:grid;place-items:center;font-style:normal;font-size:10.5px;color:var(--stone)}
 .pv-iv button.on{color:var(--stone)}.pv-iv button.on i{background:var(--sage);border-color:var(--sage);color:var(--obsidian)}
-.pv-note{font-size:12.5px;line-height:1.5;color:var(--stone);margin:12px 0 4px}
-.pv-more{margin-top:10px;font-size:13px}
-.pv-more summary{cursor:pointer;color:var(--champagne);list-style:none}
+.pv-note{font-size:12.5px;line-height:1.5;color:var(--dim);margin-top:6px}
+.pv-more{margin-top:8px;font-size:13px}
+.pv-more summary{cursor:pointer;color:var(--stone);list-style:none}
+.pv-more summary:hover{color:var(--cream)}
 .pv-more summary::-webkit-details-marker{display:none}
-.pv-more summary::before{content:'+ '}.pv-more[open] summary::before{content:'− '}
+.pv-more summary::before{content:'+ ';color:var(--champagne)}.pv-more[open] summary::before{content:'− '}
 .pv-more ul{list-style:none;margin-top:6px}
 .pv-more li{padding:7px 0;border-top:1px solid var(--line);color:var(--dim);line-height:1.45}
-.pv-fold{padding:20px 24px}
+.pv-fold{padding:18px 24px}
 .pv-fold>summary{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;cursor:pointer;list-style:none}
 .pv-fold>summary::-webkit-details-marker{display:none}
 .pv-fold>summary::after{content:'Show';font-size:12.5px;color:var(--champagne)}
 .pv-fold[open]>summary::after{content:'Hide'}
 .pv-fold[open]>summary{margin-bottom:14px}
 .pv-sum{display:flex;gap:22px;flex-wrap:wrap;font-size:13px;color:var(--stone);margin-left:auto}
-.pv-sum b{font-weight:500;color:var(--cream);margin-left:6px;font-family:var(--sans)}
-.pv-hero{position:relative}.pv-hed{position:absolute;top:22px;right:26px;font-size:12.5px;color:var(--stone)}.pv-hed:hover{color:var(--cream)}
-.pv-nform{display:flex;flex-direction:column;gap:12px}.pv-nform label{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--stone)}.pv-nform input,.pv-nform textarea{font-size:14px;padding:10px 12px}
-.pv-stg .ct{font-size:12px;color:var(--dim);margin-top:2px}
-.pv-list .ms.nx{background:rgba(205,179,134,.06);margin:0 -14px;padding:13px 14px;border-radius:var(--r-sm);border-top-color:transparent}
-.pv-list .ms.nx .t::before{content:'Next';display:block;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--champagne);margin-bottom:3px}
-.pv-list .ms.nx+.ms{border-top-color:transparent}
-.pv-stg:focus-visible{outline:2px solid var(--champagne);outline-offset:2px}
-@media(max-width:900px){.pv-grid{grid-template-columns:1fr}.pv-two{grid-template-columns:1fr;gap:16px}.pv-hero{padding:24px 22px}.pv-focus{padding:22px 20px}.pv-fh h3{font-size:1.6rem}.pv-sum{margin-left:0}}
+.pv-sum b{font-weight:500;color:var(--cream);margin-left:6px}
+@media(max-width:900px){.pv-grid{grid-template-columns:1fr}.pv-focus{padding:22px 20px}.pv-fh h3{font-size:1.6rem}.pv-sum{margin-left:0}.pv-col{padding:4px 20px}}
 </style>
 </head>
 <body>
@@ -1334,7 +1332,7 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
       <div>
         <div class="eyebrow">Business plan</div>
         <h2>The plan</h2>
-        <p class="lede" id="pl-lede">Where Aera is going and what to do next. Pick a stage to see its steps, and tick each one when it's done.</p>
+        <p class="lede" id="pl-lede">Pick a stage to see its steps. Tick each one off as you go.</p>
       </div>
       <div class="acts"><a class="btn ghost sm" href="https://compass-dashboard-b9q.pages.dev/" target="_blank" rel="noopener">Open Compass ↗</a></div>
     </div>
@@ -4064,21 +4062,17 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
       <label>Where it goes<textarea name="goal" maxlength="240" rows="2">${esc(nt.goal || '')}</textarea></label>
       <div style="display:flex;gap:12px;align-items:center"><button class="btn sm" type="submit">Save</button><button class="linkbtn" type="button" data-northcancel style="color:var(--stone)">Cancel</button></div></form>`
       : nt.line ? `<div class="pv-hero"><button class="linkbtn pv-hed" data-northedit>Edit</button>
-      <div class="pv-ey">What Aera is</div>
       <p class="pv-line">${esc(nt.line)}</p>
-      <div class="pv-two">${nt.now ? `<div><span>Right now</span>${esc(nt.now)}</div>` : ''}${nt.goal ? `<div><span>Where it goes</span>${esc(nt.goal)}</div>` : ''}</div></div>` : '';
+      ${nt.goal ? `<p class="pv-goalline">${esc(nt.goal)}</p>` : ''}</div>` : '';
 
     // 2. the six stages
     const track = `<div class="pv-track" role="tablist" aria-label="Stages">${phases.map((p, i) => {
-      const l = inPh(p), d = l.filter(m => m.done).length, pct = l.length ? d / l.length * 100 : 0;
+      const l = inPh(p), d = l.filter(m => m.done).length;
       const st = i < curIdx ? 'done' : i === curIdx ? 'cur' : 'next';
       return `<button class="pv-stg ${st}${p.id === plSel ? ' sel' : ''}" data-stage="${esc(p.id)}" role="tab" aria-selected="${p.id === plSel}">
-        <span class="bar"><i style="width:${st === 'done' ? 100 : pct}%"></i></span>
-        <span class="k">${st === 'done' ? '✓ Done' : st === 'cur' ? 'You are here' : 'Stage ' + (i + 1)}</span>
+        <span class="dot">${st === 'done' ? '✓' : i + 1}</span>
         <span class="nm">${esc(p.name)}</span>
-        <span class="wn">${esc(p.window)}</span>
-        <span class="ct">${l.length ? d + ' of ' + l.length + ' done' : 'No steps yet'}</span>
-        ${p.gate ? `<span class="gt">${esc(p.gate)}</span>` : ''}</button>`; }).join('')}</div>`;
+        <span class="wn">${st === 'cur' ? 'Now · ' : ''}${esc(p.window.replace(/ 20(\d\d)/g, ' $1'))}</span></button>`; }).join('')}</div>`;
 
     // 3. the chosen stage, in full
     const list = sel ? inPh(sel) : [], open = list.filter(m => !m.done), done = list.length - open.length;
@@ -4090,29 +4084,25 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
         <div class="t">${esc(m.text)}${m.note ? `<small>${esc(m.note)}</small>` : ''}</div>
         <div class="m">${m.owner && m.owner !== 'Jack' ? `<span class="who">${esc(m.owner)}</span>` : ''}<span class="${!m.done && m.due && m.due < t ? 'late' : ''}">${m.done ? 'Done' : (m.due && m.due < t ? 'Overdue · ' : '') + when(m.due)}</span><button class="linkbtn ed" data-msedit="${esc(m.id)}">Edit</button></div></div>`).join('');
     const focus = sel ? `<div class="pv-focus panel">
-      <div class="pv-fh"><div><div class="pv-ey">Stage ${selIdx + 1} of ${phases.length}${selIdx === curIdx ? ' · now' : ''}</div><h3>${esc(sel.name)}</h3><p>${esc(sel.window)}</p></div>
-        <div class="pv-count"><b>${done}<small>/${list.length}</small></b><span>steps done</span>${selIdx === curIdx && left != null ? `<span class="${left < 0 ? 'late' : ''}">${left < 0 ? Math.abs(left) + ' days over' : left + ' days left'}</span>` : ''}</div></div>
-      ${sel.gate ? `<div class="pv-gate"><span>To move on</span>${esc(sel.gate)}</div>` : ''}
+      <div class="pv-fh"><div><h3>${esc(sel.name)}</h3>${sel.gate ? `<p class="pv-gate">To move on: <b>${esc(sel.gate)}</b></p>` : ''}</div>
+        <div class="pv-count"><b>${done} of ${list.length}</b><span${selIdx === curIdx && left != null && left < 0 ? ' class="late"' : ''}>${selIdx === curIdx && left != null ? (left < 0 ? Math.abs(left) + ' days over' : left + ' days left') : esc(sel.window)}</span></div></div>
+      <div class="pv-pbar"><i style="width:${list.length ? done / list.length * 100 : 0}%"></i></div>
       <div class="pv-list">${rows || '<p class="pv-none">No steps yet.</p>'}</div>
       ${plAdd === sel.id ? msForm({ phaseId: sel.id, owner: 'Jack' }) : `<button class="linkbtn add" data-msadd="${esc(sel.id)}">+ Add a step</button>`}</div>` : '';
 
     // 4. the numbers
     const goals = plan.goals.filter(g => g.auto !== 'milestones').map(g => {
       const v = liveGoal(g) || 0, pct = g.target ? Math.min(100, v / g.target * 100) : 0;
-      return `<div class="pv-goal"><div class="r"><span>${esc(g.label)}</span><b>${esc(fmtGoal(g, v))}</b></div>
-        <div class="tr"><i style="width:${pct}%"></i></div>
-        <div class="tg"><span>${g.by ? 'by ' + esc(monthYr(g.by)) : ''}</span><button data-goal="${esc(g.key)}" title="Change the target">goal ${esc(g.target == null ? 'not set' : fmtGoal(g, g.target))}</button></div></div>`; }).join('');
-    const allDone = ms.filter(m => m.done).length;
-    const score = `<div class="panel pv-side"><div class="pv-ey">The numbers</div>${goals}
-      <div class="pv-goal"><div class="r"><span>Plan steps done</span><b>${allDone} of ${ms.length}</b></div><div class="tr"><i style="width:${ms.length ? allDone / ms.length * 100 : 0}%"></i></div></div></div>`;
+      return `<div class="pv-goal"><div class="r"><span>${esc(g.label)}</span><span><b>${esc(fmtGoal(g, v))}</b> <button data-goal="${esc(g.key)}" title="Change the goal">of ${esc(g.target == null ? '?' : fmtGoal(g, g.target))}</button></span></div>
+        <div class="tr"><i style="width:${pct}%"></i></div>${g.by ? `<div class="tg">by ${esc(monthYr(g.by))}</div>` : ''}</div>`; }).join('');
+    const score = `<div class="pv-blk"><div class="pv-ey">The numbers</div>${goals}</div>`;
 
     // 5. Hafeez
     const inv = plan.investor;
-    const invHtml = inv && inv.name ? `<div class="panel pv-side"><div class="pv-ey">${esc(inv.name)}</div>
+    const invHtml = inv && inv.name ? `<div class="pv-blk"><div class="pv-ey">${esc(inv.name)}</div>
       <div class="pv-iv">${inv.steps.map((s, i) => `<button class="${s.done ? 'on' : ''}" data-ivstep="${i}"><i>${s.done ? '✓' : i + 1}</i>${esc(s.text)}</button>`).join('')}</div>
-      ${inv.notes ? `<p class="pv-note">${esc(inv.notes)}</p>` : ''}
       <details class="pv-more"><summary>What to ask him (${inv.ask.length})</summary><ul>${inv.ask.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>
-      <details class="pv-more"><summary>What he has offered (${inv.offered.length})</summary><ul>${inv.offered.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details></div>` : '';
+      <details class="pv-more"><summary>What he has offered (${inv.offered.length})</summary><ul>${inv.offered.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>${inv.notes ? `<details class="pv-more"><summary>Keeping control</summary><p class="pv-note">${esc(inv.notes)}</p></details>` : ''}</div>` : '';
 
     // 6. money, folded away
     const cats = [...new Set(plan.needs.map(n => n.cat))];
@@ -4127,12 +4117,12 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
          <td><select data-ndst="${esc(n.id)}" class="st-${esc(n.status.split(' ')[0])}">${NEED_ST.map(s => `<option${s === n.status ? ' selected' : ''}>${s}</option>`).join('')}</select></td>
          <td><button class="linkbtn" data-ndedit="${esc(n.id)}">Edit</button></td></tr>`).join('')).join('');
     const rng = a => a[0] === a[1] ? gbp(a[0]) : `${gbp(a[0])} to ${gbp(a[1])}`;
-    const money = `<details class="panel pv-fold"${ndEdit ? ' open' : ''}><summary><span class="pv-ey">Money and kit</span>
-        <span class="pv-sum"><span>Still to find <b>${rng(toFind)}</b></span><span>From Hafeez <b>${rng(askInv)}</b></span>${onHold ? `<span>Kit on hold <b>${onHold} items</b></span>` : ''}</span></summary>
+    const money = `<details class="panel pv-fold"${ndEdit ? ' open' : ''}><summary><span class="pv-ey">Money</span>
+        <span class="pv-sum"><span>Still to find <b>${rng(toFind)}</b></span><span>From Hafeez <b>${rng(askInv)}</b></span></span></summary>
       <div class="nd-wrap"><table class="nd"><thead><tr><th>Item</th><th>Cost</th><th>Status</th><th></th></tr></thead><tbody>${ndRows}</tbody></table></div>
       <p style="font-size:12px;color:var(--stone);margin-top:12px">Rough estimates for planning, not quotes.</p></details>`;
 
-    box.innerHTML = `${hero}${track}<div class="pv-grid">${focus}<div class="pv-col">${score}${invHtml}</div></div>${money}`;
+    box.innerHTML = `${hero}${track}<div class="pv-grid">${focus}<div class="pv-col panel">${score}${invHtml}</div></div>${money}`;
   }
   function msForm(m){
     const owners = ['Jack', 'Toosh', 'Vance', 'Owen', 'Aoife', 'Hafeez', 'Team'];
