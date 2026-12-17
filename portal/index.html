@@ -1102,22 +1102,22 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
 .pv-two span{display:block;font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--stone);margin-bottom:6px}
 .pv-nform{display:flex;flex-direction:column;gap:12px;margin-bottom:22px;padding:22px 24px}.pv-nform label{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--stone)}.pv-nform input,.pv-nform textarea{font-size:14px;padding:10px 12px}
 .pv-h3{margin:30px 0 14px}
-.pv-track{display:grid;grid-template-columns:repeat(6,minmax(150px,1fr));gap:10px;margin-bottom:18px;overflow-x:auto;padding-bottom:4px}
-.pv-stg{display:flex;flex-direction:column;gap:3px;text-align:left;padding:16px 16px 16px;border-radius:var(--r-md);background:var(--grad-panel);box-shadow:var(--shadow);border:1px solid transparent;color:var(--stone);font:inherit;cursor:pointer;transition:border-color .2s}
-.pv-stg:hover{border-color:var(--line2)}
-.pv-stg .k{font-size:10px;letter-spacing:.18em;text-transform:uppercase;margin-bottom:4px}
-.pv-stg .nm{font-size:15px;color:var(--cream)}
-.pv-stg .wn{font-size:12.5px;color:var(--dim)}
-.pv-stg .bar{height:4px;border-radius:2px;background:rgba(255,255,255,.06);overflow:hidden;margin:10px 0 4px}
-.pv-stg .bar i{display:block;height:100%;background:var(--champagne)}
-.pv-stg .ct{font-size:12px;color:var(--stone)}
-.pv-stg .gt{font-size:12.5px;color:var(--dim);margin-top:8px;padding-top:8px;border-top:1px solid var(--line2);line-height:1.4}
-.pv-stg .gt em{display:block;font-style:normal;font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--stone);margin-bottom:2px}
-.pv-stg.done .k{color:var(--sage)}.pv-stg.done .bar i{background:var(--sage)}
-.pv-stg.cur .k{color:var(--champagne)}
-.pv-stg.next .nm{color:var(--dim)}
-.pv-stg.sel{border-color:var(--champagne)}
-.pv-stg:focus-visible{outline:2px solid var(--champagne);outline-offset:2px}
+.pv-track{display:grid;grid-template-columns:repeat(6,minmax(130px,1fr));margin-bottom:24px;overflow-x:auto;padding:2px 0 6px}
+.pv-stg{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:3px;background:none;border:0;padding:0 14px 0 0;font:inherit;color:var(--stone);text-align:left;cursor:pointer}
+.pv-stg::before{content:'';position:absolute;top:14px;left:30px;right:0;height:1px;background:var(--line2)}
+.pv-stg:last-child::before{display:none}
+.pv-stg.done::before{background:var(--sage)}
+.pv-stg .dot{position:relative;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:12px;border:1px solid var(--line2);background:var(--obsidian);color:var(--stone);margin-bottom:10px;transition:border-color .2s,background .2s}
+.pv-stg.done .dot{background:var(--sage);border-color:var(--sage);color:var(--obsidian)}
+.pv-stg.cur .dot{border-color:var(--champagne);color:var(--champagne)}
+.pv-stg.sel .dot{background:var(--champagne);border-color:var(--champagne);color:var(--obsidian)}
+.pv-stg .nm{font-size:15px;color:var(--dim)}
+.pv-stg.sel .nm,.pv-stg.cur .nm,.pv-stg:hover .nm{color:var(--cream)}
+.pv-stg .wn{font-size:12.5px;color:var(--stone)}
+.pv-stg.cur .wn{color:var(--champagne)}
+.pv-stg .gt{font-size:12px;color:var(--stone);margin-top:6px;line-height:1.4}
+.pv-stg .gt::before{content:'Gate: '}
+.pv-stg:focus-visible{outline:2px solid var(--champagne);outline-offset:4px;border-radius:6px}
 .pv-grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(290px,1fr);gap:18px;align-items:start;margin-bottom:18px}
 .pv-col{display:flex;flex-direction:column;gap:18px}
 .pv-focus{padding:22px 24px}
@@ -4096,17 +4096,15 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
       <p class="pv-line">${esc(nt.line)}</p>
       <div class="pv-two">${nt.now ? `<div><span>Right now</span>${esc(nt.now)}</div>` : ''}${nt.goal ? `<div><span>Where it goes</span>${esc(nt.goal)}</div>` : ''}</div></div>` : '';
 
-    // 2. the six stages
+    // 2. the six stages, as a timeline
     const track = `<div class="pv-track" role="tablist" aria-label="Stages">${phases.map((p, i) => {
-      const l = inPh(p), d = l.filter(m => m.done).length, pct = l.length ? d / l.length * 100 : 0;
+      const l = inPh(p), d = l.filter(m => m.done).length;
       const st = i < curIdx ? 'done' : i === curIdx ? 'cur' : 'next';
       return `<button class="pv-stg ${st}${p.id === plSel ? ' sel' : ''}" data-stage="${esc(p.id)}" role="tab" aria-selected="${p.id === plSel}">
-        <span class="k">${st === 'done' ? '✓ Done' : st === 'cur' ? 'You are here' : 'Stage ' + (i + 1)}</span>
+        <span class="dot">${st === 'done' ? '✓' : i + 1}</span>
         <span class="nm">${esc(p.name)}</span>
-        <span class="wn">${esc(p.window)}</span>
-        <span class="bar"><i style="width:${st === 'done' ? 100 : pct}%"></i></span>
-        <span class="ct">${l.length ? d + ' of ' + l.length + ' steps' : 'No steps yet'}</span>
-        ${p.gate ? `<span class="gt"><em>Gate</em>${esc(p.gate)}</span>` : ''}</button>`; }).join('')}</div>`;
+        <span class="wn">${st === 'cur' ? 'Now · ' : ''}${esc(p.window.replace(/ 20(\d\d)/g, ' $1'))}</span>
+        ${p.gate ? `<span class="gt">${esc(p.gate)}</span>` : ''}</button>`; }).join('')}</div>`;
 
     // 3. the chosen stage, in full
     const list = sel ? inPh(sel) : [], open = list.filter(m => !m.done), done = list.length - open.length;
@@ -4144,8 +4142,8 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
     const inv = plan.investor;
     const invHtml = inv && inv.name ? `<div class="panel pv-side"><h4>Investment with ${esc(inv.name)}<span>${inv.steps.filter(x => x.done).length} of ${inv.steps.length}</span></h4>
       <div class="pv-iv">${inv.steps.map((s, i) => `<button class="${s.done ? 'on' : ''}" data-ivstep="${i}"><i>${s.done ? '✓' : i + 1}</i>${esc(s.text)}</button>`).join('')}</div>
-      ${inv.notes ? `<p class="pv-note">${esc(inv.notes)}</p>` : ''}
-      <div class="pv-sub">Ask him next</div><ul class="pv-ul">${inv.ask.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+      ${inv.notes ? `<details class="pv-more"><summary>Keeping control</summary><p class="pv-note">${esc(inv.notes)}</p></details>` : ''}
+      <details class="pv-more"><summary>What to ask him (${inv.ask.length})</summary><ul class="pv-ul">${inv.ask.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>
       <details class="pv-more"><summary>What he has offered (${inv.offered.length})</summary><ul class="pv-ul">${inv.offered.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details></div>` : '';
 
     // 6. money
