@@ -1182,11 +1182,60 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
 .gp-hist summary{cursor:pointer;font-size:13.5px}
 .gp-hist summary span{color:var(--stone);font-size:12px;margin-left:8px}
 .gp-hist pre{margin-top:10px}
+
+/* An actual startup state: no artificial minimum time, and a fail-open deadline. */
+html.aera-starting{overflow:hidden}
+html.aera-starting body > :not(#aera-start):not(script):not(style){visibility:hidden}
+#aera-start{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:24px;opacity:1;transition:opacity .24s ease;overflow:hidden}
+#aera-start[hidden]{display:none}
+#aera-start.is-leaving{opacity:0;pointer-events:none}
+.aera-start-mark{display:block;width:118px;height:118px;flex:none}
+.aera-start-outline,.aera-start-symbol{stroke-dasharray:1;stroke-dashoffset:0;animation:aeraTrace .8s cubic-bezier(.25,.8,.25,1) both}
+.aera-start-symbol{animation-delay:.14s}
+@keyframes aeraTrace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.aera-start-word{font-family:var(--display);font-size:clamp(40px,8vw,64px);font-weight:400;line-height:1;letter-spacing:.14em;padding-left:.14em}
+.aera-start-label{font:500 10px/1.5 var(--sans);letter-spacing:.28em;text-transform:uppercase;margin:11px 0 0}
+.aera-start-track{width:104px;height:1px;margin:30px auto 0;background:rgba(194,168,120,.22);overflow:hidden}
+.aera-start-track i{display:block;width:44%;height:100%;background:#C2A878;animation:aeraScan 1.3s cubic-bezier(.55,0,.4,1) infinite}
+@keyframes aeraScan{0%{transform:translateX(-110%)}100%{transform:translateX(340%)}}
+.aera-start-state{font:400 11px/1.5 var(--sans);margin:12px 0 0;color:#A29A8C}
+@media(prefers-reduced-motion:reduce){#aera-start{transition:none}.aera-start-outline,.aera-start-symbol,.aera-start-track i{animation:none}.aera-start-track i{width:100%}}
+
+#aera-start{background:#060607;color:#EADFCD}
+.aera-start-portal{position:relative;display:flex;min-height:310px;width:min(420px,100%);flex-direction:column;justify-content:center;align-items:center;text-align:center}
+.aera-start-portal:before,.aera-start-portal:after{content:"";position:absolute;left:0;right:0;height:1px;background:rgba(194,168,120,.25);transform:scaleX(.4);animation:aeraFrame .8s cubic-bezier(.2,.8,.2,1) both}
+.aera-start-portal:before{top:0}.aera-start-portal:after{bottom:0}
+.aera-start-portal .aera-start-mark{margin:-10px 0 -12px}
+.aera-start-portal .aera-start-label{color:#C2A878}
+@keyframes aeraFrame{from{transform:scaleX(0);opacity:0}to{transform:scaleX(.72);opacity:1}}
+@media(prefers-reduced-motion:reduce){.aera-start-portal:before,.aera-start-portal:after{animation:none}}
 </style>
 </head>
 <body>
-
-
+<div id="aera-start" hidden role="status" aria-live="polite" aria-label="Loading Aera Studio Portal">
+  <div class="aera-start-portal">
+    <svg class="aera-start-mark" viewBox="0 0 200 200" fill="none" aria-hidden="true"><path class="aera-start-outline" pathLength="1" d="M100,52 L138,100 L100,148 L62,100 Z" stroke="#C2A878" stroke-width="1.5" opacity=".65"/><path class="aera-start-symbol" pathLength="1" d="M100,60 L70,100 L130,100 Z M100,140 L70,100 M130,100 L100,140 M82,85 L118,85 M82,115 L118,115" stroke="#C2A878" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <div class="aera-start-word">AERA</div>
+    <p class="aera-start-label">Studio Portal</p>
+    <div class="aera-start-track" aria-hidden="true"><i></i></div>
+    <p class="aera-start-state">Opening your workspace</p>
+  </div>
+</div>
+<script>
+(function(){
+  const el=document.getElementById('aera-start'),root=document.documentElement;
+  if(!el)return;
+  let timer,closed=false;
+  window.aeraStartDone=function(){
+    if(closed)return;closed=true;clearTimeout(timer);root.classList.remove('aera-starting');
+    el.classList.add('is-leaving');
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches)el.hidden=true;
+    else setTimeout(()=>{el.hidden=true},260);
+  };
+  el.hidden=false;root.classList.add('aera-starting');
+  timer=setTimeout(window.aeraStartDone,8000);
+})();
+</script>
 <header>
   <div class="wrap hrow">
     <div class="brand">
@@ -4277,13 +4326,14 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
   $('gp-gpturl').value = localStorage.getItem('aera_gpt_url') || '';
   $('gp-out').addEventListener('click', e => { if (e.target.id === 'gp-copy'){ navigator.clipboard.writeText($('gp-text').textContent).then(() => toast('Copied')); } });
 
-  // render the new tabs when they're opened
-  document.querySelectorAll('nav.tabs button').forEach(t => t.addEventListener('click', () => {
-    if (t.dataset.tab === 'money') renderMoney();
-    if (t.dataset.tab === 'plan') loadPlan();
-    if (t.dataset.tab === 'drafts') loadDrafts();
-    if (t.dataset.tab === 'gear'){ loadGear(); renderFollowups(); }
-  }));
+  // Render lazy tabs only when requested. Direct hash links open the same tab.
+  function loadTabContent(tab){
+    if (tab === 'money') return renderMoney();
+    if (tab === 'plan') return loadPlan();
+    if (tab === 'drafts') return loadDrafts();
+    if (tab === 'gear'){ renderFollowups(); return loadGear(); }
+  }
+  document.querySelectorAll('nav.tabs button').forEach(t => t.addEventListener('click', () => loadTabContent(t.dataset.tab)));
   const hashJob = (location.hash.match(/^#job=(.+)$/) || [])[1];
 
 
@@ -4336,9 +4386,12 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
   }
   setInterval(checkEnquiries, 45000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) checkEnquiries(); });
-  loadPlanner();
-  loadJobs();
-  loadMeetings();
+  const directTab = [...tabs].find(t => t.dataset.tab === location.hash.slice(1));
+  if (directTab) tabs.forEach(t => { const on = t === directTab; t.setAttribute('aria-selected',String(on)); $(t.dataset.tab).hidden = !on; });
+  const firstTab = directTab ? directTab.dataset.tab : hashJob ? 'jobs' : 'week';
+  const plannerStart = loadPlanner(), jobsStart = loadJobs(), meetingsStart = loadMeetings();
+  const firstLoad = firstTab === 'week' ? plannerStart : firstTab === 'jobs' ? jobsStart : firstTab === 'meetings' ? meetingsStart : firstTab === 'money' ? jobsStart.then(() => loadTabContent(firstTab)) : Promise.resolve().then(() => loadTabContent(firstTab));
+  Promise.resolve(firstLoad).finally(() => { if (window.aeraStartDone) window.aeraStartDone(); });
 })();
 </script>
 <script>
