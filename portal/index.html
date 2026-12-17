@@ -1159,6 +1159,13 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
 .pv-fold[open]>summary{margin-bottom:14px}
 .pv-sum{display:flex;gap:22px;flex-wrap:wrap;font-size:13px;color:var(--stone);margin-left:auto}
 .pv-sum b{font-weight:500;color:var(--cream);margin-left:6px;font-family:var(--sans)}
+.pv-hero{position:relative}.pv-hed{position:absolute;top:22px;right:26px;font-size:12.5px;color:var(--stone)}.pv-hed:hover{color:var(--cream)}
+.pv-nform{display:flex;flex-direction:column;gap:12px}.pv-nform label{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--stone)}.pv-nform input,.pv-nform textarea{font-size:14px;padding:10px 12px}
+.pv-stg .ct{font-size:12px;color:var(--dim);margin-top:2px}
+.pv-list .ms.nx{background:rgba(205,179,134,.06);margin:0 -14px;padding:13px 14px;border-radius:var(--r-sm);border-top-color:transparent}
+.pv-list .ms.nx .t::before{content:'Next';display:block;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--champagne);margin-bottom:3px}
+.pv-list .ms.nx+.ms{border-top-color:transparent}
+.pv-stg:focus-visible{outline:2px solid var(--champagne);outline-offset:2px}
 @media(max-width:900px){.pv-grid{grid-template-columns:1fr}.pv-two{grid-template-columns:1fr;gap:16px}.pv-hero{padding:24px 22px}.pv-focus{padding:22px 20px}.pv-fh h3{font-size:1.6rem}.pv-sum{margin-left:0}}
 </style>
 </head>
@@ -4014,7 +4021,7 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
      says retainer or monthly; recurring is their monthly fee; paid in is every
      deposit and balance marked paid. */
   const PLAN_API = '/portal/api/plan';
-  let plan = null, plEdit = null, plAdd = null, ndEdit = null, plSel = null;
+  let plan = null, plEdit = null, plAdd = null, ndEdit = null, plSel = null, plNorth = false;
   const NEED_ST = ['Have', 'Need', 'Ask investor', 'Not now', 'Funded', 'Bought'];
   async function loadPlan(){ try { plan = await api(PLAN_API, 'GET'); } catch { plan = { error: true }; } renderPlan(); }
   async function planOp(body, msg){
@@ -4050,7 +4057,13 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
     const nt = plan.north || {};
 
     // 1. what Aera is
-    const hero = nt.line ? `<div class="pv-hero">
+    const hero = plNorth ? `<form class="pv-hero pv-nform" data-northform>
+      <div class="pv-ey">What Aera is</div>
+      <label>One line<input name="line" maxlength="160" value="${esc(nt.line || '')}"></label>
+      <label>Right now<textarea name="now" maxlength="240" rows="2">${esc(nt.now || '')}</textarea></label>
+      <label>Where it goes<textarea name="goal" maxlength="240" rows="2">${esc(nt.goal || '')}</textarea></label>
+      <div style="display:flex;gap:12px;align-items:center"><button class="btn sm" type="submit">Save</button><button class="linkbtn" type="button" data-northcancel style="color:var(--stone)">Cancel</button></div></form>`
+      : nt.line ? `<div class="pv-hero"><button class="linkbtn pv-hed" data-northedit>Edit</button>
       <div class="pv-ey">What Aera is</div>
       <p class="pv-line">${esc(nt.line)}</p>
       <div class="pv-two">${nt.now ? `<div><span>Right now</span>${esc(nt.now)}</div>` : ''}${nt.goal ? `<div><span>Where it goes</span>${esc(nt.goal)}</div>` : ''}</div></div>` : '';
@@ -4064,13 +4077,15 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
         <span class="k">${st === 'done' ? '✓ Done' : st === 'cur' ? 'You are here' : 'Stage ' + (i + 1)}</span>
         <span class="nm">${esc(p.name)}</span>
         <span class="wn">${esc(p.window)}</span>
+        <span class="ct">${l.length ? d + ' of ' + l.length + ' done' : 'No steps yet'}</span>
         ${p.gate ? `<span class="gt">${esc(p.gate)}</span>` : ''}</button>`; }).join('')}</div>`;
 
     // 3. the chosen stage, in full
     const list = sel ? inPh(sel) : [], open = list.filter(m => !m.done), done = list.length - open.length;
     const end = list.reduce((a, m) => m.due && m.due > a ? m.due : a, '');
     const left = end ? days(end) : null;
-    const rows = list.map(m => plEdit === m.id ? msForm(m) : `<div class="ms${m.done ? ' done' : ''}">
+    const firstOpen = (open[0] || {}).id;
+    const rows = list.map(m => plEdit === m.id ? msForm(m) : `<div class="ms${m.done ? ' done' : ''}${m.id === firstOpen && selIdx === curIdx ? ' nx' : ''}">
         <button class="tick" data-mstick="${esc(m.id)}" aria-label="${m.done ? 'Mark not done' : 'Mark done'}">${m.done ? '✓' : ''}</button>
         <div class="t">${esc(m.text)}${m.note ? `<small>${esc(m.note)}</small>` : ''}</div>
         <div class="m">${m.owner && m.owner !== 'Jack' ? `<span class="who">${esc(m.owner)}</span>` : ''}<span class="${!m.done && m.due && m.due < t ? 'late' : ''}">${m.done ? 'Done' : (m.due && m.due < t ? 'Overdue · ' : '') + when(m.due)}</span><button class="linkbtn ed" data-msedit="${esc(m.id)}">Edit</button></div></div>`).join('');
@@ -4134,6 +4149,8 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
     let b;
     if ((b = q('#pl-impgo'))){ let p; try { p = JSON.parse($('pl-imp').value); } catch { toast('That isn\'t a plan file'); return; }
       planOp({ op: 'import', plan: p }, 'Plan imported'); return; }
+    if (q('[data-northedit]')){ plNorth = true; renderPlan(); return; }
+    if (q('[data-northcancel]')){ plNorth = false; renderPlan(); return; }
     if ((b = q('[data-stage]'))){ plSel = b.dataset.stage; plEdit = plAdd = null; renderPlan(); return; }
     if ((b = q('[data-mstick]'))){ const m = plan.milestones.find(x => x.id === b.dataset.mstick); if (m) planOp({ op: 'ms.update', id: m.id, done: !m.done }, m.done ? 'Reopened' : 'Done. Nice.'); return; }
     if ((b = q('[data-msedit]'))){ plEdit = b.dataset.msedit; plAdd = null; renderPlan(); return; }
@@ -4152,7 +4169,8 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
     if ((b = q('[data-ivstep]'))){ const i = +b.dataset.ivstep; planOp({ op: 'inv.step', i, done: !plan.investor.steps[i].done }); return; }
   });
   $('plan').addEventListener('change', e => { const s = e.target.closest('[data-ndst]'); if (s) planOp({ op: 'need.update', id: s.dataset.ndst, status: s.value }, 'Status: ' + s.value); });
-  $('plan').addEventListener('submit', e => { const f = e.target.closest('[data-msform]'); if (!f) return; e.preventDefault();
+  $('plan').addEventListener('submit', e => { const nf = e.target.closest('[data-northform]'); if (nf){ e.preventDefault(); plNorth = false; planOp({ op: 'north.set', line: nf.line.value, now: nf.now.value, goal: nf.goal.value }, 'Saved'); return; }
+    const f = e.target.closest('[data-msform]'); if (!f) return; e.preventDefault();
     const v = { text: f.text.value, due: parseDate(f.due.value) || '', owner: f.owner.value };
     if (f.dataset.msform){ if (f.note) v.note = f.note.value; plEdit = null; planOp({ op: 'ms.update', id: f.dataset.msform, ...v }, 'Saved'); }
     else { plAdd = null; planOp({ op: 'ms.add', phaseId: f.dataset.phase, ...v }, 'Milestone added'); } });

@@ -13,7 +13,7 @@
    POST ops: import {plan, force}, goal.set {key, target}, ms.add {phaseId, text, due, owner},
    ms.update {id, text|due|owner|done|note|phaseId}, ms.delete {id},
    need.add {cat, item, why, low, high, status}, need.update {id, ...}, need.delete {id},
-   inv.step {i, done}, inv.notes {notes}
+   inv.step, north.set {line, now, goal} {i, done}, inv.notes {notes}
    ========================================================================== */
 const json = (d, s = 200) => new Response(JSON.stringify(d), {
   status: s, headers: { 'Content-Type': 'application/json', 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store' }
@@ -100,6 +100,7 @@ export async function onRequest({ request, env }) {
     }
     case 'need.delete': p.needs = p.needs.filter(n => n.id !== b.id); break;
     case 'inv.step': { const s = p.investor.steps[b.i]; if (!s) return json({ error: 'unknown step' }, 400); s.done = !!b.done; break; }
+    case 'north.set': p.north = { line: str(b.line, 160), now: str(b.now, 240), goal: str(b.goal, 240) }; break;
     case 'inv.notes': p.investor.notes = str(b.notes, 2000); break;
     default: return json({ error: 'unknown op' }, 400);
   }
