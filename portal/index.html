@@ -1127,7 +1127,7 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
 .pv-count{text-align:right;display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--stone);white-space:nowrap}
 .pv-count b{font-weight:400;font-size:20px;color:var(--cream)}
 .pv-count .late,.pv-list .late{color:var(--rust)}
-.pv-pbar{height:3px;border-radius:2px;background:rgba(255,255,255,.06);overflow:hidden;margin:18px 0 6px}
+.pv-pbar{height:3px;border-radius:2px;background:rgba(255,255,255,.06);overflow:hidden;margin:18px 0 2px}
 .pv-pbar i{display:block;height:100%;background:var(--champagne);transition:width .6s var(--ease)}
 .pv-list .ms{font-size:14.5px;padding:13px 0}
 .pv-list .ms .t small{color:var(--faint,var(--stone))}
@@ -1164,6 +1164,17 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
 .pv-fold[open]>summary{margin-bottom:14px}
 .pv-sum{display:flex;gap:22px;flex-wrap:wrap;font-size:13px;color:var(--stone);margin-left:auto}
 .pv-sum b{font-weight:500;color:var(--cream);margin-left:6px}
+.pv-summ{font-size:15.5px;line-height:1.55;color:var(--cream);margin-top:14px;max-width:60ch}.pv-summ b{font-weight:500;color:var(--champagne)}
+.pv-mon{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--champagne);padding:20px 0 4px}
+.pv-list .pv-mon:first-child{padding-top:8px}
+.pv-list .pv-mon+.ms{border-top:0}
+.pv-list .ms .t{color:var(--cream)}
+.pv-list .ms .t small{color:var(--dim);font-size:13px;line-height:1.45;margin-top:4px}
+.pv-list .ms .m{color:var(--dim);font-size:13px}
+.pv-stg .nm{font-size:15px}.pv-stg .wn{font-size:12.5px;color:var(--dim)}
+.pv-goal .r{font-size:14px}.pv-goal .tg{font-size:12px;color:var(--dim)}
+.pv-iv button{font-size:14px}
+.pv-ey{color:var(--dim)}
 @media(max-width:900px){.pv-grid{grid-template-columns:1fr}.pv-focus{padding:22px 20px}.pv-fh h3{font-size:1.6rem}.pv-sum{margin-left:0}.pv-col{padding:4px 20px}}
 </style>
 </head>
@@ -1332,7 +1343,7 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
       <div>
         <div class="eyebrow">Business plan</div>
         <h2>The plan</h2>
-        <p class="lede" id="pl-lede">Pick a stage to see its steps. Tick each one off as you go.</p>
+        <p class="lede" id="pl-lede">Your road map, one stage at a time. Tick each step off as you go.</p>
       </div>
       <div class="acts"><a class="btn ghost sm" href="https://compass-dashboard-b9q.pages.dev/" target="_blank" rel="noopener">Open Compass ↗</a></div>
     </div>
@@ -4066,7 +4077,7 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
       ${nt.goal ? `<p class="pv-goalline">${esc(nt.goal)}</p>` : ''}</div>` : '';
 
     // 2. the six stages
-    const track = `<div class="pv-track" role="tablist" aria-label="Stages">${phases.map((p, i) => {
+    const track = `<div class="pv-ey" style="margin-bottom:14px">Six stages to June 2028 · tap one to see it</div><div class="pv-track" role="tablist" aria-label="Stages">${phases.map((p, i) => {
       const l = inPh(p), d = l.filter(m => m.done).length;
       const st = i < curIdx ? 'done' : i === curIdx ? 'cur' : 'next';
       return `<button class="pv-stg ${st}${p.id === plSel ? ' sel' : ''}" data-stage="${esc(p.id)}" role="tab" aria-selected="${p.id === plSel}">
@@ -4079,13 +4090,20 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
     const end = list.reduce((a, m) => m.due && m.due > a ? m.due : a, '');
     const left = end ? days(end) : null;
     const firstOpen = (open[0] || {}).id;
-    const rows = list.map(m => plEdit === m.id ? msForm(m) : `<div class="ms${m.done ? ' done' : ''}${m.id === firstOpen && selIdx === curIdx ? ' nx' : ''}">
+    const mon = d => d ? new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) : 'No date';
+    let lastMon = null;
+    const rows = list.map(m => { const h = mon(m.due), head = h !== lastMon ? `<div class="pv-mon">${esc(h)}</div>` : ''; lastMon = h; return head + (plEdit === m.id ? msForm(m) : `<div class="ms${m.done ? ' done' : ''}${m.id === firstOpen && selIdx === curIdx ? ' nx' : ''}">
         <button class="tick" data-mstick="${esc(m.id)}" aria-label="${m.done ? 'Mark not done' : 'Mark done'}">${m.done ? '✓' : ''}</button>
         <div class="t">${esc(m.text)}${m.note ? `<small>${esc(m.note)}</small>` : ''}</div>
-        <div class="m">${m.owner && m.owner !== 'Jack' ? `<span class="who">${esc(m.owner)}</span>` : ''}<span class="${!m.done && m.due && m.due < t ? 'late' : ''}">${m.done ? 'Done' : (m.due && m.due < t ? 'Overdue · ' : '') + when(m.due)}</span><button class="linkbtn ed" data-msedit="${esc(m.id)}">Edit</button></div></div>`).join('');
+        <div class="m">${m.owner && m.owner !== 'Jack' ? `<span class="who">${esc(m.owner)}</span>` : ''}<span class="${!m.done && m.due && m.due < t ? 'late' : ''}">${m.done ? 'Done' : (m.due && m.due < t ? 'Overdue · ' : '') + when(m.due)}</span><button class="linkbtn ed" data-msedit="${esc(m.id)}">Edit</button></div></div>`); }).join('');
+    const nextM = list.find(m => m.id === firstOpen);
+    const summary = selIdx === curIdx
+      ? `You're on stage ${selIdx + 1} of ${phases.length}. ${open.length ? `${open.length} step${open.length > 1 ? 's' : ''} to go${end ? ', all by ' + esc(when(end)) : ''}.` : 'Every step is done.'}${sel.gate ? ` To move on: <b>${esc(sel.gate)}</b>.` : ''}`
+      : selIdx < curIdx ? `Stage ${selIdx + 1} is behind you.` : `Stage ${selIdx + 1} starts after "${esc(phases[selIdx - 1].name)}". ${sel.gate ? `The aim: <b>${esc(sel.gate)}</b>.` : ''}`;
     const focus = sel ? `<div class="pv-focus panel">
-      <div class="pv-fh"><div><h3>${esc(sel.name)}</h3>${sel.gate ? `<p class="pv-gate">To move on: <b>${esc(sel.gate)}</b></p>` : ''}</div>
+      <div class="pv-fh"><div><div class="pv-ey">Stage ${selIdx + 1}</div><h3>${esc(sel.name)}</h3></div>
         <div class="pv-count"><b>${done} of ${list.length}</b><span${selIdx === curIdx && left != null && left < 0 ? ' class="late"' : ''}>${selIdx === curIdx && left != null ? (left < 0 ? Math.abs(left) + ' days over' : left + ' days left') : esc(sel.window)}</span></div></div>
+      <p class="pv-summ">${summary}</p>
       <div class="pv-pbar"><i style="width:${list.length ? done / list.length * 100 : 0}%"></i></div>
       <div class="pv-list">${rows || '<p class="pv-none">No steps yet.</p>'}</div>
       ${plAdd === sel.id ? msForm({ phaseId: sel.id, owner: 'Jack' }) : `<button class="linkbtn add" data-msadd="${esc(sel.id)}">+ Add a step</button>`}</div>` : '';
@@ -4095,11 +4113,11 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
       const v = liveGoal(g) || 0, pct = g.target ? Math.min(100, v / g.target * 100) : 0;
       return `<div class="pv-goal"><div class="r"><span>${esc(g.label)}</span><span><b>${esc(fmtGoal(g, v))}</b> <button data-goal="${esc(g.key)}" title="Change the goal">of ${esc(g.target == null ? '?' : fmtGoal(g, g.target))}</button></span></div>
         <div class="tr"><i style="width:${pct}%"></i></div>${g.by ? `<div class="tg">by ${esc(monthYr(g.by))}</div>` : ''}</div>`; }).join('');
-    const score = `<div class="pv-blk"><div class="pv-ey">The numbers</div>${goals}</div>`;
+    const score = `<div class="pv-blk"><div class="pv-ey">Goals</div>${goals}</div>`;
 
     // 5. Hafeez
     const inv = plan.investor;
-    const invHtml = inv && inv.name ? `<div class="pv-blk"><div class="pv-ey">${esc(inv.name)}</div>
+    const invHtml = inv && inv.name ? `<div class="pv-blk"><div class="pv-ey">Investment with ${esc(inv.name)}</div>
       <div class="pv-iv">${inv.steps.map((s, i) => `<button class="${s.done ? 'on' : ''}" data-ivstep="${i}"><i>${s.done ? '✓' : i + 1}</i>${esc(s.text)}</button>`).join('')}</div>
       <details class="pv-more"><summary>What to ask him (${inv.ask.length})</summary><ul>${inv.ask.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>
       <details class="pv-more"><summary>What he has offered (${inv.offered.length})</summary><ul>${inv.offered.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>${inv.notes ? `<details class="pv-more"><summary>Keeping control</summary><p class="pv-note">${esc(inv.notes)}</p></details>` : ''}</div>` : '';
