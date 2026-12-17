@@ -241,9 +241,77 @@ table.sl img{width:72px;aspect-ratio:16/9;object-fit:cover;border-radius:3px;dis
 #formprev .formdoc{padding:32px 34px}
 @media(max-width:960px){.formwrap{grid-template-columns:1fr}}
 @media print{body>*:not(main){display:none!important}main{padding:0!important;max-width:none!important}main .sechead,main>div>a,.noprint,.toast{display:none!important}.formwrap{display:block}#formprev .formdoc{border:0;padding:0}}
+
+/* An actual startup state: no artificial minimum time, and a fail-open deadline. */
+html.aera-starting{overflow:hidden}
+html.aera-starting body > :not(#aera-start):not(script):not(style){visibility:hidden}
+#aera-start{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:24px;opacity:1;transition:opacity .24s ease;overflow:hidden}
+#aera-start[hidden]{display:none}
+#aera-start.is-leaving{opacity:0;pointer-events:none}
+.aera-start-mark{display:block;width:118px;height:118px;flex:none}
+.aera-start-outline,.aera-start-symbol{stroke-dasharray:1;stroke-dashoffset:0;animation:aeraTrace .8s cubic-bezier(.25,.8,.25,1) both}
+.aera-start-symbol{animation-delay:.14s}
+@keyframes aeraTrace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.aera-start-word{font-family:var(--display);font-size:clamp(40px,8vw,64px);font-weight:400;line-height:1;letter-spacing:.14em;padding-left:.14em}
+.aera-start-label{font:500 10px/1.5 var(--sans);letter-spacing:.28em;text-transform:uppercase;margin:11px 0 0}
+.aera-start-track{width:104px;height:1px;margin:30px auto 0;background:rgba(194,168,120,.22);overflow:hidden}
+.aera-start-track i{display:block;width:44%;height:100%;background:#C2A878;animation:aeraScan 1.3s cubic-bezier(.55,0,.4,1) infinite}
+@keyframes aeraScan{0%{transform:translateX(-110%)}100%{transform:translateX(340%)}}
+.aera-start-state{font:400 11px/1.5 var(--sans);margin:12px 0 0;color:#A29A8C}
+@media(prefers-reduced-motion:reduce){#aera-start{transition:none}.aera-start-outline,.aera-start-symbol,.aera-start-track i{animation:none}.aera-start-track i{width:100%}}
+
+#aera-start{background:#F5F1E9;color:#EADFCD}
+.aera-start-prepro{width:min(660px,calc(100vw - 56px));text-align:center}
+.aera-start-frame{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;aspect-ratio:16/9;min-height:250px;background:#170e08;border:1px solid #C2A878;padding:24px;isolation:isolate}
+.aera-start-frame:before,.aera-start-frame:after{content:"";position:absolute;inset:9px;border:1px solid rgba(194,168,120,.22);pointer-events:none;z-index:-1}
+.aera-start-frame:after{inset:-9px;border:1px solid rgba(138,110,62,.4);animation:aeraFrameIn .7s cubic-bezier(.2,.8,.2,1) both}
+@keyframes aeraFrameIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
+.aera-start-frame .aera-start-mark{width:92px;height:92px;margin:-14px 0 -7px}
+.aera-start-frame .aera-start-word{font-size:clamp(32px,7vw,50px)}
+.aera-start-frame .aera-start-label{color:#C2A878}
+.aera-start-prepro .aera-start-state{color:#685F51}
+.aera-start-prepro .aera-start-track{background:rgba(138,110,62,.2);margin-top:23px}
+.aera-start-prepro .aera-start-track i{background:#8A6E3E}
+.mbp .ps .pres-image{transition:opacity .18s ease}
+.mbp .ps .pres-image.is-pending{opacity:0}
+.pres-loading{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;pointer-events:none;padding:18px;color:#EADFCD}
+.pres-loading[hidden]{display:none}
+.pres-loading .aera-start-mark{width:92px;height:92px;margin-bottom:-10px}
+.pres-loading .aera-start-word{font-size:30px}
+.pres-loading .aera-start-track{margin-top:18px}
+.pres-loading p{margin:10px 0 0;color:#B7AE9C;font-size:12px}
+.mbp .ps .nav{z-index:2}
+@media(max-width:520px){.aera-start-frame{min-height:230px;padding:16px}.aera-start-frame .aera-start-mark{width:78px;height:78px}.aera-start-prepro{width:calc(100vw - 48px)}}
+@media(prefers-reduced-motion:reduce){.aera-start-frame:after{animation:none}.mbp .ps .pres-image{transition:none}}
 </style>
 </head>
 <body>
+<div id="aera-start" hidden role="status" aria-live="polite" aria-label="Loading Aera pre-production">
+  <div class="aera-start-prepro">
+    <div class="aera-start-frame">
+      <svg class="aera-start-mark" viewBox="0 0 200 200" fill="none" aria-hidden="true"><path class="aera-start-outline" pathLength="1" d="M100,52 L138,100 L100,148 L62,100 Z" stroke="#C2A878" stroke-width="1.5" opacity=".65"/><path class="aera-start-symbol" pathLength="1" d="M100,60 L70,100 L130,100 Z M100,140 L70,100 M130,100 L100,140 M82,85 L118,85 M82,115 L118,115" stroke="#C2A878" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div class="aera-start-word">AERA</div>
+      <p class="aera-start-label">Pre-production</p>
+    </div>
+    <div class="aera-start-track" aria-hidden="true"><i></i></div>
+    <p class="aera-start-state">Opening the production workspace</p>
+  </div>
+</div>
+<script>
+(function(){
+  const el=document.getElementById('aera-start'),root=document.documentElement;
+  if(!el)return;
+  let timer,closed=false;
+  window.aeraStartDone=function(){
+    if(closed)return;closed=true;clearTimeout(timer);root.classList.remove('aera-starting');
+    el.classList.add('is-leaving');
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches)el.hidden=true;
+    else setTimeout(()=>{el.hidden=true},260);
+  };
+  el.hidden=false;root.classList.add('aera-starting');
+  timer=setTimeout(window.aeraStartDone,8000);
+})();
+</script>
 <div class="band">
   <div class="top"><div class="in">
     <a class="back" id="back" href="/portal/">← Back to the job</a>
@@ -496,8 +564,13 @@ function closePres(){ $('pres').hidden = true; $('pres').innerHTML = ''; documen
 function presStep(d){ presI = (presI + d + presList.length) % presList.length; renderPres(); }
 function renderPres(){ const m = doc.mood[presList[presI]];
   $('pres').innerHTML = `<div class="pt"><b>${esc((job && job.client) || 'Moodboard')}</b><span>${presI + 1} / ${presList.length}</span><button data-presclose>Close</button></div>
-    <div class="ps"><img src="${thumb(m)}" alt=""><button class="nav prev" data-presgo="-1" aria-label="Previous">←</button><button class="nav next" data-presgo="1" aria-label="Next">→</button></div>
-    <div class="pc"><div class="sec">${m.main ? 'The look' : esc(tagOf(m) || 'Reference')}${m.shot ? ' · Shot ' + shotNo(m.shot) : ''}</div>${m.note ? `<p>${esc(m.note)}</p>` : ''}</div>`; }
+    <div class="ps"><img class="pres-image is-pending" src="${thumb(m)}" alt=""><div class="pres-loading" role="status" aria-live="polite"><svg class="aera-start-mark" viewBox="0 0 200 200" fill="none" aria-hidden="true"><path class="aera-start-outline" pathLength="1" d="M100,52 L138,100 L100,148 L62,100 Z" stroke="#C2A878" stroke-width="1.5" opacity=".65"/><path class="aera-start-symbol" pathLength="1" d="M100,60 L70,100 L130,100 Z M100,140 L70,100 M130,100 L100,140 M82,85 L118,85 M82,115 L118,115" stroke="#C2A878" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="aera-start-word">AERA</div><div class="aera-start-track" aria-hidden="true"><i></i></div><p>Loading reference</p></div><button class="nav prev" data-presgo="-1" aria-label="Previous">←</button><button class="nav next" data-presgo="1" aria-label="Next">→</button></div>
+    <div class="pc"><div class="sec">${m.main ? 'The look' : esc(tagOf(m) || 'Reference')}${m.shot ? ' · Shot ' + shotNo(m.shot) : ''}</div>${m.note ? `<p>${esc(m.note)}</p>` : ''}</div>`;
+  const stage=$('pres').querySelector('.ps'),image=stage.querySelector('.pres-image'),loading=stage.querySelector('.pres-loading');
+  const settle=ok=>{if(!image.isConnected)return;if(ok){image.classList.remove('is-pending');loading.hidden=true;}else{image.hidden=true;loading.querySelector('.aera-start-track').hidden=true;loading.querySelector('p').textContent='Reference could not load.';}};
+  image.addEventListener('load',()=>settle(true),{once:true});image.addEventListener('error',()=>settle(false),{once:true});
+  if(image.complete)settle(image.naturalWidth>0);
+}
 const ar = () => doc.aspect.replace(':', ' / ');
 const editing = new Set();
 const secOf = f => ((f.when || '').match(/Sec(?:tion)?\s*(\d+)/i) || [])[1] || '';
@@ -731,9 +804,9 @@ $('crewbtn').addEventListener('click', async () => {
 /* ---------- start ---------- */
 { const st = document.createElement('style'); st.textContent = window.AERA_FORMS.css; document.head.appendChild(st); }
 (async () => {
-  if (!jobId){ $('app').innerHTML = '<div class="empty">Open pre-pro from a job in the portal.</div>'; return; }
+  if (!jobId){ $('title').textContent='Pre-production'; $('app').innerHTML = '<div class="empty">Open pre-pro from a job in the portal.</div>'; return; }
   try { const d = await api('/portal/api/prepro?job=' + encodeURIComponent(jobId)); job = d.job; doc = d.prepro; }
-  catch (x) { $('app').innerHTML = `<div class="empty">${esc(x.message)}. <a href="/portal/">Back to the portal</a></div>`; return; }
+  catch (x) { $('title').textContent='Pre-production'; $('app').innerHTML = `<div class="empty">${esc(x.message)}. <a href="/portal/">Back to the portal</a></div>`; return; }
   document.title = 'Pre-pro · ' + job.client + ' — Aera';
   $('title').textContent = job.client + (job.type ? ' · ' + job.type : '');
   const days = job.date ? Math.ceil((new Date(job.date + 'T12:00:00') - Date.now()) / 864e5) : null;
@@ -741,7 +814,7 @@ $('crewbtn').addEventListener('click', async () => {
   $('back').href = '/portal/#job=' + encodeURIComponent(jobId);
   if (!SECTIONS.some(s => s[0] === sec)) sec = 'overview';
   render();
-})();
+})().finally(()=>{if(window.aeraStartDone)window.aeraStartDone()});
 window.addEventListener('beforeunload', e => { if ($('saved') && /Saving/.test($('saved').textContent)){ e.preventDefault(); e.returnValue = ''; } });
 })();
 </script>
