@@ -1096,6 +1096,25 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
 .pl-cp{display:flex;justify-content:space-between;gap:18px;align-items:center;flex-wrap:wrap}
 .pl-cp p{font-size:13.5px;color:var(--dim);max-width:62ch}
 .pl-imp textarea{min-height:120px;font-family:ui-monospace,monospace;font-size:12px;margin:10px 0}
+.gp-meter{font-size:12.5px;color:var(--stone);margin:-10px 0 18px}
+.gp-meter b{color:var(--cream);font-weight:500}
+.gp-tasks{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.gp-tasks button[aria-pressed="true"]{background:var(--champagne);color:var(--obsidian)}
+.gp-form{display:grid;gap:10px;max-width:720px}
+.gp-form label{font-size:12px;color:var(--stone);display:grid;gap:6px}
+.gp-link{display:grid;gap:6px;font-size:12px;color:var(--stone);max-width:720px;margin-top:26px}
+.gp-acts{display:flex;gap:8px;flex-wrap:wrap}
+.gp-form textarea{min-height:110px;line-height:1.55}
+.gp-out{margin-top:22px;max-width:720px;background:var(--panel);border-radius:var(--r-md);padding:18px 20px}
+.gp-out pre,.gp-hist pre{white-space:pre-wrap;font-family:inherit;font-size:14px;line-height:1.6;color:var(--cream);margin:0}
+.gp-out .acts{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;align-items:center}
+.gp-out .src{font-size:12px;color:var(--stone);margin-top:12px}
+.gp-out .src a{color:var(--champagne)}
+.gp-out img{max-width:100%;border-radius:var(--r-sm);display:block}
+.gp-hist details{background:var(--panel);border-radius:var(--r-sm);padding:12px 16px;margin-bottom:8px;max-width:720px}
+.gp-hist summary{cursor:pointer;font-size:13.5px}
+.gp-hist summary span{color:var(--stone);font-size:12px;margin-left:8px}
+.gp-hist pre{margin-top:10px}
 </style>
 </head>
 <body>
@@ -1125,6 +1144,7 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
     <button role="tab" aria-selected="true"  data-tab="week">Week</button>
     <button role="tab" aria-selected="false" data-tab="jobs">Jobs</button>
     <button role="tab" aria-selected="false" data-tab="meetings">Meetings</button>
+    <button role="tab" aria-selected="false" data-tab="drafts">Drafts</button>
     <button role="tab" aria-selected="false" data-tab="money">Money</button>
     <button role="tab" aria-selected="false" data-tab="plan">Plan</button>
     <button role="tab" aria-selected="false" data-tab="gear">Kit</button>
@@ -1255,6 +1275,20 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
       <div class="panel"><h4>Waiting on</h4><div id="mn-wait"></div></div>
       <div class="panel"><h4>By stage</h4><div class="bars" id="mn-bars"></div></div>
     </div>
+  </section>
+
+  <!-- ============================ CHATGPT DRAFTS =========================== -->
+  <section id="drafts" hidden>
+    <div class="eyebrow">ChatGPT</div>
+    <h2>Drafts</h2>
+    <p class="lede">Captions, email replies, chasers, meeting actions, lead briefs and quick images go to ChatGPT, so Claude is kept for code, pitches and the plan. Always read a draft before you use it.</p>
+    <div id="gp-meter" class="gp-meter"></div>
+    <div class="gp-tasks" id="gp-tasks"></div>
+    <form id="gp-form" class="gp-form" autocomplete="off"></form>
+    <div id="gp-out" class="gp-out" hidden></div>
+    <label class="gp-link">Your Aera GPT link (optional, so the button opens it)<input id="gp-gpturl" placeholder="https://chatgpt.com/g/…"></label>
+    <h3 style="margin-top:40px">Recent drafts</h3>
+    <div id="gp-hist"><div class="empty">Loading…</div></div>
   </section>
 
   <!-- ============================ BUSINESS PLAN ============================ -->
@@ -4063,10 +4097,80 @@ main.wrap{padding-top:28px;padding-bottom:calc(90px + env(safe-area-inset-bottom
     if (f.dataset.msform){ if (f.note) v.note = f.note.value; plEdit = null; planOp({ op: 'ms.update', id: f.dataset.msform, ...v }, 'Saved'); }
     else { plAdd = null; planOp({ op: 'ms.add', phaseId: f.dataset.phase, ...v }, 'Milestone added'); } });
 
+
+  /* ================================================================
+     CHATGPT DRAFTS  (functions/portal/api/gpt.js)
+     ================================================================ */
+  const GP_FIELDS = {
+    caption:   [['brief','What is the post? (client, shoot, what the photos/video show)',1],['account','Which account? (blank = Aera\'s own)'],['format','Format (carousel, reel, story)']],
+    reply:     [['email','Paste their email',1],['points','What you want to say (optional)',1]],
+    chase:     [['who','Who is it to?'],['context','What happened so far',1],['ask','What you want from them']],
+    actions:   [['notes','Paste the meeting notes',1]],
+    leadbrief: [['name','Business name'],['website','Website'],['instagram','Instagram'],['area','Area']],
+    image:     [['prompt','Describe the image (moodboard, thumbnail, background). Not for client deliverables.',1],['size','Shape: 1024x1024, 1024x1536 (portrait) or 1536x1024']]
+  };
+  const GP_LABEL = { caption:'Caption', reply:'Email reply', chase:'Chaser', actions:'Meeting actions', leadbrief:'Lead brief', image:'Image' };
+  let gpTask = 'caption', gpInfo = null;
+  const usd = n => '$' + (+n || 0).toFixed(n < 0.1 ? 3 : 2);
+  function gpMeter(){
+    const m = $('gp-meter'); if (!gpInfo) return;
+    m.innerHTML = gpInfo.configured
+      ? `This month: <b>${usd(gpInfo.spent)}</b> of ${usd(gpInfo.cap)} budget · ${gpInfo.calls || 0} drafts · model ${esc(gpInfo.model)}`
+      : 'Fill in the boxes, then <b>Copy prompt &amp; open ChatGPT</b> and paste it into your Aera GPT or a new chat. Uses your ChatGPT Business seat, no extra cost.';
+  }
+  function gpForm(){
+    $('gp-tasks').innerHTML = Object.keys(GP_FIELDS).map(k => `<button type="button" class="btn ghost sm" data-gptask="${k}" aria-pressed="${k === gpTask}">${GP_LABEL[k]}</button>`).join('');
+    $('gp-form').innerHTML = GP_FIELDS[gpTask].map(([n, l, big]) => `<label>${esc(l)}${big ? `<textarea name="${n}"></textarea>` : `<input name="${n}">`}</label>`).join('')
+      + `<div class="gp-acts"><button class="btn sm" type="button" id="gp-copyopen">Copy prompt &amp; open ChatGPT</button>${gpInfo && gpInfo.configured ? '<button class="btn ghost sm" type="submit">Draft here (API)</button>' : ''}</div>`;
+  }
+  function gpHist(h){
+    $('gp-hist').innerHTML = (h || []).length ? '<div class="gp-hist">' + h.map(x => `<details><summary>${esc(GP_LABEL[x.task] || x.task)}: ${esc(x.title)}<span>${esc(new Date(x.at).toLocaleString('en-GB', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' }))}${x.by && x.by !== 'portal' ? ' · ' + esc(x.by) : ''}</span></summary><pre>${esc(x.text)}</pre></details>`).join('') + '</div>'
+      : '<div class="empty">Nothing yet.</div>';
+  }
+  async function loadDrafts(){
+    try { const d = await api('/portal/api/gpt', 'GET'); const had = gpInfo && gpInfo.configured; gpInfo = d; gpMeter(); gpHist(d.history); if (!!d.configured !== !!had) gpForm(); } catch { $('gp-hist').innerHTML = '<div class="empty">Could not load.</div>'; }
+  }
+  gpForm();
+  $('gp-tasks').addEventListener('click', e => { const b = e.target.closest('[data-gptask]'); if (!b) return; gpTask = b.dataset.gptask; gpForm(); $('gp-out').hidden = true; });
+  $('gp-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = e.target, body = { task: gpTask }, out = $('gp-out'), btn = f.querySelector('button[type=submit]');
+    GP_FIELDS[gpTask].forEach(([n]) => body[n] = f[n].value);
+    btn.disabled = true; btn.textContent = gpTask === 'leadbrief' ? 'Searching…' : 'Writing…';
+    out.hidden = false; out.innerHTML = '<div class="empty">Working on it…</div>';
+    try {
+      const d = await api('/portal/api/gpt', 'POST', body);
+      const src = (d.sources || []).length ? `<div class="src">Sources: ${d.sources.map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a>`).join(' · ')}</div>` : '';
+      out.innerHTML = (d.image ? `<img src="${d.image}" alt="">` : `<pre id="gp-text">${esc(d.text)}</pre>${src}`)
+        + `<div class="acts">${d.image ? `<a class="btn sm" download="aera-chatgpt.png" href="${d.image}">Download</a>` : '<button type="button" class="btn sm" id="gp-copy">Copy</button>'}<span class="gp-meter" style="margin:0">Cost about ${usd(d.cost)}</span></div>`;
+      if (gpInfo){ gpInfo.spent = d.spent; gpInfo.calls = (gpInfo.calls || 0) + 1; gpMeter(); }
+      if (!d.image) loadDrafts();
+    } catch (err) {
+      out.innerHTML = `<div class="empty">${err.message === 'not_set_up' ? 'ChatGPT isn\'t switched on yet: add OPENAI_API_KEY in Cloudflare.' : esc(err.message)}</div>`;
+    }
+    btn.disabled = false; btn.textContent = 'Draft here (API)';
+  });
+  const gptUrl = () => { const u = localStorage.getItem('aera_gpt_url') || ''; return /^https:\/\/chatgpt\.com\//.test(u) ? u : 'https://chatgpt.com/'; };
+  $('gp-form').addEventListener('click', async e => {
+    if (e.target.id !== 'gp-copyopen') return;
+    const f = $('gp-form'), body = { task: gpTask, promptOnly: true }, out = $('gp-out');
+    GP_FIELDS[gpTask].forEach(([n]) => body[n] = f[n].value);
+    if (!body[GP_FIELDS[gpTask][0][0]].trim()) return toast('Fill in the first box');
+    let d; try { d = await api('/portal/api/gpt', 'POST', body); } catch (err) { return toast(err.message); }
+    let copied = false; try { await navigator.clipboard.writeText(d.prompt); copied = true; } catch {}
+    out.hidden = false;
+    out.innerHTML = `<pre id="gp-text">${esc(d.prompt)}</pre><div class="acts"><button type="button" class="btn sm" id="gp-copy">Copy again</button><a class="btn ghost sm" href="${esc(gptUrl())}" target="_blank" rel="noopener">Open ChatGPT ↗</a><span class="gp-meter" style="margin:0">${copied ? 'Copied. Paste it in ChatGPT.' : 'Copy it, then paste it in ChatGPT.'}</span></div>`;
+    if (copied) window.open(gptUrl(), '_blank', 'noopener');
+  });
+  $('gp-gpturl').addEventListener('change', e => { const v = e.target.value.trim(); if (!v || /^https:\/\/chatgpt\.com\//.test(v)){ localStorage.setItem('aera_gpt_url', v); toast(v ? 'Saved your Aera GPT link' : 'Using plain ChatGPT'); } else toast('That needs to be a chatgpt.com link'); });
+  $('gp-gpturl').value = localStorage.getItem('aera_gpt_url') || '';
+  $('gp-out').addEventListener('click', e => { if (e.target.id === 'gp-copy'){ navigator.clipboard.writeText($('gp-text').textContent).then(() => toast('Copied')); } });
+
   // render the new tabs when they're opened
   document.querySelectorAll('nav.tabs button').forEach(t => t.addEventListener('click', () => {
     if (t.dataset.tab === 'money') renderMoney();
     if (t.dataset.tab === 'plan') loadPlan();
+    if (t.dataset.tab === 'drafts') loadDrafts();
     if (t.dataset.tab === 'gear'){ loadGear(); renderFollowups(); }
   }));
   const hashJob = (location.hash.match(/^#job=(.+)$/) || [])[1];
