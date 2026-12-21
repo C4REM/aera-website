@@ -32,10 +32,10 @@ window.AeraShell = (() => {
     };
     const html = `<header class="top">
       <a class="mk" href="/portal/#week" aria-label="Aera portal"><svg viewBox="61 51 78 98" fill="none" aria-hidden="true"><path d="M100,60 L70,100 L130,100 Z M100,140 L70,100 M130,100 L100,140 M82,85 L118,85 M82,115 L118,115" stroke="#C2A878" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>AERA</a>
-      <nav class="tabs" aria-label="Portal"><div class="pri">${MENU.top.map(item).join('')}<button type="button" class="morebtn" id="morebtn" aria-expanded="false" aria-controls="more">More</button></div>
-        <div class="more" id="more"><div class="more-in"><div class="more-l">${[...MENU.top.filter(x => SHORT[x[0]]).map(x => item([x[0], x[1], SHORT[x[0]], x[3]], 'ph')), ...MENU.more.map(x => item(x, BAR.includes(x[0]) ? 'wide' : ''))].join('')}</div><img src="/assets/img/work/headspace/lifts.webp" alt="" loading="lazy"></div>
+      <nav class="tabs" aria-label="Portal"><div class="pri">${MENU.top.map(x => item(x)).join('')}<button type="button" class="morebtn" id="morebtn" aria-expanded="false" aria-controls="more">More</button></div>
+        <div class="more" id="more"><div class="more-l">${[...MENU.top.filter(x => SHORT[x[0]]).map(x => item([x[0], x[1], SHORT[x[0]], x[3]], 'ph')), ...MENU.more.map(x => item(x, BAR.includes(x[0]) ? 'wide' : ''))].join('')}</div>
           <div class="more-foot"><a class="tl" href="/" target="_blank" rel="noopener">Live website</a><button type="button" class="tl" data-signout>Sign out</button></div></div></nav>
-      <div class="acts"><button type="button" class="tl" data-find title="${/Mac|iP(hone|ad)/.test(navigator.platform || '') ? '⌘' : 'Ctrl '}K">Find</button><button type="button" class="tl" id="signout" data-signout>Sign out</button></div></header>
+      <div class="acts"><button type="button" class="tl add" data-quick title="N">Add</button><button type="button" class="tl" data-find title="${/Mac|iP(hone|ad)/.test(navigator.platform || '') ? '⌘' : 'Ctrl '}K">Find</button><button type="button" class="tl" id="signout" data-signout>Sign out</button></div></header>
     <div class="bottom" role="navigation" aria-label="Main screens">${[...BAR, 'more'].map(id =>
       `<button type="button" data-go="${id}"${id === current ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[id]}</svg>${id === 'more' ? 'More' : ALL.find(x => x[0] === id)[1]}</button>`).join('')}</div>
     <dialog class="finder" id="finder" aria-label="Find"><input id="finder-q" type="search" placeholder="Find a job, meeting, lead or screen" autocomplete="off" aria-controls="finder-list"><ul id="finder-list" role="listbox"></ul></dialog>`;
@@ -56,6 +56,7 @@ window.AeraShell = (() => {
       menu(false); go(b.dataset.go);
     };
     document.querySelector('[data-find]').onclick = openFinder;
+    document.querySelector('[data-quick]').onclick = () => { menu(false); go('add'); };
     document.addEventListener('keydown', e => {
       if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k'){ e.preventDefault(); openFinder(); }
       if (e.key === 'Escape') menu(false);
@@ -91,7 +92,7 @@ window.AeraShell = (() => {
   let items = [], shown = [], at = 0;
   const plain = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');   // so "cafe" finds Café
   const screens = () => ALL.map(([id, name, , href]) => ({ name, kind: 'Screen', href, hash: id }));
-  const actions = [{ name: 'Add a job', kind: 'Do', hash: 'new-job' }, { name: 'Add a meeting', kind: 'Do', hash: 'new-meeting' }];
+  const actions = [{ name: 'Add work to the Week', kind: 'Do', hash: 'add' }, { name: 'Add a job', kind: 'Do', hash: 'new-job' }, { name: 'Add a meeting', kind: 'Do', hash: 'new-meeting' }];
   async function openFinder(){
     const d = document.getElementById('finder'); if (d.open) return;
     menu(false); items = [...screens(), ...actions]; document.getElementById('finder-q').value = ''; paint(); d.showModal();

@@ -22,15 +22,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/portal/shell.css?v=20261222a">
-<link rel="stylesheet" href="/portal/portal.css?v=20261222a">
-<script src="/portal/shell.js?v=20261222a"></script>
-<link rel="stylesheet" href="/portal/resources.css?v=20261222a">
-<script defer src="/portal/resources.js?v=20261222a"></script>
-<link rel="stylesheet" href="/portal/calls.css?v=20261222a">
-<script defer src="/portal/calls.js?v=20261222a"></script>
+<link rel="stylesheet" href="/portal/shell.css?v=20261222b">
+<link rel="stylesheet" href="/portal/portal.css?v=20261222b">
+<script src="/portal/shell.js?v=20261222b"></script>
+<link rel="stylesheet" href="/portal/resources.css?v=20261222b">
+<script defer src="/portal/resources.js?v=20261222b"></script>
+<link rel="stylesheet" href="/portal/calls.css?v=20261222b">
+<script defer src="/portal/calls.js?v=20261222b"></script>
 </head>
 <body>
+<script src="/assets/js/backdrop.js?v=20261222b"></script>
 <script>AeraShell.mount('week')</script>
 
 <main class="main">
@@ -38,7 +39,7 @@
 
   <!-- ================================ TODAY ================================ -->
   <section id="today" data-screen hidden>
-    <div class="pagehead"><img class="still still-today" src="/assets/img/work/nfsa-memory.webp" alt="" loading="lazy"><h2 id="td-title">Today</h2>
+    <div class="pagehead"><h2 id="td-title">Today</h2>
       <button type="button" class="btn sm" id="td-newjob">Add a job</button></div>
     <div class="td-grid">
       <div>
@@ -57,18 +58,26 @@
     <div id="plannerbanner" hidden class="banner"></div>
 
     <!-- one line of controls: the week is the heading, everything else is quiet -->
-    <div class="pagehead"><img class="still still-week" src="/assets/img/showreel-poster.jpg" alt="" loading="lazy">
+    <div class="pagehead">
       <h2 class="weeklabel" id="weeklabel"></h2>
       <div class="weeknav">
-        <button class="nav" id="prevweek" aria-label="Previous week">&lsaquo;</button>
-        <button class="nav" id="nextweek" aria-label="Next week">&rsaquo;</button>
+        <button class="nav" id="prevweek" aria-label="Back">&lsaquo;</button>
+        <button class="nav" id="nextweek" aria-label="Forward">&rsaquo;</button>
         <button class="btn ghost sm" id="thisweek">This week</button>
-        <button class="btn ghost sm" id="awaybtn">Time away</button>
-        <button class="btn ghost sm" id="teambtn">Team</button>
-        <span class="saving" id="saving">Saving&hellip;</span>
+        <div class="seg" id="wk-mode" role="group" aria-label="Show"><button type="button" data-mode="week" aria-pressed="true">Week</button><button type="button" data-mode="month" aria-pressed="false">Month</button></div>
+        <select id="wk-who" aria-label="Whose work to show"><option value="">Everyone</option></select>
       </div>
     </div>
-    <p class="summary"><span id="summary"></span><button type="button" class="linkbtn" id="wk-needs" hidden></button></p>
+    <div class="wk-line">
+      <p class="summary"><span id="summary"></span><button type="button" class="linkbtn" id="wk-needs" hidden></button></p>
+      <div class="wk-tools">
+        <button type="button" class="linkbtn" id="wk-copy">Copy for the group chat</button>
+        <button type="button" class="linkbtn" id="awaybtn">Time away</button>
+        <button type="button" class="linkbtn" id="teambtn">Team</button>
+      </div>
+      <span class="saving" id="saving">Saving&hellip;</span>
+    </div>
+    <div class="month" id="month" hidden></div>
     <div class="daypick" id="daypick" aria-label="Pick a day"></div>
 
     <div class="gridwrap" id="gridwrap"><div class="plangrid" id="plangrid"></div></div>
@@ -80,7 +89,7 @@
 
   <!-- ============================== JOB TRACKER ============================ -->
   <section id="jobs" data-screen hidden>
-    <div class="pagehead"><img class="still still-jobs" src="/assets/img/quote-stage.jpg" alt="" loading="lazy"><h2>Jobs</h2><button type="button" class="btn sm" id="newjobbtn">Add a job</button></div>
+    <div class="pagehead"><h2>Jobs</h2><button type="button" class="btn sm" id="newjobbtn">Add a job</button></div>
 
     <div id="kvbanner" hidden class="banner"></div>
 
@@ -134,7 +143,7 @@
 
   <!-- ============================== MEETINGS =============================== -->
   <section id="meetings" data-screen hidden>
-    <div class="pagehead"><img class="still still-meetings" src="/assets/img/work/headspace/table.webp" alt="" loading="lazy"><h2>Meetings</h2><button type="button" class="btn sm" id="newmeetingbtn">Add a meeting</button></div>
+    <div class="pagehead"><h2>Meetings</h2><button type="button" class="btn sm" id="newmeetingbtn">Add a meeting</button></div>
     <div id="mtbanner" hidden class="banner"></div>
     <div class="mt-layout">
       <div class="mt-list" id="mtlist"></div>
@@ -145,14 +154,14 @@
 
   <!-- ================================ MONEY ================================ -->
   <section id="calls" data-screen hidden>
-    <div class="pagehead"><img class="still still-calls" src="/assets/img/work/warwick/phone-laptop.webp" alt="" loading="lazy"><h2>Calls</h2></div>
+    <div class="pagehead"><h2>Calls</h2></div>
     <p class="lede">Upload a recording to get a transcript, notes, actions and a follow-up email. Only the people on a call can open it.</p>
     <div class="cn-tools"></div>
     <div class="cn-body"><div class="empty">Loading…</div></div>
   </section>
 
   <section id="money" data-screen hidden>
-    <div class="pagehead"><img class="still still-money" src="/assets/img/work/headspace/library.webp" alt="" loading="lazy"><h2>Money</h2>
+    <div class="pagehead"><h2>Money</h2>
       <div class="seg" id="mn-range">
         <button data-r="month" aria-pressed="false">This month</button>
         <button data-r="year" aria-pressed="true">This year</button>
@@ -168,7 +177,7 @@
 
   <!-- ============================ CHATGPT DRAFTS =========================== -->
   <section id="drafts" data-screen hidden>
-    <div class="pagehead"><img class="still still-drafts" src="/assets/img/work/warwick/editing-room.webp" alt="" loading="lazy"><h2>Drafts</h2></div>
+    <div class="pagehead"><h2>Drafts</h2></div>
     <p class="lede">Captions, replies and chasers, written by ChatGPT. Always read a draft before you use it.</p>
     <div id="gp-meter" class="gp-meter"></div>
     <div class="gp-tasks" id="gp-tasks"></div>
@@ -181,13 +190,13 @@
 
   <!-- ============================ BUSINESS PLAN ============================ -->
   <section id="plan" data-screen hidden>
-    <div class="pagehead"><img class="still still-plan" src="/assets/img/work/headspace/floor.webp" alt="" loading="lazy"><h2>Business plan</h2><a class="btn ghost sm" href="https://compass-dashboard-b9q.pages.dev/" target="_blank" rel="noopener">Open Compass</a></div>
+    <div class="pagehead"><h2>Business plan</h2><a class="btn ghost sm" href="https://compass-dashboard-b9q.pages.dev/" target="_blank" rel="noopener">Open Compass</a></div>
     <div id="pl-body"><div class="empty">Loading…</div></div>
   </section>
 
   <!-- ================================= KIT ================================= -->
   <section id="gear" data-screen hidden>
-    <div class="pagehead"><img class="still still-gear" src="/assets/img/work/method-photo.jpg" alt="" loading="lazy">
+    <div class="pagehead">
       <div><h2>Kit</h2></div>
       <div class="weeknav">
         <button class="nav" id="gr-prev" aria-label="Previous week">&lsaquo;</button>
@@ -211,7 +220,7 @@
 
   <!-- ============================= RESOURCES ============================== -->
   <section id="resources" data-screen hidden>
-    <div class="pagehead"><img class="still still-resources" src="/assets/img/work/headspace/red.webp" alt="" loading="lazy"><h2>Resources</h2></div>
+    <div class="pagehead"><h2>Resources</h2></div>
     <p class="lede">Free tools, assets and reference for editing, motion design and post.</p>
     <div class="res-toolbar" role="search" aria-label="Search editing resources">
       <div class="res-search">
@@ -255,7 +264,7 @@
 
   <!-- =============================== BRAND KIT ============================= -->
   <section id="kit" data-screen hidden>
-    <div class="pagehead"><img class="still still-kit" src="/assets/img/work/live-music/music-03.webp" alt="" loading="lazy"><h2>Brand kit</h2></div>
+    <div class="pagehead"><h2>Brand kit</h2></div>
     <p class="lede">Click a colour to copy it.</p>
 
     <h3>Colours</h3>
@@ -415,6 +424,34 @@
 </div>
 
 <!-- team modal -->
+<div class="modal" id="quickmodal" hidden>
+  <div class="box wide">
+    <h4>Add work</h4>
+    <div class="sub">Type it how you'd say it. Try &ldquo;first edit for Example Café friday 2pm toosh&rdquo;.</div>
+    <form id="quickform">
+      <input id="qa-text" autocomplete="off" maxlength="140" aria-label="What needs doing">
+      <div class="qa-read" id="qa-read" aria-live="polite"></div>
+      <div class="acts"><button type="submit" class="btn" id="qa-save">Add to the Week</button><button type="button" class="btn ghost" data-close>Close</button></div>
+    </form>
+  </div>
+</div>
+
+<div class="modal" id="planmodal" hidden>
+  <div class="box wide">
+    <h4 id="pw-title">Plan the work</h4>
+    <div class="sub">Steps are worked back from the shoot date. Change anything, untick what you don't need, then add them to the Week in one go.</div>
+    <form id="planform">
+      <div class="pw-top">
+        <div><label for="pw-date">Shoot date</label><input type="date" id="pw-date" required></div>
+        <div><label for="pw-kind">Kind of job</label><select id="pw-kind"></select></div>
+      </div>
+      <div id="pw-rows"></div>
+      <div class="err" id="pw-err" hidden></div>
+      <div class="acts"><button type="submit" class="btn" id="pw-save">Add to the Week</button><button type="button" class="btn ghost" data-close>Cancel</button></div>
+    </form>
+  </div>
+</div>
+
 <div class="modal" id="teammodal" hidden>
   <div class="box">
     <h4>Team</h4>
@@ -658,6 +695,7 @@
   }));
   function route(){
     const h = location.hash.slice(1), [k, v] = [h.split('=')[0], decodeURIComponent(h.split('=').slice(1).join('='))];
+    if (k === 'add'){ history.replaceState(null, '', jp ? '#job=' + encodeURIComponent(jp.id) : '#' + screen); return openQuick(); }
     if (k === 'job'){ if (!jp || jp.id !== v) openJob(v); return; }
     if (jp && !closeJob()){ history.replaceState(null, '', '#job=' + encodeURIComponent(jp.id)); return; }
     if (k === 'meeting') return void window.dispatchEvent(new CustomEvent('aera:open-meeting', { detail: v }));
@@ -705,7 +743,6 @@
   const tasksFor = (date, memberId) => tasks.filter(t => t.date === date && t.memberId === memberId);
 
 
-  const FACES = { jack: 'jack', toosh: 'toosh', vance: 'vance' };   // people with a photo in assets/img/team
   let dayShown = null;   // phone only: which day of the week is on screen
   function renderDayPick(days){
     const t = todayIso(), at = days.findIndex(d => iso(d) === t);
@@ -737,6 +774,8 @@
 
     renderDayPick(days);
     renderToday();
+    paintWho();
+    if (wkMode === 'month') renderMonth();
 
     if (!members.length){
       $('plangrid').innerHTML = '<div class="empty" style="grid-column:1/-1;padding:30px">No team yet. Add people with the Team button.</div>';
@@ -744,7 +783,7 @@
       return;
     }
 
-    const visible = members;
+    const visible = shownPeople();
 
     // Flat list of grid children sharing one grid-template-columns — the
     // "row" is source order, not a <tr> wrapper, same trick koenvo's pricing
@@ -760,8 +799,7 @@
       let weekJobs = 0;
       let cardIndex = 0;
 
-      const face = FACES[firstName(m.name).toLowerCase()];
-      const who = `<div class="who">${face ? `<img class="pt" src="/assets/img/team/portrait-${face}.webp" alt="" width="54" height="66">` : `<span class="pt">${esc(firstName(m.name || '?')[0])}</span>`}
+      const who = `<div class="who"><span class="pt" aria-hidden="true">${esc(firstName(m.name || '?')[0])}</span>
           <div class="tx">
             <div class="nm">${esc(m.name)}</div>
             ${m.role ? `<div class="rl">${esc(m.role)}</div>` : ''}
@@ -857,6 +895,7 @@
      than snapping straight to new content — a small nod to "this feels a bit
      static" without touching how the data loads. */
   function shiftWeek(n){
+    if (wkMode === 'month'){ moAnchor.setMonth(moAnchor.getMonth() + n); return renderMonth(); }
     const wrap = $('gridwrap');
     wrap.style.setProperty('--dx', n > 0 ? '14px' : '-14px');
     wrap.classList.add('switching');
@@ -869,6 +908,7 @@
   $('prevweek').addEventListener('click', () => shiftWeek(-1));
   $('nextweek').addEventListener('click', () => shiftWeek(1));
   $('thisweek').addEventListener('click', () => {
+    if (wkMode === 'month'){ moAnchor = monthStart(new Date()); return renderMonth(); }
     const wrap = $('gridwrap');
     wrap.classList.add('switching');
     setTimeout(() => {
@@ -978,19 +1018,22 @@
       if (!$('taskmodal').hidden) closeTask();
       if (!$('teammodal').hidden){ $('teammodal').hidden = true; dropFocus(); }
       if (!$('awaymodal').hidden) closeAway();
+      if (!$('quickmodal').hidden || !$('planmodal').hidden){ e.stopImmediatePropagation(); $('quickmodal').hidden = $('planmodal').hidden = true; dropFocus(); }
       return;
     }
     // Week shortcuts, but never while typing or with a modal open — otherwise
     // arrowing through a date field would jump the whole board.
     const tag = (document.activeElement && document.activeElement.tagName) || '';
     if (/^(INPUT|SELECT|TEXTAREA)$/.test(tag)) return;
-    if (!$('taskmodal').hidden || !$('teammodal').hidden || !$('awaymodal').hidden) return;
+    if (document.querySelector('.modal:not([hidden]),dialog[open]')) return;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === 'n' || e.key === 'N'){ e.preventDefault(); return openQuick(); }
+    if (jp) return;
     if ($('week').hidden) return;
 
     if (e.key === 'ArrowLeft'){ e.preventDefault(); shiftWeek(-1); }
     else if (e.key === 'ArrowRight'){ e.preventDefault(); shiftWeek(1); }
-    else if (e.key === 't' || e.key === 'T'){ anchor = startOfWeek(new Date()); renderWeek(true); }
+    else if (e.key === 't' || e.key === 'T'){ if (wkMode === 'month') return $('thisweek').click(); anchor = startOfWeek(new Date()); renderWeek(true); }
   });
 
   $('plangrid').addEventListener('click', e => {
@@ -1031,12 +1074,210 @@
     if (td) return openTask({ memberId: td.dataset.member, date: td.dataset.date });
   });
 
+  /* ---- whose work: remembered on this device ---- */
+  const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k) || ''; localStorage.setItem(k, v); } catch { return ''; } };
+  let wkWho = store('aera-week-who');
+  const shownPeople = () => { const m = members.filter(x => x.id === wkWho); return m.length ? m : members; };
+  function paintWho(){
+    const sel = $('wk-who'), html = '<option value="">Everyone</option>' + members.map(m => `<option value="${esc(m.id)}">Just ${esc(firstName(m.name))}</option>`).join('');
+    if (sel.dataset.was !== html){ sel.innerHTML = html; sel.dataset.was = html; }
+    sel.value = members.some(m => m.id === wkWho) ? wkWho : '';
+  }
+  $('wk-who').addEventListener('change', e => { wkWho = e.target.value; store('aera-week-who', wkWho); renderWeek(); });
+
+  /* ---- copy what's on screen as a message for the group chat ---- */
+  $('wk-copy').addEventListener('click', async () => {
+    const days = wkMode === 'month' ? monthDays().filter(d => d.getMonth() === moAnchor.getMonth()) : weekDays();
+    const out = [$('weeklabel').textContent];
+    shownPeople().forEach(m => {
+      const lines = [];
+      days.forEach(d => {
+        const k = iso(d), day = d.toLocaleDateString('en-GB', { weekday:'short', day:'numeric' }), aw = awayOn(k, m.id);
+        if (aw) lines.push(`${day}: away${aw.note ? ` (${aw.note})` : ''}`);
+        tasksFor(k, m.id).filter(t => t.status !== 'Done').forEach(t => lines.push(`${day}: ${[t.client, t.task].filter(Boolean).join(', ')}${t.time ? ` at ${T(k, t.time, t.tz)}` : ''}${t.flag === 'urgent' ? ' (urgent)' : ''}`));
+      });
+      if (lines.length) out.push('', firstName(m.name), ...lines);
+    });
+    if (out.length === 1) return toast('Nothing to copy yet');
+    toast(await copyText(out.join('\n')) ? 'Copied, ready to paste' : 'Couldn’t copy that');
+  });
+
+  /* ---- month: shoots, meetings, time away and how much work each day holds ---- */
+  const monthStart = d => new Date(d.getFullYear(), d.getMonth(), 1, 12);
+  let wkMode = 'week', moAnchor = monthStart(new Date());
+  function monthDays(){
+    const a = startOfWeek(moAnchor), last = new Date(moAnchor.getFullYear(), moAnchor.getMonth() + 1, 0, 12), out = [];
+    for (const d = new Date(a); d <= last || out.length % 7; d.setDate(d.getDate() + 1)) out.push(new Date(d));
+    return out;
+  }
+  function renderMonth(){
+    const people = shownPeople(), all = people === members, mine = s => all || splitPpl(s).some(n => people.some(m => low(firstName(m.name)) === low(firstName(n))));
+    const t = todayIso(), shoots = jobs.filter(j => j.active !== false && j.date && mine(j.assignee)), meets = meetings.filter(m => m.date && mine(m.attendees));
+    const days = monthDays(), inMonth = d => d.getMonth() === moAnchor.getMonth();
+    $('weeklabel').textContent = moAnchor.toLocaleDateString('en-GB', { month:'long', year:'numeric' });
+    $('month').innerHTML = days.slice(0, 7).map(d => `<div class="mo-h">${d.toLocaleDateString('en-GB', { weekday:'short' })}</div>`).join('') + days.map(d => {
+      const k = iso(d), work = tasks.filter(x => x.date === k && !x.meetingId && people.some(m => m.id === x.memberId)).length;
+      const rows = shoots.filter(j => j.date === k).map(j => `<button type="button" class="mo-e shoot" data-mojob="${esc(j.id)}" title="Shoot: ${esc(j.client)}">Shoot: ${esc(j.client)}</button>`)
+        .concat(meets.filter(m => m.date === k).sort((a, b) => (a.time || '').localeCompare(b.time || '')).map(m => `<button type="button" class="mo-e meet" data-momeet="${esc(m.id)}" title="${esc(m.title)}">${m.time ? esc(T(k, m.time, m.tz)) + ' ' : ''}${esc(m.title)}</button>`))
+        .concat(people.filter(m => awayOn(k, m.id)).map(m => `<span class="mo-e away">${esc(firstName(m.name))} away</span>`))
+        .concat(work ? [`<span class="mo-e">${work} ${work === 1 ? 'piece' : 'pieces'} of work</span>`] : []);
+      return `<div class="mo-d${inMonth(d) ? '' : ' out'}${k === t ? ' now' : ''}${rows.length ? '' : ' none'}" data-moday="${k}"><b><span>${d.toLocaleDateString('en-GB', { weekday:'short' })}</span>${d.getDate()}</b>${rows.join('')}</div>`;
+    }).join('');
+    const here = x => x.date.startsWith(iso(moAnchor).slice(0, 7)), n = (c, one, many) => `${c} ${c === 1 ? one : many}`;
+    $('summary').textContent = `${n(shoots.filter(here).length, 'shoot', 'shoots')}, ${n(meets.filter(here).length, 'meeting', 'meetings')}. Pick a day to open its week.`;
+  }
+  function setMode(m){
+    wkMode = m;
+    $('wk-mode').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
+    $('month').hidden = m !== 'month';
+    $('daypick').hidden = $('gridwrap').hidden = m === 'month';
+    document.querySelector('.wk-foot').hidden = m === 'month';
+    $('thisweek').textContent = m === 'month' ? 'This month' : 'This week';
+    renderWeek();
+  }
+  $('wk-mode').addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (!b) return; if (b.dataset.mode === 'month') moAnchor = monthStart(weekDays()[3]); setMode(b.dataset.mode); });
+  $('month').addEventListener('click', e => {
+    const j = e.target.closest('[data-mojob]'); if (j) return AeraShell.go('job=' + encodeURIComponent(j.dataset.mojob));
+    const m = e.target.closest('[data-momeet]'); if (m) return AeraShell.go('meeting=' + m.dataset.momeet);
+    const d = e.target.closest('[data-moday]'); if (!d) return;
+    const day = new Date(d.dataset.moday + 'T12:00:00');
+    anchor = startOfWeek(day); dayShown = (day.getDay() + 6) % 7; setMode('week');
+  });
+
+  document.querySelectorAll('#quickmodal,#planmodal').forEach(m => m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-close]')){ m.hidden = true; dropFocus(); } }));
+
+  /* ---- quick add ----
+     Reads one line the way you'd say it: a person, a day, a time, how long, a
+     job the portal knows, "urgent" or "important". Whatever is left is the task.
+     What it understood shows underneath before anything is saved. */
+  const flat = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const MONTHS = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+  const DAYS = ['sun','mon','tue','wed','thu','fri','sat'];
+  function readQuick(raw){
+    let s = raw.normalize('NFC');   // same length once flattened, so matches line up
+    const got = { memberId: '', date: '', time: '', hours: 0, client: '', flag: '', task: '' };
+    const take = (re, use) => { const m = flat(s).match(re); if (!m) return; if (use(m) === false) return; s = s.slice(0, m.index) + ' ' + s.slice(m.index + m[0].length); };
+    // the job first, so "Friday Films" isn't read as a day
+    const names = [...new Set([...activeJobs().map(j => j.client), ...tasks.map(t => t.client)].filter(Boolean))].sort((a, b) => b.length - a.length);
+    const safe = x => flat(x).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    for (const n of names){ if (got.client) break; take(new RegExp(`(?:\\b(?:for|on)\\s+)?(?<![a-z0-9])${safe(n)}(?![a-z0-9])`), () => { got.client = n; }); }
+    if (jp && curJob() && !got.client) got.client = curJob().client;
+    take(/\b(urgent|important)\b/, m => { got.flag = m[1]; });
+    const now = new Date(), day = n => { const d = new Date(now); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + n); return iso(d); };
+    take(/\b(?:on\s+)?(?:(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\s+)?(\d{1,2})(?:st|nd|rd|th)?\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b/, m => {
+      const d = new Date(now.getFullYear(), MONTHS.indexOf(m[2]), +m[1], 12); if (d.getDate() !== +m[1]) return false;
+      if (iso(d) < todayIso()) d.setFullYear(d.getFullYear() + 1); got.date = iso(d); });
+    if (!got.date) take(/\b(?:on\s+)?(\d{1,2})\/(\d{1,2})\b/, m => {
+      const d = new Date(now.getFullYear(), m[2] - 1, +m[1], 12); if (d.getDate() !== +m[1] || d.getMonth() !== m[2] - 1) return false;
+      if (iso(d) < todayIso()) d.setFullYear(d.getFullYear() + 1); got.date = iso(d); });
+    if (!got.date) take(/\b(?:on\s+)?(?:the\s+)?(?:(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\s+)?(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)\b/, m => {   // "thu 24th": this month, or next if it's gone
+      const d = new Date(now.getFullYear(), now.getMonth() + (+m[1] < now.getDate() ? 1 : 0), +m[1], 12); if (d.getDate() !== +m[1]) return false; got.date = iso(d); });
+    if (!got.date) take(/\b(today|tomorrow|tmrw)\b/, m => { got.date = day(m[1] === 'today' ? 0 : 1); });
+    if (!got.date) take(/\b(?:on\s+)?(next\s+)?(mon(?:day)?|tue(?:s|sday)?|wed(?:s|nesday)?|thu(?:r|rs|rsday)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)\b/, m => {
+      const want = DAYS.indexOf(m[2].slice(0, 3));
+      if (m[1]){ const a = startOfWeek(now); a.setDate(a.getDate() + 7 + (want + 6) % 7); got.date = iso(a); }   // "next" means next week
+      else got.date = day((want - now.getDay() + 7) % 7); });
+    take(/\b(?:at\s+)?(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)\b|\b(?:at\s+)?([01]?\d|2[0-3]):([0-5]\d)\b/, m => {
+      let h = +(m[1] ?? m[4]), n = m[2] || m[5] || '00'; if (m[3]){ if (h < 1 || h > 12) return false; h = h % 12 + (m[3] === 'pm' ? 12 : 0); }
+      got.time = String(h).padStart(2, '0') + ':' + n; });
+    take(/\b(?:for\s+)?(\d+h\d{2}|\d+(?:\.\d+)?\s*(?:hours?|hrs?|h|mins?|minutes?|m))\b/, m => { const h = parseHours(m[1]); if (!h) return false; got.hours = h; });
+    const first = members.map(m => [m, flat(firstName(m.name))]).filter(([, n]) => n).sort((a, b) => b[1].length - a[1].length);
+    for (const [m, n] of first){ if (got.memberId) break; take(new RegExp(`(?:\\b(?:for|with)\\s+)?\\b${safe(n)}\\b`), () => { got.memberId = m.id; }); }
+    got.memberId = got.memberId || (shownPeople().length === 1 ? shownPeople()[0].id : (members[0] || {}).id);
+    got.date = got.date || todayIso();
+    s = s.replace(/\s+/g, ' ').replace(/\s+([,.])/g, '$1').trim().replace(/^[\s,.:-]+|[\s,.:-]+$/g, '').replace(/\s+(?:for|on|at|by|to|with)$/i, '').replace(/^(?:for|on|at)\s+/i, '').trim();
+    got.task = (s.charAt(0).toUpperCase() + s.slice(1)).slice(0, 60);
+    return got;
+  }
+  let quick = null;
+  function paintQuick(){
+    const raw = $('qa-text').value.trim();
+    quick = raw ? readQuick(raw) : null;
+    const ok = quick && (quick.client || quick.task);
+    $('qa-save').disabled = !ok;
+    if (!ok){ $('qa-read').innerHTML = ''; return; }
+    const m = members.find(x => x.id === quick.memberId), cell = (l, v) => v ? `<div><small>${l}</small>${esc(v)}</div>` : '';
+    $('qa-read').innerHTML = cell('Who', m && firstName(m.name)) + cell('Day', new Date(quick.date + 'T12:00:00').toLocaleDateString('en-GB', { weekday:'long', day:'numeric', month:'short' }))
+      + cell('Time', [quick.time, quick.hours ? fmtH(quick.hours) : ''].filter(Boolean).join(', ')) + cell('Job', quick.client) + cell('Work', quick.task)
+      + cell('Marked', quick.flag) + (awayOn(quick.date, quick.memberId) ? cell('Heads up', `${firstName(m.name)} is away that day`) : '');
+  }
+  function openQuick(){
+    if (!members.length) return toast('Add someone to the team first');
+    $('qa-text').value = ''; paintQuick(); $('quickmodal').hidden = false; $('qa-text').focus();
+  }
+  $('qa-text').addEventListener('input', paintQuick);
+  $('quickform').addEventListener('submit', async e => {
+    e.preventDefault(); paintQuick();
+    const q = quick; if (!q || $('qa-save').disabled) return;
+    $('qa-save').disabled = true;
+    const m = members.find(x => x.id === q.memberId);
+    const ok = await send({ op:'task.add', ...q, tz: q.time && Z ? Z.dev() : '', status:'To do' }, `Added for ${firstName(m.name)}, ${new Date(q.date + 'T12:00:00').toLocaleDateString('en-GB', { weekday:'short', day:'numeric', month:'short' })}`);
+    if (ok) $('qa-text').value = '';   // stays open, ready for the next one
+    paintQuick(); $('qa-text').focus();
+  });
+
+  /* ---- plan a job: the usual steps, counted in days from the shoot ---- */
+  const JOB_PLANS = {
+    'Film':      [[-7, 'Shot list'], [-5, 'Confirm location and call times'], [-2, 'Kit check'], [0, 'Shoot'], [1, 'Back up and log footage'], [4, 'First edit'], [6, 'Send for review'], [10, 'Final changes and deliver']],
+    'Photos':    [[-5, 'Shot list'], [-2, 'Kit check'], [0, 'Shoot'], [1, 'Back up and select'], [3, 'Edit photos'], [5, 'Send for review'], [7, 'Deliver']],
+    'Event or wedding': [[-14, 'Confirm timings with the client'], [-7, 'Running order and must-have shots'], [-2, 'Kit check'], [0, 'Shoot'], [1, 'Back up and select'], [2, 'Send a few previews'], [10, 'Full edit'], [14, 'Deliver']],
+    'Social content':   [[-7, 'Agree ideas with the client'], [-4, 'Shot list'], [-1, 'Kit check'], [0, 'Shoot'], [1, 'Back up and select'], [3, 'Edit posts'], [4, 'Write captions'], [5, 'Send for approval'], [7, 'Schedule posts']]
+  };
+  const planKind = type => /wedding|event|ceremon|party|gig|live/i.test(type) ? 'Event or wedding' : /social|content|retainer|month|reel/i.test(type) ? 'Social content' : /photo|portrait|headshot|still/i.test(type) ? 'Photos' : 'Film';
+  let pw = null;
+  function openPlanWork(j){
+    const lead = members.find(m => splitPpl(j.assignee).some(n => low(firstName(n)) === low(firstName(m.name)))) || members[0];
+    if (!lead) return toast('Add someone to the team first');
+    pw = { client: j.client, lead: lead.id, rows: [] };
+    $('pw-title').textContent = `Plan ${j.client}`;
+    $('pw-kind').innerHTML = Object.keys(JOB_PLANS).map(k => `<option${k === planKind(j.type || '') ? ' selected' : ''}>${esc(k)}</option>`).join('');
+    $('pw-date').value = j.date || ''; $('pw-err').hidden = true;
+    fillPlanWork(); $('planmodal').hidden = false;
+  }
+  function fillPlanWork(){
+    const base = $('pw-date').value, t = todayIso();
+    pw.rows = !base ? [] : JOB_PLANS[$('pw-kind').value].map(([n, task]) => {
+      const d = new Date(base + 'T12:00:00'); d.setDate(d.getDate() + n);
+      const late = iso(d) < t, date = late && base >= t ? t : iso(d);   // a step that should have happened already moves to today
+      const have = tasks.some(x => low(x.client) === low(pw.client) && low(x.task) === low(task));
+      return { task, date, memberId: pw.lead, on: !have && date >= t, have, moved: date !== iso(d) };
+    });
+    paintPlanWork();
+  }
+  function planNote(x){
+    const m = members.find(y => y.id === x.memberId), n = tasksFor(x.date, x.memberId).length;
+    return x.have ? 'Already on the Week' : awayOn(x.date, x.memberId) ? `${firstName(m.name)} is away that day` : n > 2 ? `${firstName(m.name)} already has ${n} things that day` : x.moved && x.date === todayIso() ? 'Should have started already, so it’s down for today' : '';
+  }
+  function paintPlanWork(){
+    $('pw-rows').innerHTML = pw.rows.map((x, i) => `<div class="pw-row${x.on ? '' : ' off'}" data-i="${i}"><input type="checkbox" data-k="on" aria-label="Include ${esc(x.task)}"${x.on ? ' checked' : ''}><input class="t" data-k="task" maxlength="60" value="${esc(x.task)}" aria-label="Step"><input type="date" data-k="date" value="${x.date}" aria-label="Day"><select data-k="memberId" aria-label="Who">${members.map(m => `<option value="${esc(m.id)}"${m.id === x.memberId ? ' selected' : ''}>${esc(firstName(m.name))}</option>`).join('')}</select><small>${esc(planNote(x))}</small></div>`).join('')
+      || '<p class="quiet" style="padding:14px 0">Set the shoot date to see the steps.</p>';
+    paintPlanCount();
+  }
+  function paintPlanCount(){ const n = pw.rows.filter(x => x.on).length; $('pw-save').disabled = !n; $('pw-save').textContent = n ? `Add ${n} ${n === 1 ? 'step' : 'steps'} to the Week` : 'Add to the Week'; }
+  $('pw-date').addEventListener('change', fillPlanWork); $('pw-kind').addEventListener('change', fillPlanWork);
+  $('pw-rows').addEventListener('change', e => {
+    const row = e.target.closest('.pw-row'), k = e.target.dataset.k; if (!row || !k) return;
+    const x = pw.rows[row.dataset.i]; x[k] = k === 'on' ? e.target.checked : e.target.value;
+    if (k === 'date') x.moved = false;
+    row.classList.toggle('off', !x.on); row.querySelector('small').textContent = planNote(x); paintPlanCount();
+  });
+  $('planform').addEventListener('submit', async e => {
+    e.preventDefault();
+    const rows = pw.rows.filter(x => x.on && x.date && x.task.trim()); if (!rows.length) return;
+    $('pw-save').disabled = true;
+    const ok = await send({ op:'task.addMany', tasks: rows.map(x => ({ date: x.date, memberId: x.memberId, client: pw.client, task: x.task })) }, `${rows.length} ${rows.length === 1 ? 'step' : 'steps'} added to the Week`);
+    if (ok){ $('planmodal').hidden = true; dropFocus(); } else { $('pw-err').textContent = 'That didn’t save. Try again.'; $('pw-err').hidden = false; }
+    paintPlanCount();
+  });
+
   /* ---- week summary — job-based, not hour-based ---- */
   function renderSummary(){
     const days = weekDays().map(iso);
     let count = 0, done = 0, urgent = 0;
     const working = new Set();
-    members.forEach(m => days.forEach(d => {
+    if (wkMode === 'month') return;   // renderMonth writes its own line
+    const people = shownPeople();
+    people.forEach(m => days.forEach(d => {
       const list = tasksFor(d, m.id);
       count += list.length;
       urgent += list.filter(t => t.flag === 'urgent' && t.status !== 'Done').length;
@@ -1047,8 +1288,8 @@
       urgent ? `${urgent} urgent` : null,
       `${count} ${count === 1 ? 'piece' : 'pieces'} of work`,
       count ? `${done} done` : null,
-      `${working.size} of ${members.length} ${members.length === 1 ? 'person' : 'people'} working`,
-      (() => { const n = members.filter(m => days.some(d => awayOn(d, m.id))).length; return n ? `${n} away` : null; })()
+      people.length > 1 ? `${working.size} of ${people.length} people working` : null,
+      (() => { const n = people.filter(m => days.some(d => awayOn(d, m.id))).length; return n ? `${n} away` : null; })()
     ].filter(Boolean);
     $('summary').textContent = parts.join(', ');
   }
@@ -2434,7 +2675,7 @@
     const seen = sh && sh.seen ? Object.keys(sh.seen).map(id => firstName((members.find(m => m.id === id) || {}).name || id)) : [];
     const q = daysSince(lastTouch(j));
     return `<div class="jp-grid"><div>
-      <div class="panel"><h4>Where it's at</h4>
+      <div class="panel"><h4>Where it's at${j.active !== false && j.status !== 'Delivered' ? '<button class="btn ghost sm" data-ov="planwork">Plan the work</button>' : ''}</h4>
         <div class="steps">${ORDER.map((s, i) => `<i class="${i <= step ? 'on' : ''}"></i>`).join('')}</div>
         <div class="steps-l">${ORDER.map(s => `<span>${esc(s)}</span>`).join('')}</div>
       </div>
@@ -2485,6 +2726,7 @@
     const ov = e.target.closest('[data-ov]');
     if (ov){
       const j = curJob(); const a = ov.dataset.ov;
+      if (a === 'planwork') return openPlanWork(j);
       if (a === 'edit'){ const id = j.id; jp.dirty = false; closeJob(); tabFor('jobs').click(); const b = document.createElement('button'); b.dataset.edit = id; board.appendChild(b); b.click(); b.remove(); return; }
       if (a === 'proposal' || a === 'sheet' || a === 'review') return setJpTab(a);
       if (a === 'contacted'){ await saveJobFields(j.id, { lastContact: todayIso(), snoozeUntil: '' }, 'Logged'); return paintJp(); }

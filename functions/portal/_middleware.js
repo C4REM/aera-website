@@ -87,13 +87,13 @@ function loginPage(error) {
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Portal">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="theme-color" content="#070605">
+<meta name="theme-color" content="#060607">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   *{margin:0;padding:0;box-sizing:border-box}
-  body{background:#070605;color:#EADFCD;font-family:Inter,-apple-system,sans-serif;font-size:15px;line-height:1.5;
+  body{background:#060607;color:#EADFCD;font-family:Inter,-apple-system,sans-serif;font-size:15px;line-height:1.5;
     min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
   .box{width:100%;max-width:300px}
   svg{display:block;width:44px;height:44px;margin:0 0 22px -7px}
@@ -125,6 +125,7 @@ function loginPage(error) {
     <div class="err">${error || ''}</div>
     <a class="back" href="/">Back to aerastudios.org</a>
   </div>
+<script src="/assets/js/backdrop.js?v=20261222b"></script>
 </body>
 </html>`;
 }

@@ -176,6 +176,24 @@ export async function onRequest(context) {
       break;
     }
 
+    /* ---- add a job's steps in one write (KV allows about one write a second per key) ---- */
+    case 'task.addMany': {
+      const list = Array.isArray(body.tasks) ? body.tasks.slice(0, 30) : [];
+      if (!list.length) return json({ error: 'nothing to add' }, 400);
+      for (const x of list) {
+        if (!isDate(str(x?.date, 10))) return json({ error: 'date must be YYYY-MM-DD' }, 400);
+        if (!known(x.memberId))        return json({ error: 'unknown member' }, 400);
+        if (!str(x.client, 60) && !str(x.task, 60)) return json({ error: 'needs a client or a task' }, 400);
+      }
+      for (const x of list) {
+        const date = str(x.date, 10), memberId = str(x.memberId, 40), onKey = `${date}|${memberId}`;
+        if (!data.on.includes(onKey)) data.on.push(onKey);
+        data.tasks.push({ id: crypto.randomUUID(), date, memberId, client: str(x.client, 60), task: str(x.task, 60),
+          hours: 0, time: '', tz: '', status: 'To do', flag: '', updated: new Date().toISOString() });
+      }
+      break;
+    }
+
     /* ---- edit a task (including moving it to another day or person) ---- */
     case 'task.update': {
       const i = data.tasks.findIndex(t => t.id === str(body.id, 60));
