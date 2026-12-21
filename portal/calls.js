@@ -10,7 +10,7 @@
   const API = '/portal/api/calls';
   const PART = 20 * 1024 * 1024;          // upload pieces (matches the server)
   const DIRECT_MAX = 24 * 1024 * 1024;    // send the file as-is when it's this small
-  const CHUNK_SECS = 600;                 // otherwise 10-minute WAV pieces (about 19 MB each)
+  const CHUNK_SECS = 300;                 // otherwise 5-minute WAV pieces (about 10 MB each), well inside the model's output limit
   const RATE = 16000;
   const OK_TYPES = /\.(mp3|m4a|mp4|mpeg|mpga|wav|webm|ogg|flac)$/i;
 

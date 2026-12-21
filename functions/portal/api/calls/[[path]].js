@@ -384,7 +384,11 @@ async function handleTranscribe(request, env, c) {
 
   const segs = (d.segments || []).map(s => ({ s: +(offset + (+s.start || 0)).toFixed(2), e: +(offset + (+s.end || 0)).toFixed(2), sp: str(s.speaker, 40) || '?', t: str(s.text, 4000) })).filter(s => s.t);
   const secs = (d.usage && d.usage.type === 'duration' && +d.usage.seconds) || (segs.length ? segs[segs.length - 1].e - offset : 0);
-  const usd = (secs / 60) * (+(env.CALLS_TRANSCRIBE_USD_MIN || 0.006));
+  // Billed by tokens when OpenAI reports them ($6 per 1M audio in, $10 per 1M text out), otherwise estimated per minute.
+  const u = d.usage || {};
+  const usd = u.type === 'tokens' && u.input_tokens
+    ? ((u.input_token_details && u.input_token_details.audio_tokens) || u.input_tokens) * 6 / 1e6 + (u.output_tokens || 0) * 10 / 1e6
+    : (secs / 60) * (+(env.CALLS_TRANSCRIBE_USD_MIN || 0.006));
   await addSpend(env, usd);
   return json({ segments: segs, seconds: secs, model, cost: +usd.toFixed(4) });
 }
