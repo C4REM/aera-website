@@ -10,11 +10,11 @@
 
    Routes
      GET    /calls                    -> who you are, the team, your calls
-     POST   /calls                    -> new call (consent recorded first)
+     POST   /calls                    -> new call
      POST   /calls/auth               -> { op: setup | login | logout | grant | revoke }
      GET    /calls/search?q=          -> matching calls with transcript snippets
      GET    /calls/:id                -> one call (access is logged)
-     PUT    /calls/:id                -> edit details, consent, speakers, notes, actions, email, transcript
+     PUT    /calls/:id                -> edit details, speakers, notes, actions, email, transcript
      DELETE /calls/:id                -> delete the call and its recording
      PUT    /calls/:id/audio?part=&of= -> upload the recording in pieces (raw body)
      GET    /calls/:id/audio          -> the recording
@@ -44,7 +44,6 @@ const SESSION_HOURS = 12;
 const PART_MAX = 20 * 1024 * 1024;   // per stored piece (KV values cap at 25 MiB)
 const PARTS_MAX = 15;                // so 300 MB per recording at most
 const CHUNK_MAX = 25 * 1024 * 1024;  // OpenAI's per-file limit
-const CONSENT = ['agreed', 'pending', 'declined'];
 
 const json = (data, status = 200, headers = {}) =>
   new Response(JSON.stringify(data), {
@@ -140,7 +139,7 @@ const readCall = (kv, id) => getJSON(kv, 'call:' + id, null);
 function summaryOf(c) {
   return {
     id: c.id, title: c.title, date: c.date, link: c.link, team: c.team, createdBy: c.createdBy, meetingId: c.meetingId || '',
-    consent: c.consent.status, hasAudio: !!(c.audio && c.audio.complete),
+    hasAudio: !!(c.audio && c.audio.complete),
     transcribed: !!(c.transcript && c.transcript.segments && c.transcript.segments.length),
     analysed: !!(c.notes && c.notes.at),
     actionsOpen: ((c.notes && c.notes.actions) || []).filter(a => !a.done).length,
@@ -185,19 +184,6 @@ async function deleteAudio(env, c) {
 function cleanLink(l) {
   if (!l || !['job', 'lead'].includes(l.kind)) return { kind: '', id: '', name: str(l && l.name, 80), email: str(l && l.email, 120) };
   return { kind: l.kind, id: str(l.id, 80), name: str(l.name, 80), email: str(l.email, 120) };
-}
-function cleanConsent(c, prev = {}) {
-  c = c || {};
-  const status = CONSENT.includes(c.status) ? c.status : (prev.status || 'pending');
-  return {
-    status,
-    how: str(c.how ?? prev.how, 60),       // e.g. "Said at the start of the recording"
-    by: str(c.by ?? prev.by, 200),         // who agreed
-    at: str(c.at ?? prev.at, 20),          // when they agreed
-    note: str(c.note ?? prev.note, 400),
-    recordedBy: str(c.recordedBy ?? prev.recordedBy, 40),
-    updated: new Date().toISOString()
-  };
 }
 const cleanList = (v, n, max) => (Array.isArray(v) ? v : []).map(x => str(x, max)).filter(Boolean).slice(0, n);
 function cleanActions(v, prev = []) {
@@ -466,7 +452,6 @@ export async function onRequest({ request, env, params }) {
       const c = {
         id: crypto.randomUUID(), title: str(b.title, 100) || 'Call', date: isDate(b.date) ? b.date : ukToday(), time: str(b.time, 5),
         link: cleanLink(b.link), team: team_, createdBy: me.id, created: new Date().toISOString(),
-        consent: cleanConsent({ ...(b.consent || {}), recordedBy: me.id }),
         meetingId: str(b.meetingId, 60),
         audio: null, transcript: null, notes: null, email: null, log: []
       };
@@ -529,18 +514,11 @@ export async function onRequest({ request, env, params }) {
         if (!t.includes(c.createdBy)) t.unshift(c.createdBy);
         c.team = t; changed.push('changed who can see it');
       }
-      if (b.consent !== undefined) {
-        const prev = c.consent.status;
-        c.consent = cleanConsent(b.consent, c.consent);
-        changed.push(`consent: ${c.consent.status}`);
-        if (c.consent.status === 'declined' && prev !== 'declined') { await deleteAudio(env, c); changed.push('recording deleted'); }
-      }
       if (b.speakers !== undefined && c.transcript) {
         const sp = {}; for (const [k, v] of Object.entries(b.speakers || {}).slice(0, 12)) if (str(v, 40)) sp[str(k, 40)] = str(v, 40);
         c.transcript.speakers = sp;
       }
       if (b.transcript !== undefined) {
-        if (c.consent.status !== 'agreed') return json({ error: 'Record consent before saving a transcript.' }, 400);
         const t = b.transcript || {};
         c.transcript = { segments: cleanSegments(t.segments), speakers: (c.transcript && c.transcript.speakers) || {}, model: str(t.model, 60),
           seconds: Math.max(0, +t.seconds || 0), pieces: Math.max(1, +t.pieces || 1), at: new Date().toISOString(), by: me.id };
@@ -581,7 +559,6 @@ export async function onRequest({ request, env, params }) {
       return new Response(stream, { headers: { 'Content-Type': c.audio.type || 'application/octet-stream', 'Content-Length': String(c.audio.size), 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex, nofollow' } });
     }
     if (method === 'PUT') {
-      if (c.consent.status !== 'agreed') return json({ error: 'Record that everyone agreed to the recording before uploading it.' }, 400);
       const u = new URL(request.url).searchParams;
       const part = Math.floor(+u.get('part')), of = Math.floor(+u.get('of'));
       if (!(of >= 1 && of <= PARTS_MAX && part >= 0 && part < of)) return json({ error: `Recordings can be up to ${PARTS_MAX * 20} MB.` }, 413);
@@ -602,7 +579,6 @@ export async function onRequest({ request, env, params }) {
   }
 
   if (sub === 'transcribe' && method === 'POST') {
-    if (c.consent.status !== 'agreed') return json({ error: 'Record consent before transcribing.' }, 400);
     return handleTranscribe(request, env, c);
   }
 

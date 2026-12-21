@@ -135,7 +135,7 @@
     else $('cn-doc').innerHTML = S.calls.length
       ? '<div class="empty">Pick a call on the left, or add a new one.</div>'
       : `<div class="mt-doc cn-intro"><h4>No calls yet</h4>
-         <p>Add a call, record that everyone agreed to it being recorded, then upload the recording. The portal writes a transcript with who said what, a summary, the decisions and the actions, and drafts the follow-up email. Agreed actions can go straight onto the Week planner.</p>
+         <p>Add a call, upload the recording. The portal writes a transcript with who said what, a summary, the decisions and the actions, and drafts the follow-up email. Agreed actions can go straight onto the Week planner.</p>
          <button class="btn sm" type="button" data-cn="new">+ New call</button></div>`;
   }
   function renderList() {
@@ -146,7 +146,7 @@
     if (!list.length) { el.innerHTML = sched + `<div class="cn-none">${S.results ? 'Nothing matches “' + esc(S.q) + '”.' : S.calls.length ? 'No calls with them yet.' : ''}</div>`; return; }
     el.innerHTML = sched + (sched && list.length ? '<div class="cn-lh">Call notes</div>' : '') + (S.results ? `<div class="cn-none">${list.length} ${list.length > 1 ? 'calls mention' : 'call mentions'} “${esc(S.q)}”</div>` : '') + list.map(c => {
       const d = c.date ? new Date(c.date + 'T12:00:00') : null;
-      const sub = [c.link && c.link.name, c.consent !== 'agreed' ? (c.consent === 'declined' ? 'No recording' : 'Consent needed') : !c.hasAudio ? 'No recording yet' : !c.transcribed ? 'Not transcribed' : c.actionsOpen ? `${c.actionsOpen} open action${c.actionsOpen > 1 ? 's' : ''}` : 'Done'].filter(Boolean).join(' · ');
+      const sub = [c.link && c.link.name, !c.hasAudio ? 'No recording yet' : !c.transcribed ? 'Not transcribed' : c.actionsOpen ? `${c.actionsOpen} open action${c.actionsOpen > 1 ? 's' : ''}` : 'Done'].filter(Boolean).join(' · ');
       return `<button class="mt-item" data-call="${esc(c.id)}" aria-current="${c.id === S.sel}">
         <span class="d">${d ? d.getDate() : '—'}<small>${d ? esc(d.toLocaleDateString('en-GB', { month: 'short' })) : ''}</small></span>
         <span><span class="t" style="display:block">${esc(c.title)}</span><span class="s">${esc(sub)}</span>
@@ -279,24 +279,6 @@
     const x = [...S.jobs, ...S.leads].find(y => y.kind === kind && y.id === id);
     return x ? { kind, id, name: x.name, email: x.email } : { kind: '', id: '', name: typed || '', email: '' };
   }
-  const consentFields = (c = {}) => `
-    <div class="cn-consent">
-      <p class="cn-small">Tell everyone on the call that it’s being recorded and what it’s for, before you start. Don’t upload a recording unless they all said yes.</p>
-      <div class="mt-ppl cn-radio">
-        ${[['agreed', 'Everyone agreed'], ['pending', 'Not asked yet'], ['declined', 'Someone said no']].map(([v, l]) =>
-          `<label><input type="radio" name="cstatus" value="${v}"${(c.status || 'pending') === v ? ' checked' : ''}><i></i>${l}</label>`).join('')}
-      </div>
-      <div class="grid2">
-        <div><label for="cn-chow">How they agreed</label><select id="cn-chow">${['Said yes at the start of the recording', 'Agreed in writing (email or message)', 'Agreed on the booking form', 'Other'].map(x => `<option${c.how === x ? ' selected' : ''}>${x}</option>`).join('')}</select></div>
-        <div><label for="cn-cby">Who agreed</label><input id="cn-cby" value="${esc(c.by || '')}" placeholder="Names of everyone on the call"></div>
-      </div>
-      <div class="grid2">
-        <div><label for="cn-cat">When</label><input id="cn-cat" type="date" value="${esc(c.at || today())}"></div>
-        <div><label for="cn-cnote">Note</label><input id="cn-cnote" value="${esc(c.note || '')}" placeholder="Optional"></div>
-      </div>
-    </div>`;
-  const readConsent = form => ({ status: (form.querySelector('[name=cstatus]:checked') || {}).value || 'pending',
-    how: $('cn-chow').value, by: $('cn-cby').value, at: $('cn-cat').value, note: $('cn-cnote').value });
   const teamBoxes = (on, lockId) => `<div class="mt-ppl">${withAccess().map(p => `<label><input type="checkbox" name="cteam" value="${esc(p.id)}"${on.includes(p.id) ? ' checked' : ''}${p.id === lockId ? ' disabled' : ''}><i></i>${esc(p.name.split(' ')[0])}${p.admin ? ' <span class="cn-dim">(admin)</span>' : ''}</label>`).join('')}</div>
     <p class="cn-small">Only these people can open it. Admins can always see every call. ${S.people.length > withAccess().length ? 'People without a Call Notes passcode aren’t listed.' : ''}</p>`;
 
@@ -304,7 +286,7 @@
     S.view = 'new'; S.call = null; S.sel = null; renderList();
     const team0 = [...new Set([S.me.id, ...(pre.team || [])])];
     $('cn-doc').innerHTML = `<form class="mt-doc mt-form cn-form" id="cn-new" autocomplete="off">
-      <div class="mt-head"><div><h4>New call</h4><div class="mt-when">${pre.meetingId ? 'Notes for the scheduled call. ' : ''}Consent first, then the recording.</div></div></div>
+      <div class="mt-head"><div><h4>New call</h4><div class="mt-when">${pre.meetingId ? 'Notes for the scheduled call.' : 'Add the recording now or later.'}</div></div></div>
       <h5>The call</h5>
       <div class="grid2">
         <div><label for="cn-title">What was it</label><input id="cn-title" required maxlength="100" placeholder="e.g. Discovery call, venue film" value="${esc(pre.title || '')}"></div>
@@ -314,7 +296,6 @@
         <div><label for="cn-link">With</label><select id="cn-link">${linkOptions(pre.link)}</select></div>
         <div><label for="cn-other">Name, if they’re not in the list</label><input id="cn-other" maxlength="80" value="${esc(pre.other || '')}"></div>
       </div>
-      <h5>Recording consent</h5>${consentFields()}
       <h5>Recording</h5>
       <div id="cn-filebox"><input id="cn-file" type="file" accept="audio/*,video/*,.m4a,.mp3,.wav,.webm,.ogg,.flac,.mp4,.mov">
         <p class="cn-small">Audio or video, up to 300 MB. Phone voice memos and Zoom or Meet recordings all work. You can also add it later.</p></div>
@@ -322,15 +303,12 @@
       <div class="formfoot"><button class="btn" type="submit">Save call</button><button class="btn ghost" type="button" data-cn="cancel">Cancel</button><span class="cn-err" id="cn-err" role="alert"></span></div>
     </form>`;
     const form = $('cn-new');
-    const sync = () => { const ok = readConsent(form).status === 'agreed'; $('cn-file').disabled = !ok; $('cn-filebox').classList.toggle('off', !ok); if (!ok) $('cn-file').value = ''; };
-    form.addEventListener('change', e => { if (e.target.name === 'cstatus') sync(); });
-    sync();
     form.addEventListener('submit', async e => {
       e.preventDefault();
       const file = $('cn-file').files[0];
       if (file && file.size > 15 * PART) { $('cn-err').textContent = 'That file is over 300 MB. Export just the audio and try again.'; return; }
       const body = { title: $('cn-title').value, date: $('cn-date').value, link: pickLink($('cn-link').value, $('cn-other').value),
-        consent: readConsent(form), team: [...form.querySelectorAll('[name=cteam]:checked')].map(x => x.value), meetingId: pre.meetingId || '' };
+        team: [...form.querySelectorAll('[name=cteam]:checked')].map(x => x.value), meetingId: pre.meetingId || '' };
       let d; try { d = await api(API, 'POST', body); } catch (err) { $('cn-err').textContent = err.message; return; }
       if (pre.meetingId) { const mm = S.meetings.find(x => x.id === pre.meetingId); if (mm) mm.callId = d.call.id; window.dispatchEvent(new CustomEvent('aera:meetings-changed')); }
       S.calls.unshift(summary(d.call)); S.view = 'call'; S.sel = d.call.id; S.call = d.call; S.tab = 'notes';
@@ -338,7 +316,7 @@
       if (file) process(file);
     });
   }
-  const summary = c => ({ id: c.id, title: c.title, date: c.date, link: c.link, team: c.team, createdBy: c.createdBy, meetingId: c.meetingId || '', consent: c.consent.status,
+  const summary = c => ({ id: c.id, title: c.title, date: c.date, link: c.link, team: c.team, createdBy: c.createdBy, meetingId: c.meetingId || '',
     hasAudio: !!(c.audio && c.audio.complete), transcribed: !!(c.transcript && c.transcript.segments && c.transcript.segments.length),
     analysed: !!(c.notes && c.notes.at), actionsOpen: ((c.notes && c.notes.actions) || []).filter(a => !a.done).length, updated: c.updated });
   function setCall(c) {
@@ -364,14 +342,12 @@
   function renderCall() {
     const c = S.call; if (!c) return;
     const segs = (c.transcript && c.transcript.segments) || [];
-    const cs = c.consent || {};
-    const consentPill = { agreed: ['Consent recorded', 'ok'], pending: ['Consent needed', 'warn'], declined: ['No recording: consent declined', 'no'] }[cs.status] || ['', ''];
-    const stage = c.consent.status !== 'agreed' ? 'consent' : !(c.audio && c.audio.complete) ? 'audio' : !segs.length ? 'transcribe' : !c.notes ? 'analyse' : 'done';
+    const stage = !(c.audio && c.audio.complete) ? 'audio' : !segs.length ? 'transcribe' : !c.notes ? 'analyse' : 'done';
     $('cn-doc').innerHTML = `<div class="mt-doc cn-doc">
       <div class="mt-head"><div>
         <h4>${esc(c.title)}</h4>
         <div class="mt-when">${esc(niceDate(c.date))}${c.link && c.link.name ? ' · with ' + esc(c.link.name) + (c.link.kind ? ` <span class="cn-dim">(${c.link.kind === 'job' ? 'client' : 'lead'})</span>` : '') : ''}</div>
-        <div class="cn-pills"><span class="cn-pill ${consentPill[1]}">${consentPill[0]}</span>${c.audio && c.audio.complete ? `<span class="cn-pill">${esc(mb(c.audio.size))} recording</span>` : ''}${segs.length ? `<span class="cn-pill">${mmss(c.transcript.seconds || segs[segs.length - 1].e)} transcribed</span>` : ''}</div>
+        <div class="cn-pills">${c.audio && c.audio.complete ? `<span class="cn-pill">${esc(mb(c.audio.size))} recording</span>` : ''}${segs.length ? `<span class="cn-pill">${mmss(c.transcript.seconds || segs[segs.length - 1].e)} transcribed</span>` : ''}</div>
       </div>
       <div class="mt-acts">${canManage() ? '<button class="btn ghost sm" data-cn="edit">Edit</button><button class="btn danger sm" data-cn="delete">Delete</button>' : ''}</div></div>
       ${(() => { const m = c.meetingId && S.meetings.find(x => x.id === c.meetingId); return m ? `<div class="cn-small cn-from">Scheduled call: ${esc(niceDate(m.date))}${m.time ? ' at ' + esc(m.time) : ''}${m.joinUrl ? ` · <a href="${esc(m.joinUrl)}" target="_blank" rel="noopener">${esc(joinHost(m.joinUrl) || 'call')} link</a>` : ''} · <button class="linkbtn" data-meet="${esc(m.id)}">Details</button> · <button class="linkbtn" data-openmeeting="${esc(m.id)}">Open in Meetings</button></div>` : ''; })()}
@@ -379,7 +355,7 @@
       ${nextStep(stage)}
       ${c.audio && c.audio.complete ? `<div class="cn-player">${S.audioUrl ? `<audio id="cn-audio" controls preload="metadata" src="${S.audioUrl}"></audio>` : '<button class="btn ghost sm" data-cn="play">Load the recording</button>'}<span class="cn-small">${esc(c.audio.name || '')}</span></div>` : ''}
       <nav class="jp-tabs cn-tabs" role="tablist">
-        ${[['notes', 'Notes & actions'], ['transcript', 'Transcript'], ['email', 'Follow-up email'], ['privacy', 'Consent & access']].map(([k, l]) => `<button role="tab" type="button" data-cntab="${k}" aria-selected="${S.tab === k}">${l}</button>`).join('')}
+        ${[['notes', 'Notes & actions'], ['transcript', 'Transcript'], ['email', 'Follow-up email'], ['privacy', 'Access']].map(([k, l]) => `<button role="tab" type="button" data-cntab="${k}" aria-selected="${S.tab === k}">${l}</button>`).join('')}
       </nav>
       <div id="cn-pane">${pane()}</div>
     </div>`;
@@ -388,8 +364,6 @@
   function nextStep(stage) {
     const c = S.call;
     if (S.busy) return '';
-    if (stage === 'consent' && c.consent.status === 'pending') return `<div class="cn-next"><b>Record consent first.</b> Once everyone on the call has agreed to it being recorded, mark it under Consent &amp; access and you can upload the recording.<button class="btn sm" data-cntab="privacy">Record consent</button></div>`;
-    if (stage === 'consent') return `<div class="cn-next"><b>Notes only.</b> Someone didn’t want to be recorded, so there’s no recording or transcript. You can still write notes and actions by hand.${c.notes ? '' : '<button class="btn sm" data-cn="handnotes">Write notes</button>'}</div>`;
     if (stage === 'audio') return `<div class="cn-next"><b>Add the recording.</b><label class="btn sm cn-upload">Choose file<input type="file" id="cn-file2" accept="audio/*,video/*,.m4a,.mp3,.wav,.webm,.ogg,.flac,.mp4,.mov" hidden></label>${c.notes ? '' : '<button class="linkbtn" data-cn="handnotes">or write notes by hand</button>'}</div>`;
     if (stage === 'transcribe') return `<div class="cn-next"><b>Ready to transcribe.</b> ${S.ai ? 'Takes a minute or two for an hour-long call. Keep this tab open while it runs.' : 'Transcripts need the OpenAI key added in Cloudflare (OPENAI_API_KEY).'}<button class="btn sm" data-cn="transcribe"${S.ai ? '' : ' disabled'}>Transcribe</button></div>`;
     if (stage === 'analyse') return `<div class="cn-next"><b>Transcript done.</b> Name the speakers on the Transcript tab, then make the notes.<button class="btn sm" data-cn="analyse"${S.ai ? '' : ' disabled'}>Make notes</button></div>`;
@@ -485,15 +459,11 @@
     </form>`;
   }
 
-  /* ---- consent & access ---- */
+  /* ---- access ---- */
   function panePrivacy() {
-    const c = S.call, cs = c.consent || {};
+    const c = S.call;
     const log = (c.log || []).slice(0, 25);
     return `<form id="cn-privacy" class="mt-form" autocomplete="off">
-      <h5>Recording consent</h5>
-      ${consentFields(cs)}
-      <p class="cn-small">${cs.updated ? `Last changed ${esc(when(cs.updated))}${cs.recordedBy ? ' by ' + esc(firstName(cs.recordedBy)) : ''}. ` : ''}Marking “Someone said no” deletes the recording straight away.</p>
-      <div class="formfoot"><button class="btn sm" type="submit">Save consent</button></div>
       <h5>Who can see this call</h5>
       ${canManage() ? teamBoxes(c.team || [], c.createdBy) + '<div class="formfoot"><button class="btn sm" type="button" data-cn="saveteam">Save who can see it</button></div>'
         : `<p>${(c.team || []).map(firstName).join(', ')}. Only ${esc(firstName(c.createdBy))} or an admin can change this.</p>`}
@@ -744,7 +714,6 @@
       const speakers = {}; root.querySelectorAll('[data-speaker]').forEach(i => { if (i.value.trim()) speakers[i.dataset.speaker] = i.value.trim(); });
       try { setCall((await api(`${API}/${S.call.id}`, 'PUT', { speakers })).call); renderCall(); } catch (err) { toast(err.message); }
     }
-    if (t.closest('#cn-privacy') && t.name === 'cstatus' && t.value === 'declined' && S.call.audio) toast('Saving this will delete the recording.');
   });
   root.addEventListener('input', e => {
     if (e.target.closest('#cn-notes') && !e.target.matches('[data-af=done]')) saveNotesSoon(false);
@@ -756,12 +725,6 @@
     if (f.id === 'cn-email') {
       e.preventDefault();
       try { setCall((await api(`${API}/${S.call.id}`, 'PUT', { email: { subject: $('cn-esub').value, body: $('cn-ebody').value } })).call); toast('Saved'); } catch (err) { toast(err.message); }
-    }
-    if (f.id === 'cn-privacy') {
-      e.preventDefault();
-      const consent = readConsent(f);
-      if (consent.status === 'declined' && S.call.audio && !confirm('Someone said no, so the recording will be deleted now. Carry on?')) return;
-      try { setCall((await api(`${API}/${S.call.id}`, 'PUT', { consent })).call); toast('Consent saved'); renderCall(); } catch (err) { toast(err.message); }
     }
     if (f.matches('[data-person]')) {
       e.preventDefault();
