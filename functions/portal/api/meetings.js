@@ -12,6 +12,9 @@
 
 const KEY = 'meetings';
 const STATUSES = ['Draft', 'Agreed'];
+/* Meetings also hold scheduled client and lead calls (kind 'call'), so the
+   Calls tab and the Meetings tab show the same thing and the Week planner
+   picks them up through syncPlanner like any other meeting. */
 
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), {
@@ -36,6 +39,15 @@ function clean(body, existing = {}) {
     location:  str(pick('location'), 100),
     attendees: str(pick('attendees'), 300),
     status:    STATUSES.includes(pick('status')) ? pick('status') : 'Draft',
+    // Scheduled calls (set from the Calls tab or the meeting form): 'call' shows
+    // it under Calls too. joinUrl is the Zoom/Meet/Teams link; withName etc.
+    // say which client or lead it's with; callId links its Call Notes once made.
+    kind:      pick('kind') === 'call' ? 'call' : 'meeting',
+    joinUrl:   (u => /^https:\/\//i.test(u) ? u : '')(str(pick('joinUrl'), 500)),
+    withKind:  ['job', 'lead'].includes(pick('withKind')) ? pick('withKind') : '',
+    withId:    str(pick('withId'), 80),
+    withName:  str(pick('withName'), 80),
+    callId:    str(pick('callId'), 60),
     agenda: list(pick('agenda'), 25).map(a => ({
       title: str(a && a.title, 140),
       notes: str(a && a.notes, 4000)
@@ -84,7 +96,7 @@ async function syncPlanner(kv, meetings) {
     if (!m.date || m.date < cutoff) continue;
     String(m.attendees || '').split(',').map(s => s.trim()).filter(Boolean).forEach(n => {
       const mem = memberFor(n); if (!mem) return;
-      want.set(m.id + '|' + mem.id, { meetingId: m.id, memberId: mem.id, date: m.date, client: 'Meeting', task: String(m.title || 'Team meeting').slice(0, 60), time: m.time || '', tz: m.time ? (m.tz || '') : '' });
+      want.set(m.id + '|' + mem.id, { meetingId: m.id, memberId: mem.id, date: m.date, client: m.kind === 'call' ? str(m.withName, 60) || 'Call' : 'Meeting', task: String(m.title || 'Team meeting').slice(0, 60), time: m.time || '', tz: m.time ? (m.tz || '') : '' });
     });
   }
   let changed = false;
@@ -92,7 +104,7 @@ async function syncPlanner(kv, meetings) {
     if (!t.meetingId) return true;
     const w = want.get(t.meetingId + '|' + t.memberId);
     if (!w) { if (t.date >= cutoff) { changed = true; return false; } return true; }   // keep history
-    for (const k of ['date', 'task', 'time', 'tz']) if ((t[k] || '') !== w[k]) { t[k] = w[k]; changed = true; }
+    for (const k of ['date', 'client', 'task', 'time', 'tz']) if ((t[k] || '') !== w[k]) { t[k] = w[k]; changed = true; }
     want.delete(t.meetingId + '|' + t.memberId);
     return true;
   });

@@ -85,3 +85,14 @@
   #calls .cn-person{grid-template-columns:1fr}
   #calls .cn-form .grid2,#calls .cn-consent .grid2,#calls .cn-cols{grid-template-columns:1fr}
 }
+
+/* scheduled calls */
+#calls .cn-lh{font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--champagne);margin:14px 2px 4px}
+#calls .cn-lh:first-child{margin-top:0}
+#calls .cn-sched .d{color:var(--sage)}
+#calls .cn-join .cn-url{color:var(--dim);font-size:13px;overflow-wrap:anywhere;min-width:0;flex:1 1 200px}
+#calls .cn-join .btn{margin-left:0}
+#calls .cn-from{margin-top:12px}
+#calls .cn-from a{color:var(--champagne)}
+#calls #cs-about{margin-bottom:6px}
+#calls a.btn{text-decoration:none}
