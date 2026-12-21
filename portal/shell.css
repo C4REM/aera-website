@@ -5,7 +5,8 @@
    The look is aerastudios.org's: near-black, cream text, Cormorant Garamond for
    headings, Inter for everything you read or press, gold kept rare. The site's slow warm
    background (assets/js/backdrop.js) runs behind every screen, so panels are
-   see-through (--glass). No photos in the portal: Jack asked for them out. */
+   see-through (--glass). The only photos are the
+   team's faces on the Week: Jack asked for film stills to stay out. */
 :root{
   color-scheme:dark;
   --bg:#070605; --surface:#14110e; --glass:rgba(26,20,15,.72); --bar:rgba(9,7,6,.82); --surface2:#1f1a15; --surface3:#2c251d;

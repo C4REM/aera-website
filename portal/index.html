@@ -22,16 +22,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/portal/shell.css?v=20261222b">
-<link rel="stylesheet" href="/portal/portal.css?v=20261222b">
-<script src="/portal/shell.js?v=20261222b"></script>
-<link rel="stylesheet" href="/portal/resources.css?v=20261222b">
-<script defer src="/portal/resources.js?v=20261222b"></script>
-<link rel="stylesheet" href="/portal/calls.css?v=20261222b">
-<script defer src="/portal/calls.js?v=20261222b"></script>
+<link rel="stylesheet" href="/portal/shell.css?v=20261222c">
+<link rel="stylesheet" href="/portal/portal.css?v=20261222c">
+<script src="/portal/shell.js?v=20261222c"></script>
+<link rel="stylesheet" href="/portal/resources.css?v=20261222c">
+<script defer src="/portal/resources.js?v=20261222c"></script>
+<link rel="stylesheet" href="/portal/calls.css?v=20261222c">
+<script defer src="/portal/calls.js?v=20261222c"></script>
 </head>
 <body>
-<script src="/assets/js/backdrop.js?v=20261222b"></script>
+<script src="/assets/js/backdrop.js?v=20261222c"></script>
 <script>AeraShell.mount('week')</script>
 
 <main class="main">
@@ -743,6 +743,7 @@
   const tasksFor = (date, memberId) => tasks.filter(t => t.date === date && t.memberId === memberId);
 
 
+  const FACES = { jack: 'jack', toosh: 'toosh', vance: 'vance' };   // people with a photo in assets/img/team; everyone else gets an initial
   let dayShown = null;   // phone only: which day of the week is on screen
   function renderDayPick(days){
     const t = todayIso(), at = days.findIndex(d => iso(d) === t);
@@ -799,7 +800,8 @@
       let weekJobs = 0;
       let cardIndex = 0;
 
-      const who = `<div class="who"><span class="pt" aria-hidden="true">${esc(firstName(m.name || '?')[0])}</span>
+      const face = FACES[firstName(m.name).toLowerCase()];
+      const who = `<div class="who">${face ? `<img class="pt" src="/assets/img/team/portrait-${face}.webp" alt="" width="54" height="66">` : `<span class="pt" aria-hidden="true">${esc(firstName(m.name || '?')[0])}</span>`}
           <div class="tx">
             <div class="nm">${esc(m.name)}</div>
             ${m.role ? `<div class="rl">${esc(m.role)}</div>` : ''}
