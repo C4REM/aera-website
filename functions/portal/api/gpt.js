@@ -29,7 +29,7 @@ const PRICES = {
 const SEARCH_CALL = 0.01;   // $10 per 1,000 web searches
 const clip = (v, n) => String(v ?? '').trim().slice(0, n);
 
-const VOICE = `You write for Aera, a small photo and film studio in Leeds run by Jack Careem (a film student at the University of Leeds).
+export const VOICE = `You write for Aera, a small photo and film studio in Leeds run by Jack Careem (a film student at the University of Leeds).
 Write plainly, like a real person: short sentences, British spelling, warm but not gushing.
 Never use em dashes, exclamation marks in a row, emoji walls, "elevate", "unleash", "game-changer", "in today's fast-paced world" or other AI tells.
 Never mention prices or day rates unless the brief gives them. Never invent facts, names, results or dates.`;
@@ -103,7 +103,7 @@ export async function status(env) {
   return { configured: !!env.OPENAI_API_KEY, model: env.OPENAI_MODEL || 'gpt-6.1-terra', spent: +s.usd.toFixed(4), calls: s.calls, cap: +(env.GPT_MONTHLY_CAP_USD || 5) };
 }
 
-async function addSpend(env, usd) {
+export async function addSpend(env, usd) {
   const kv = env.PORTAL_KV; if (!kv) return null;
   const key = 'gpt:spend:' + new Date().toISOString().slice(0, 7);
   const s = await get(kv, key, { usd: 0, calls: 0 });
@@ -112,7 +112,7 @@ async function addSpend(env, usd) {
   return s.usd;
 }
 
-const cost = (model, u = {}) => { const p = PRICES[model] || PRICES['gpt-6.3-astra']; return ((u.input_tokens || 0) * p[0] + (u.output_tokens || 0) * p[1]) / 1e6; };
+export const cost = (model, u = {}) => { const p = PRICES[model] || PRICES['gpt-6.3-astra']; return ((u.input_tokens || 0) * p[0] + (u.output_tokens || 0) * p[1]) / 1e6; };
 
 /* Runs one task. Returns { ok, status, body } so both routes can share it. */
 /* For ChatGPT Business (no API): the full prompt to paste into ChatGPT, no OpenAI call, no cost. */

@@ -1222,6 +1222,8 @@ html.aera-starting body > :not(#aera-start):not(script):not(style){visibility:hi
 </style>
 <link rel="stylesheet" href="/portal/resources.css?v=20261217b">
 <script defer src="/portal/resources.js?v=20261217b"></script>
+<link rel="stylesheet" href="/portal/calls.css?v=20261221a">
+<script defer src="/portal/calls.js?v=20261221a"></script>
 </head>
 <body>
 <div id="aera-start" hidden role="status" aria-live="polite" aria-label="Loading Aera Studio Portal">
@@ -1272,6 +1274,7 @@ html.aera-starting body > :not(#aera-start):not(script):not(style){visibility:hi
     <button role="tab" aria-selected="true"  data-tab="week">Week</button>
     <button role="tab" aria-selected="false" data-tab="jobs">Jobs</button>
     <button role="tab" aria-selected="false" data-tab="meetings">Meetings</button>
+    <button role="tab" aria-selected="false" data-tab="calls">Calls</button>
     <button role="tab" aria-selected="false" data-tab="drafts">Drafts</button>
     <button role="tab" aria-selected="false" data-tab="money">Money</button>
     <button role="tab" aria-selected="false" data-tab="plan">Plan</button>
@@ -1386,6 +1389,18 @@ html.aera-starting body > :not(#aera-start):not(script):not(style){visibility:hi
 
 
   <!-- ================================ MONEY ================================ -->
+  <section id="calls" hidden>
+    <div class="mt-top">
+      <div>
+        <div class="eyebrow">Client and lead calls</div>
+        <h2>Call notes</h2>
+        <p class="lede">Upload a call recording and get a transcript with who said what, the decisions, the actions and a follow-up email. Only the people on each call can open it.</p>
+      </div>
+    </div>
+    <div class="cn-tools"></div>
+    <div class="cn-body"><div class="empty">Loading…</div></div>
+  </section>
+
   <section id="money" hidden>
     <div class="mn-top">
       <div>
