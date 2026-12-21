@@ -1,8 +1,13 @@
 /* The slow warm background from the public site (main.js), for the portal and its
    sign-in page. Same shader, but drawn smaller, at about 20 frames a second, and
    paused when the tab is hidden, because the portal stays open all day.
-   With reduced motion or no WebGL, a still glow shows instead. */
+   With reduced motion or no WebGL, a still glow shows instead.
+   AeraBackdrop.pause(true) holds it still, remembered on this device; the switch
+   is in the portal's More menu. */
 (function(){
+  const KEY = 'aera-bg-still';
+  const bg = window.AeraBackdrop = { moves: false, still: false, pause(){} };
+  try { bg.still = localStorage.getItem(KEY) === '1'; } catch {}
   const stage = document.createElement('div'), canvas = document.createElement('canvas');
   stage.setAttribute('aria-hidden', 'true');
   stage.style.cssText = 'position:fixed;inset:0;z-index:-3;pointer-events:none;background:#060607 radial-gradient(60vw 60vw at 22% 28%,rgba(205,145,75,.12),transparent 62%)';
@@ -76,8 +81,15 @@
   addEventListener('pointermove', e => { tx = e.clientX / innerWidth; ty = 1 - e.clientY / innerHeight; }, { passive: true });
   // Carry the drift on from page to page instead of restarting it.
   const start = Date.now() % 36e5 / 1000 - performance.now() / 1000;
-  requestAnimationFrame(function frame(now){   // the browser stops calling this while the tab is hidden
-    requestAnimationFrame(frame);
+  let next = 0;
+  bg.moves = true;
+  bg.pause = on => {
+    bg.still = on; try { localStorage.setItem(KEY, on ? '1' : ''); } catch {}
+    cancelAnimationFrame(next); if (!on) next = requestAnimationFrame(frame);
+  };
+  addEventListener('resize', () => { if (bg.still){ last = -1e3; next = requestAnimationFrame(frame); } });
+  function frame(now){   // the browser stops calling this while the tab is hidden
+    if (!bg.still) next = requestAnimationFrame(frame);
     if (now - last < 48) return;
     last = now;
     mx += (tx - mx) * .16; my += (ty - my) * .16;
@@ -85,5 +97,6 @@
     gl.uniform1f(uTime, start + now / 1000);
     gl.uniform2f(uMouse, mx, my);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-  });
+  }
+  next = requestAnimationFrame(frame);   // once, even when paused, so there's a picture to hold
 })();

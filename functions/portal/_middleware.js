@@ -90,18 +90,18 @@ function loginPage(error) {
 <meta name="theme-color" content="#060607">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans:wght@400;500;600&family=Sofia+Sans+Extra+Condensed:wght@600&display=swap" rel="stylesheet">
 <style>
   *{margin:0;padding:0;box-sizing:border-box}
-  body{background:#060607;color:#EADFCD;font-family:Inter,-apple-system,sans-serif;font-size:15px;line-height:1.5;
+  body{background:#060607;color:#f0ece4;font-family:'Sofia Sans',-apple-system,sans-serif;font-size:16px;line-height:1.5;
     min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
   .box{width:100%;max-width:300px}
   svg{display:block;width:44px;height:44px;margin:0 0 22px -7px}
-  h1{font:400 46px/1 "Cormorant Garamond",Georgia,serif;letter-spacing:-.015em;margin-bottom:20px}
+  h1{font:600 52px/1 "Sofia Sans Extra Condensed","Arial Narrow",sans-serif;margin-bottom:20px}
   label{display:block;color:#cbc0ad;font-size:14px;margin-bottom:6px}
-  input{width:100%;background:#1f1a15;border:1px solid #3a332b;border-radius:9px;color:inherit;padding:10px 12px;font:inherit;font-size:16px;outline:none}
+  input{width:100%;background:#1f1a15;border:1px solid #3a332b;border-radius:6px;color:inherit;padding:10px 12px;font:inherit;font-size:16px;outline:none}
   input:focus{border-color:#cdb083}
-  button{width:100%;margin-top:12px;background:#EADFCD;color:#12100d;border:0;border-radius:999px;padding:11px;font:inherit;font-weight:500;cursor:pointer}
+  button{width:100%;margin-top:12px;background:#f0ece4;color:#12100d;border:0;border-radius:6px;padding:11px;font:inherit;font-weight:500;cursor:pointer}
   button:hover{opacity:.88}
   button:focus-visible,a:focus-visible{outline:2px solid #cdb083;outline-offset:2px}
   .err{color:#e8917c;font-size:14px;margin-top:12px;min-height:21px}
@@ -125,7 +125,7 @@ function loginPage(error) {
     <div class="err">${error || ''}</div>
     <a class="back" href="/">Back to aerastudios.org</a>
   </div>
-<script src="/assets/js/backdrop.js?v=20261222b"></script>
+<script src="/assets/js/backdrop.js?v=20261222d"></script>
 </body>
 </html>`;
 }

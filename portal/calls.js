@@ -25,7 +25,7 @@
   const toast = msg => { const t = $('toast'); if (!t) return; t.textContent = msg; t.classList.remove('show'); void t.offsetWidth; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2200); };
 
   async function api(url, method = 'GET', body, raw) {
-    const res = await fetch(url, { method, credentials: 'same-origin',
+    const res = await fetch(url, { method, credentials: 'same-origin', keepalive: method === 'DELETE',
       headers: body && !raw ? { 'Content-Type': 'application/json' } : undefined,
       body: raw ? body : body ? JSON.stringify(body) : undefined });
     const data = await res.json().catch(() => ({}));
@@ -47,14 +47,14 @@
     let d;
     try { d = await api(API); } catch (e) { root.querySelector('.cn-body').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
     if (d.locked) return renderLocked(d);
-    Object.assign(S, { me: d.me, people: d.people, calls: d.calls, ai: d.ai, storage: d.storage });
+    Object.assign(S, { me: d.me, people: d.people, calls: (d.calls || []).filter(c => !AeraShell.gone.has(c.id)), ai: d.ai, storage: d.storage });
     renderTop();
     loadLinks();
     await loadMeetings();
     if (S.sel) openCall(S.sel); else renderMain();
   }
   async function loadMeetings() {
-    try { const r = await fetch('/portal/api/meetings', { credentials: 'same-origin' }); S.meetings = r.ok ? ((await r.json()).meetings || []) : []; } catch { S.meetings = []; }
+    try { const r = await fetch('/portal/api/meetings', { credentials: 'same-origin' }); S.meetings = r.ok ? ((await r.json()).meetings || []).filter(m => !AeraShell.gone.has(m.id)) : []; } catch { S.meetings = []; }
   }
   async function loadLinks() {
     const get = u => fetch(u, { credentials: 'same-origin' }).then(r => r.ok ? r.json() : {}).catch(() => ({}));
@@ -660,10 +660,12 @@
       if (act === 'backmeet') return renderScheduled(S.meet);
       if (act === 'notesfrommeet') return notesFromMeeting(S.meet);
       if (act === 'delmeet') {
-        if (!confirm(`Delete “${S.meet.title}” from Meetings and the Week planner?`)) return;
-        const r = await fetch('/portal/api/meetings', { method: 'DELETE', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: S.meet.id }) });
-        const d = await r.json(); if (!r.ok) throw new Error(d.error || 'Could not delete');
-        S.meetings = d.meetings || []; S.meet = null; S.view = 'list'; window.dispatchEvent(new CustomEvent('aera:meetings-changed')); toast('Deleted'); return renderMain();
+        const m = S.meet, tell = () => window.dispatchEvent(new CustomEvent('aera:meetings-changed'));
+        const send = () => fetch('/portal/api/meetings', { method: 'DELETE', keepalive: true, credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: m.id }) });
+        AeraShell.remove({ id: m.id, name: m.title,
+          run: async () => { const r = await send(); if (!r.ok) throw new Error('Could not delete'); tell(); },
+          back: failed => { S.meetings.push(m); tell(); renderFilter(); if (S.view === 'list') renderMain(); toast(failed ? `Couldn’t delete ${m.title}` : `${m.title} is back`); } });
+        S.meetings = S.meetings.filter(x => x.id !== m.id); S.meet = null; S.view = 'list'; tell(); return renderMain();
       }
       if (act === 'cancel') { S.view = 'list'; S.call = null; S.sel = null; return renderMain(); }
       if (act === 'access') return renderAccess();
@@ -671,8 +673,11 @@
       if (act === 'edit') return renderEdit();
       if (act === 'canceledit') return renderCall();
       if (act === 'delete') {
-        if (!confirm(`Delete “${S.call.title}”, its recording, transcript and notes? This can’t be undone.`)) return;
-        await api(`${API}/${S.call.id}`, 'DELETE'); S.calls = S.calls.filter(c => c.id !== S.call.id); S.call = null; S.sel = null; S.view = 'list'; renderFilter(); return renderMain();
+        const c = S.call, row = S.calls.find(x => x.id === c.id), at = S.calls.indexOf(row);
+        AeraShell.remove({ id: c.id, name: c.title,
+          run: () => api(`${API}/${c.id}`, 'DELETE'),
+          back: failed => { if (row && !S.calls.includes(row)) S.calls.splice(at, 0, row); renderFilter(); if (S.view === 'list') renderMain(); toast(failed ? `Couldn’t delete ${c.title}` : `${c.title} is back`); } });
+        S.calls = S.calls.filter(x => x.id !== c.id); S.call = null; S.sel = null; S.view = 'list'; renderFilter(); return renderMain();
       }
       if (act === 'play') {
         b.disabled = true; b.textContent = 'Loading…';

@@ -34,7 +34,7 @@ window.AeraShell = (() => {
       <a class="mk" href="/portal/#week" aria-label="Aera portal"><svg viewBox="61 51 78 98" fill="none" aria-hidden="true"><path d="M100,60 L70,100 L130,100 Z M100,140 L70,100 M130,100 L100,140 M82,85 L118,85 M82,115 L118,115" stroke="#C2A878" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>AERA</a>
       <nav class="tabs" aria-label="Portal"><div class="pri">${MENU.top.map(x => item(x)).join('')}<button type="button" class="morebtn" id="morebtn" aria-expanded="false" aria-controls="more">More</button></div>
         <div class="more" id="more"><div class="more-l">${[...MENU.top.filter(x => SHORT[x[0]]).map(x => item([x[0], x[1], SHORT[x[0]], x[3]], 'ph')), ...MENU.more.map(x => item(x, BAR.includes(x[0]) ? 'wide' : ''))].join('')}</div>
-          <div class="more-foot"><a class="tl" href="/" target="_blank" rel="noopener">Live website</a><button type="button" class="tl" data-signout>Sign out</button></div></div></nav>
+          <div class="more-foot"><a class="tl" href="/" target="_blank" rel="noopener">Live website</a><button type="button" class="tl" id="bgswitch" hidden></button><button type="button" class="tl" data-signout>Sign out</button></div></div></nav>
       <div class="acts"><button type="button" class="tl add" data-quick title="N">Add</button><button type="button" class="tl" data-find title="${/Mac|iP(hone|ad)/.test(navigator.platform || '') ? '⌘' : 'Ctrl '}K">Find</button><button type="button" class="tl" id="signout" data-signout>Sign out</button></div></header>
     <div class="bottom" role="navigation" aria-label="Main screens">${[...BAR, 'more'].map(id =>
       `<button type="button" data-go="${id}"${id === current ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[id]}</svg>${id === 'more' ? 'More' : ALL.find(x => x[0] === id)[1]}</button>`).join('')}</div>
@@ -46,6 +46,11 @@ window.AeraShell = (() => {
       document.cookie = 'aera_portal=; Path=/portal; Max-Age=0; SameSite=Lax; Secure';
       location.reload();
     });
+    const bg = document.getElementById('bgswitch'), paintBg = () => {
+      const b = window.AeraBackdrop; bg.hidden = !b || !b.moves; if (b) bg.textContent = b.still ? 'Start the moving background' : 'Pause the moving background';
+    };
+    bg.onclick = () => { window.AeraBackdrop.pause(!window.AeraBackdrop.still); paintBg(); };
+    paintBg();
     document.querySelector('.top .mk').onclick = e => { if (here){ e.preventDefault(); go('week'); } };
     document.getElementById('morebtn').onclick = () => menu(!document.body.classList.contains('menu-open'));
     document.addEventListener('click', e => { if (innerWidth > 900 && !e.target.closest('nav.tabs')) menu(false); });
@@ -87,6 +92,36 @@ window.AeraShell = (() => {
     const b = document.querySelector(`.bottom [data-go="${id}"]`); if (!b) return;
     const dot = b.querySelector('i'); if (n && !dot) b.append(document.createElement('i')); else if (!n && dot) dot.remove();
   }
+
+  /* ---- delete, with a way back ----
+     remove() hides something straight away and deletes it for real a few
+     seconds later, or when you leave the page. Undo calls it off. While it
+     waits its id is in `gone`, so a refresh of the list can't bring it back:
+     each page's api() leaves out anything in there. */
+  const gone = new Set(), WAIT = 7000;
+  let waiting = null;
+  function remove({ id, name, run, back }){
+    flush(); gone.add(id);
+    const bar = document.createElement('div'); bar.className = 'undo'; bar.setAttribute('role', 'status');
+    bar.innerHTML = `<span>${esc(name)} deleted</span><button type="button">Undo</button>`;
+    document.body.append(bar);
+    waiting = { id, run, back, bar, timer: setTimeout(flush, WAIT) };
+    bar.querySelector('button').onclick = undo;
+  }
+  function undo(){
+    const w = waiting; if (!w) return;
+    waiting = null; clearTimeout(w.timer); w.bar.remove(); gone.delete(w.id); w.back();
+  }
+  async function flush(){
+    const w = waiting; if (!w) return;
+    waiting = null; clearTimeout(w.timer); w.bar.remove();
+    try { await w.run(); } catch { gone.delete(w.id); w.back(true); }
+  }
+  addEventListener('pagehide', flush);
+  document.addEventListener('keydown', e => {
+    if (!waiting || !(e.metaKey || e.ctrlKey) || e.shiftKey || e.key.toLowerCase() !== 'z' || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return;
+    e.preventDefault(); undo();
+  });
 
   /* ---- find ---- */
   let items = [], shown = [], at = 0;
@@ -131,5 +166,5 @@ window.AeraShell = (() => {
     // Keep the page's own shortcuts (Escape closes a job, arrows move the week) out of here.
     d.addEventListener('keydown', e => e.stopPropagation());
   }
-  return { mount, go, current, badge, note };
+  return { mount, go, current, badge, note, remove, gone };
 })();

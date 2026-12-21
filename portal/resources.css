@@ -6,50 +6,50 @@
 #resources .res-toolbar{display:grid;grid-template-columns:minmax(180px,1fr) minmax(150px,190px) minmax(155px,190px) auto;align-items:center;gap:10px;margin-bottom:24px}
 #resources .res-search{position:relative;min-width:0}
 #resources .res-search svg{position:absolute;left:14px;top:50%;width:17px;height:17px;transform:translateY(-50%);pointer-events:none;color:var(--stone)}
-#resources .res-search input{height:38px;padding:8px 12px 8px 40px;font-size:14px;border-radius:var(--r);background:var(--panel2)}
+#resources .res-search input{height:38px;padding:8px 12px 8px 40px;font-size:var(--t2);border-radius:var(--r);background:var(--panel2)}
 #resources .res-select{position:relative;min-width:0}
 #resources .res-select::after{content:'';position:absolute;right:15px;top:50%;width:7px;height:7px;border-right:1.5px solid var(--dim);border-bottom:1.5px solid var(--dim);transform:translateY(-70%) rotate(45deg);pointer-events:none}
-#resources .res-toolbar select{appearance:none;-webkit-appearance:none;display:block;width:100%;height:38px;font-size:13px;font-weight:400;min-width:0;border-radius:var(--r);padding:10px 34px 10px 12px;background:var(--panel2);color:var(--cream);-webkit-text-fill-color:var(--cream);cursor:pointer}
+#resources .res-toolbar select{appearance:none;-webkit-appearance:none;display:block;width:100%;height:38px;font-size:var(--t2);font-weight:400;min-width:0;border-radius:var(--r);padding:10px 34px 10px 12px;background:var(--panel2);color:var(--cream);-webkit-text-fill-color:var(--cream);cursor:pointer}
 #resources .res-toolbar select option{color:var(--cream);background:var(--panel2)}
-#resources .res-clear{height:38px;padding:0 15px;font:inherit;font-size:13px;color:var(--dim);border:0;background:transparent;border-radius:var(--r);cursor:pointer;white-space:nowrap}
+#resources .res-clear{height:38px;padding:0 15px;font:inherit;font-size:var(--t2);color:var(--dim);border:0;background:transparent;border-radius:var(--r);cursor:pointer;white-space:nowrap}
 #resources .res-clear:hover{color:var(--cream);background:var(--panel2)}
 #resources .res-layout{display:grid;grid-template-columns:220px minmax(0,1fr);column-gap:32px;align-items:start}
 #resources .res-categories{display:grid;gap:3px;position:sticky;top:20px;padding:0 4px 0 0}
-#resources .res-categories button{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:36px;text-align:left;border:0;border-radius:var(--r);background:transparent;color:var(--dim);font-family:inherit;font-size:13px;font-weight:400;padding:10px 12px;cursor:pointer;transition:background .15s,color .15s}
+#resources .res-categories button{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:36px;text-align:left;border:0;border-radius:var(--r);background:transparent;color:var(--dim);font-family:inherit;font-size:var(--t2);font-weight:400;padding:10px 12px;cursor:pointer;transition:background .15s,color .15s}
 #resources .res-categories button:hover{color:var(--cream);background:var(--panel2)}
 #resources .res-categories button[aria-pressed="true"]{background:var(--panel2);color:var(--cream)}
-#resources .res-categories button span:last-child{font-variant-numeric:tabular-nums;color:var(--stone);font-size:13px}
+#resources .res-categories button span:last-child{font-variant-numeric:tabular-nums;color:var(--stone);font-size:var(--t2)}
 #resources .res-categories .res-saved-cat{margin-bottom:10px}
 #resources .res-list{min-width:0}
 #resources .res-results-head{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-bottom:15px}
-#resources .res-results-head h3{margin:0;color:var(--cream);font-family:var(--sans);font-weight:500;font-size:16px;}
-#resources .res-results-head span{font-size:13px;color:var(--stone);white-space:nowrap}
+#resources .res-results-head h3{margin:0;color:var(--cream);font-family:var(--sans);font-weight:500;font-size:var(--t2);}
+#resources .res-results-head span{font-size:var(--t2);color:var(--stone);white-space:nowrap}
 #resources .res-group{margin-bottom:25px}
-#resources .res-group-heading{margin:0;padding:0 0 10px;color:var(--text);font:600 15px/1.5 var(--sans);}
+#resources .res-group-heading{margin:0;padding:0 0 10px;color:var(--text);font:600 var(--t2)/1.5 var(--sans);}
 #resources .res-rows{border-top:1px solid var(--rule2)}
 #resources .res-item{display:grid;grid-template-columns:minmax(0,1fr) minmax(160px,32%) auto;gap:20px;align-items:center;padding:14px 0}
 #resources .res-item+.res-item{border-top:1px solid var(--res-border)}
 #resources .res-item:hover{background:none}
 #resources .res-item-info,#resources .res-terms{min-width:0}
-#resources .res-name{font:500 16px/1.35 var(--sans);color:var(--ivory);margin:0 0 5px}
-#resources .res-description{font-size:13px;color:var(--dim);line-height:1.5;margin:0 0 7px}
-#resources .res-format{font-size:13px;color:var(--stone);line-height:1.5;overflow-wrap:anywhere}
-#resources .res-terms{font-size:13px;line-height:1.5;color:var(--dim)}
+#resources .res-name{font:500 var(--t2)/1.35 var(--sans);color:var(--ivory);margin:0 0 5px}
+#resources .res-description{font-size:var(--t2);color:var(--dim);line-height:1.5;margin:0 0 7px}
+#resources .res-format{font-size:var(--t2);color:var(--stone);line-height:1.5;overflow-wrap:anywhere}
+#resources .res-terms{font-size:var(--t2);line-height:1.5;color:var(--dim)}
 #resources .res-terms-title{display:block;margin-bottom:4px;font-weight:500;color:var(--cream)}
 #resources .res-terms-title[data-kind="Client use"]{color:var(--sage)}
 #resources .res-terms-title[data-kind="Personal only"]{color:var(--rust)}
 #resources .res-terms-title[data-kind="Check licence"]{color:var(--champagne)}
 #resources .res-terms p{margin:0 0 4px}
-#resources .res-terms a{font-size:13px;color:var(--stone);text-underline-offset:3px;text-decoration:underline}
+#resources .res-terms a{font-size:var(--t2);color:var(--stone);text-underline-offset:3px;text-decoration:underline}
 #resources .res-terms a:hover{color:var(--cream)}
 #resources .res-actions{display:flex;gap:8px;align-items:center;justify-content:flex-end}
-#resources .res-open{display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;padding:10px 13px;background:var(--panel2);color:var(--cream);border:1px solid var(--res-border);border-radius:var(--r);font:500 13px/1.3 var(--sans);white-space:nowrap;min-height:36px;transition:background .15s,color .15s,border-color .15s}
+#resources .res-open{display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;padding:10px 13px;background:var(--panel2);color:var(--cream);border:1px solid var(--res-border);border-radius:var(--r);font:500 var(--t2)/1.3 var(--sans);white-space:nowrap;min-height:36px;transition:background .15s,color .15s,border-color .15s}
 #resources .res-open:hover{background:var(--champagne);color:var(--obsidian);border-color:var(--champagne)}
 #resources .res-star{display:grid;place-items:center;min-width:42px;min-height:36px;background:transparent;color:var(--stone);border:1px solid var(--res-border);border-radius:var(--r);cursor:pointer}
 #resources .res-star svg{width:18px;height:18px;pointer-events:none}
 #resources .res-star:hover,#resources .res-star[aria-pressed="true"]{color:var(--champagne)}
 #resources .res-star[aria-pressed="true"] svg{fill:currentColor}
-#resources .res-empty{border:1px solid var(--res-border);border-radius:var(--r);background:var(--panel);padding:40px 18px;text-align:center;color:var(--dim);font-size:14px}
+#resources .res-empty{border:1px solid var(--res-border);border-radius:var(--r);background:var(--panel);padding:40px 18px;text-align:center;color:var(--dim);font-size:var(--t2)}
 #resources .res-empty strong{display:block;color:var(--cream);margin-bottom:5px}
 #resources .res-empty button{margin-top:15px}
 #resources :is(button,a,input,select):focus-visible{outline:2px solid var(--champagne);outline-offset:3px}
@@ -76,8 +76,8 @@
   #resources .res-item{grid-template-columns:minmax(0,1fr);gap:12px;padding:14px 0}
   #resources .res-actions{grid-column:auto}
   #resources .res-open{flex:1}
-  #resources .res-name{font-size:15px}
+  #resources .res-name{font-size:var(--t2)}
   #resources .res-terms{padding-top:10px;border-top:1px solid var(--res-border)}
-  #resources .res-search input,#resources .res-toolbar select{font-size:16px}
+  #resources .res-search input,#resources .res-toolbar select{font-size:var(--t2)}
 }
 @media(prefers-reduced-motion:reduce){#resources *{transition:none!important}}
