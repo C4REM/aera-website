@@ -20,11 +20,7 @@
 #calls .cn-lock label{margin-top:12px}
 
 /* forms */
-#calls .cn-form .grid2,#calls .cn-consent .grid2,#calls .cn-cols{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
-#calls .cn-radio{margin:12px 0 16px}
-#calls .cn-radio input{position:absolute;opacity:0;width:0;height:0}
-#calls #cn-filebox.off{opacity:.4}
-#calls .cn-consent>.cn-small:first-child{margin-top:0}
+#calls .cn-form .grid2,#calls .cn-cols{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
 
 /* one call */
 #calls .cn-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
@@ -83,7 +79,7 @@
   #calls .cn-act{grid-template-columns:26px minmax(0,1fr) 24px}
   #calls .cn-act select,#calls .cn-act input[type=date],#calls .cn-act .linkbtn,#calls .cn-act .cn-task{grid-column:2}
   #calls .cn-person{grid-template-columns:1fr}
-  #calls .cn-form .grid2,#calls .cn-consent .grid2,#calls .cn-cols{grid-template-columns:1fr}
+  #calls .cn-form .grid2,#calls .cn-cols{grid-template-columns:1fr}
 }
 
 /* scheduled calls */
