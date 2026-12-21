@@ -23,6 +23,8 @@
      POST   /calls/:id/analyse        -> summary, points, decisions, actions, deadlines, email
      POST   /calls/:id/email          -> redraft the follow-up email
      POST   /calls/:id/tasks          -> turn actions into Week planner tasks
+   Scheduled calls live in the Meetings list (kind 'call', see meetings.js);
+   a call made from one carries meetingId and sets that meeting's callId.
 
    Cloudflare settings it uses (Pages -> Settings -> Variables and bindings):
      PORTAL_KV                 already bound
@@ -119,13 +121,25 @@ const clearCookie = `${COOKIE}=; Path=/portal/api/calls; HttpOnly; Secure; SameS
 const canSee = (call, me) => me.admin || call.createdBy === me.id || (call.team || []).includes(me.id);
 const canManage = (call, me) => me.admin || call.createdBy === me.id;
 
+/* ---------------- scheduled calls (kept in the Meetings list) ---------------- */
+/* Point a meeting at its Call Notes record (or clear it with ''). Only the id
+   crosses over: nothing private from the call goes into the Meetings tab. */
+async function linkMeeting(kv, meetingId, callId) {
+  if (!meetingId) return;
+  const list = await getJSON(kv, 'meetings', []);
+  const m = Array.isArray(list) && list.find(x => x.id === meetingId);
+  if (!m || (m.callId || '') === callId) return;
+  m.callId = callId; m.updated = new Date().toISOString();
+  await kv.put('meetings', JSON.stringify(list));
+}
+
 /* ---------------- storage ---------------- */
 const indexOf = kv => getJSON(kv, 'calls:index', []);
 const readCall = (kv, id) => getJSON(kv, 'call:' + id, null);
 
 function summaryOf(c) {
   return {
-    id: c.id, title: c.title, date: c.date, link: c.link, team: c.team, createdBy: c.createdBy,
+    id: c.id, title: c.title, date: c.date, link: c.link, team: c.team, createdBy: c.createdBy, meetingId: c.meetingId || '',
     consent: c.consent.status, hasAudio: !!(c.audio && c.audio.complete),
     transcribed: !!(c.transcript && c.transcript.segments && c.transcript.segments.length),
     analysed: !!(c.notes && c.notes.at),
@@ -453,10 +467,12 @@ export async function onRequest({ request, env, params }) {
         id: crypto.randomUUID(), title: str(b.title, 100) || 'Call', date: isDate(b.date) ? b.date : ukToday(), time: str(b.time, 5),
         link: cleanLink(b.link), team: team_, createdBy: me.id, created: new Date().toISOString(),
         consent: cleanConsent({ ...(b.consent || {}), recordedBy: me.id }),
+        meetingId: str(b.meetingId, 60),
         audio: null, transcript: null, notes: null, email: null, log: []
       };
       logAccess(c, me, 'created');
       await saveCall(kv, c);
+      await linkMeeting(kv, c.meetingId, c.id);
       return json({ call: c });
     }
     return json({ error: 'Not supported' }, 405);
@@ -496,6 +512,7 @@ export async function onRequest({ request, env, params }) {
     if (method === 'DELETE') {
       if (!canManage(c, me)) return json({ error: 'Only the person who added the call, or an admin, can delete it.' }, 403);
       await deleteAudio(env, c);
+      await linkMeeting(kv, c.meetingId, '');
       await kv.delete('call:' + c.id);
       await kv.put('calls:index', JSON.stringify((await indexOf(kv)).filter(x => x.id !== c.id)));
       return json({ ok: true });

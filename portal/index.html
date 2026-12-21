@@ -1222,8 +1222,8 @@ html.aera-starting body > :not(#aera-start):not(script):not(style){visibility:hi
 </style>
 <link rel="stylesheet" href="/portal/resources.css?v=20261217b">
 <script defer src="/portal/resources.js?v=20261217b"></script>
-<link rel="stylesheet" href="/portal/calls.css?v=20261221a">
-<script defer src="/portal/calls.js?v=20261221a"></script>
+<link rel="stylesheet" href="/portal/calls.css?v=20261221b">
+<script defer src="/portal/calls.js?v=20261221b"></script>
 </head>
 <body>
 <div id="aera-start" hidden role="status" aria-live="polite" aria-label="Loading Aera Studio Portal">
@@ -3073,7 +3073,7 @@ html.aera-starting body > :not(#aera-start):not(script):not(style){visibility:hi
       return `<button class="mt-item" data-mt="${esc(m.id)}" aria-current="${m.id === mtSel}">
         <span class="d">${esc(d.day)}<small>${esc(d.mon)}</small></span>
         <span><span class="t" style="display:block">${esc(m.title)}</span>
-        <span class="s">${esc(m.status)}${open ? ` · ${open} open action${open > 1 ? 's' : ''}` : ''}</span></span>
+        <span class="s">${m.kind === 'call' ? 'Call' + (m.withName ? ' with ' + esc(m.withName) : '') + ' · ' : ''}${esc(m.status)}${open ? ` · ${open} open action${open > 1 ? 's' : ''}` : ''}</span></span>
       </button>`;
     }).join('');
   }
@@ -3230,12 +3230,16 @@ html.aera-starting body > :not(#aera-start):not(script):not(style){visibility:hi
           <div class="mt-when">${when}</div>
         </div>
         <div class="mt-acts">
-          <button class="btn sm" data-mtact="todo">To-do lists</button>
+          ${m.joinUrl ? `<a class="btn sm" style="text-decoration:none" href="${esc(m.joinUrl)}" target="_blank" rel="noopener">Join call</a>` : ''}
+          ${m.callId ? `<button class="btn ghost sm" data-mtact="callnotes">Call notes</button>` : m.kind === 'call' ? `<button class="btn ghost sm" data-mtact="callnotes">In Calls</button>` : ''}
+          <button class="btn ${m.joinUrl ? 'ghost ' : ''}sm" data-mtact="todo">To-do lists</button>
           <button class="btn ghost sm" data-mtact="copy">Copy as text</button>
           <button class="btn ghost sm" data-mtact="edit">Edit</button>
         </div>
       </div>
       <dl class="mt-meta">
+        ${m.withName ? `<dt>With</dt><dd>${esc(m.withName)}</dd>` : ''}
+        ${m.joinUrl ? `<dt>Call link</dt><dd><a class="mt-file" href="${esc(m.joinUrl)}" target="_blank" rel="noopener">${esc(m.joinUrl)}</a></dd>` : ''}
         <dt>Attending</dt><dd>${splitPpl(m.attendees).length ? `<div class="mt-who">${splitPpl(m.attendees).map(n => `<span>${esc(n)}</span>`).join('')}</div>` : '<span class="mt-empty">To confirm</span>'}</dd>
       </dl>
       ${(m.links || []).length ? `<h5>Pitches &amp; files</h5><div class="mt-files">${m.links.map(l =>
@@ -3320,6 +3324,10 @@ html.aera-starting body > :not(#aera-start):not(script):not(style){visibility:hi
         <div><label>Times are in</label>${zoneSel('tz', m.tz || (m.id ? (Z ? Z.HOME : '') : (Z ? Z.dev() : '')))}</div>
         <div><label>Where</label><input name="location" placeholder="Video call, studio, café…" value="${esc(m.location)}"></div>
       </div>
+      <div class="grid2">
+        <div><label>Call link</label><input name="joinUrl" type="text" inputmode="url" placeholder="https://zoom.us/j/… or meet.google.com/…" value="${esc(m.joinUrl)}"></div>
+        <div><label>Type</label><select name="kind"><option value="meeting">Team meeting</option><option value="call"${m.kind === 'call' ? ' selected' : ''}>Client or lead call (also shows under Calls)</option></select></div>
+      </div>
       <label>Attending</label>
       <div class="mt-ppl">${pplOptions(m.attendees)}</div>
       <h5>Pitches &amp; files</h5>
@@ -3364,6 +3372,8 @@ html.aera-starting body > :not(#aera-start):not(script):not(style){visibility:hi
       if (t === null){ f.querySelector('input[name=time]').focus(); toast('Time: try 14:30 or 2.30pm'); throw new Error('bad time'); }
       fd.time = t;
     } else fd.time = '';
+    fd.joinUrl = (fd.joinUrl || '').trim();
+    if (fd.joinUrl && !/^https?:\/\//i.test(fd.joinUrl)) fd.joinUrl = 'https://' + fd.joinUrl;
     fd.decisions = [...f.querySelectorAll('[data-dec]')].map(x => x.value.trim()).filter(Boolean).join('\n');
     fd.attendees = [...f.querySelectorAll('[data-person]:checked')].map(x => x.value).join(', ');
     fd.agenda = [...f.querySelectorAll('#mtag .mt-repitem')].map(r => ({
@@ -3422,7 +3432,20 @@ html.aera-starting body > :not(#aera-start):not(script):not(style){visibility:hi
       if (fresh) mtSel = fresh.id;
     }
     meetings = list; toast(msg); loadPlanner();
+    window.dispatchEvent(new CustomEvent('aera:calls-refresh-meetings'));
   }
+
+  /* The Calls tab schedules client calls as meetings and links them to their
+     Call Notes, so it tells this tab when the list changes or asks it to show one. */
+  window.addEventListener('aera:meetings-changed', async () => {
+    try { meetings = (await api(MEET_API, 'GET')).meetings; mtReady = true; if (!meetings.some(m => m.id === mtSel)) mtSel = (meetings[0] || {}).id || null; renderMeetings(); loadPlanner(); } catch {}
+  });
+  window.addEventListener('aera:open-meeting', async e => {
+    if (!meetings.some(m => m.id === e.detail)){ try { meetings = (await api(MEET_API, 'GET')).meetings; mtReady = true; } catch {} }
+    mtSel = e.detail; mtEditing = null; mtTodo = null;
+    document.querySelector('nav.tabs [data-tab=meetings]').click(); renderMeetings();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
 
   $('newmeetingbtn').addEventListener('click', () => {
     mtTodo = null;
@@ -3499,6 +3522,7 @@ html.aera-starting body > :not(#aera-start):not(script):not(style){visibility:hi
     const act = e.target.closest('[data-mtact]'); if (!act) return;
     const m = meetings.find(x => x.id === mtSel);
     if (act.dataset.mtact === 'todo' && m){ openTodoPanel(m); return; }
+    if (act.dataset.mtact === 'callnotes' && m){ window.dispatchEvent(new CustomEvent('aera:open-call', { detail: m.callId || '' })); return; }
     if (act.dataset.mtact === 'todo-back'){ mtTodo = null; renderMtDoc(); return; }
     if (act.dataset.mtact === 'todo-send'){ sendTodos(); return; }
     if (act.dataset.mtact === 'todo-gc'){
