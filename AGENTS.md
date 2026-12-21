@@ -18,6 +18,7 @@ This repo is the live site for Aera (aerastudios.org), a small photo and film st
 - Generated pages: project pages come from `tools/gen_projects.py`, service pages from `tools/gen_services.py`, the team pages from `tools/gen_team.py`. Edit the generator, rerun it from the repo root, then rerun `python3 tools/seo_pass.py`. A hand edit to a generated page is lost the next time it runs.
 - Client pitches: `for/<slug>.html`, preview images in `for/img/`. Follow `CLAUDE.md`.
 - Portal: `portal/index.html` (one large file), `portal/assistant/`, `portal/prepro/`. Access is gated by `functions/portal/_middleware.js` (password cookie). Portal API routes are in `functions/portal/api/`, public API routes in `functions/api/`. Storage is Workers KV (`env.PORTAL_KV`).
+- Call Notes (portal "Calls" tab): `portal/calls.js`, `portal/calls.css`, API in `functions/portal/api/calls/[[path]].js`. It has its own per-person passcodes on top of the portal password, and each call is only visible to the people it's shared with. Recordings, transcripts and notes live only in KV (or R2 if `CALLS_BUCKET` is bound), never in the repo. Transcripts use OpenAI (`CALLS_TRANSCRIBE_MODEL`, default `gpt-4o-transcribe-diarize`, which OpenAI retires on 26 Feb 2027) and count towards `GPT_MONTHLY_CAP_USD`.
 - `workers/mailer/` is a separate Cloudflare Worker for email.
 
 ## Traps that have cost time before
