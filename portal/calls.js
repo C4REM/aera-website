@@ -100,7 +100,7 @@
       <select id="cn-filter" aria-label="Show calls with"><option value="">All clients and leads</option></select>
       <button class="btn ghost sm" type="button" data-cn="schedule">+ Schedule a call</button>
       <button class="btn sm" type="button" data-cn="new">+ New call</button>
-      <span class="cn-who">${esc(firstName(S.me.id))}${S.me.admin ? ' · admin' : ''}</span>
+      <span class="cn-who">${esc(firstName(S.me.id))}${S.me.admin ? ', admin' : ''}</span>
       ${S.me.admin ? '<button class="linkbtn" type="button" data-cn="access">Team access</button>' : ''}
       <button class="linkbtn" type="button" data-cn="signout">Sign out</button>`;
     renderFilter();
@@ -146,7 +146,7 @@
     if (!list.length) { el.innerHTML = sched + `<div class="cn-none">${S.results ? 'Nothing matches “' + esc(S.q) + '”.' : S.calls.length ? 'No calls with them yet.' : ''}</div>`; return; }
     el.innerHTML = sched + (sched && list.length ? '<div class="cn-lh">Call notes</div>' : '') + (S.results ? `<div class="cn-none">${list.length} ${list.length > 1 ? 'calls mention' : 'call mentions'} “${esc(S.q)}”</div>` : '') + list.map(c => {
       const d = c.date ? new Date(c.date + 'T12:00:00') : null;
-      const sub = [c.link && c.link.name, !c.hasAudio ? 'No recording yet' : !c.transcribed ? 'Not transcribed' : c.actionsOpen ? `${c.actionsOpen} open action${c.actionsOpen > 1 ? 's' : ''}` : 'Done'].filter(Boolean).join(' · ');
+      const sub = [c.link && c.link.name, !c.hasAudio ? 'No recording yet' : !c.transcribed ? 'Not transcribed' : c.actionsOpen ? `${c.actionsOpen} open action${c.actionsOpen > 1 ? 's' : ''}` : 'Done'].filter(Boolean).join(', ');
       return `<button class="mt-item" data-call="${esc(c.id)}" aria-current="${c.id === S.sel}">
         <span class="d">${d ? d.getDate() : '—'}<small>${d ? esc(d.toLocaleDateString('en-GB', { month: 'short' })) : ''}</small></span>
         <span><span class="t" style="display:block">${esc(c.title)}</span><span class="s">${esc(sub)}</span>
@@ -161,7 +161,7 @@
      they show on the Meetings tab and the Week planner too. Making notes for
      one creates a Call Notes record that points back at it (meetingId). */
   const isCall = m => m.kind === 'call';
-  const shortWhen = m => [shortDate(m.date), m.time].filter(Boolean).join(' · ');
+  const shortWhen = m => [shortDate(m.date), m.time].filter(Boolean).join(', ');
   const mtWith = m => m.withName || '';
   function scheduledList() {
     const calls = S.meetings.filter(isCall).filter(m => !S.filter || (m.withKind || 'x') + ':' + (m.withId || m.withName) === S.filter);
@@ -172,8 +172,8 @@
         <span class="d">${m.date ? new Date(m.date + 'T12:00:00').getDate() : '—'}<small>${m.date ? esc(new Date(m.date + 'T12:00:00').toLocaleDateString('en-GB', { month: 'short' })) : ''}</small></span>
         <span><span class="t" style="display:block">${esc(m.title)}</span><span class="s">${esc(sub)}</span></span></button>`;
     if (!up.length && !done.length) return '';
-    return (up.length ? '<div class="cn-lh">Coming up</div>' + up.map(m => row(m, [mtWith(m), m.time, m.joinUrl ? 'Link added' : 'No link yet'].filter(Boolean).join(' · '))).join('') : '')
-      + (done.length ? '<div class="cn-lh">Needs notes</div>' + done.map(m => row(m, [mtWith(m), 'Add call notes'].filter(Boolean).join(' · '))).join('') : '');
+    return (up.length ? '<div class="cn-lh">Coming up</div>' + up.map(m => row(m, [mtWith(m), m.time, m.joinUrl ? 'Link added' : 'No link yet'].filter(Boolean).join(', '))).join('') : '')
+      + (done.length ? '<div class="cn-lh">Needs notes</div>' + done.map(m => row(m, [mtWith(m), 'Add call notes'].filter(Boolean).join(', '))).join('') : '');
   }
   const joinHost = u => { try { const h = new URL(u).hostname.replace(/^www\./, ''); return /zoom\./.test(h) ? 'Zoom' : /meet\.google/.test(h) ? 'Google Meet' : /teams\.(microsoft|live)/.test(h) ? 'Teams' : /whereby/.test(h) ? 'Whereby' : h; } catch { return ''; } };
   const zone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch { return ''; } };
@@ -193,14 +193,14 @@
     const who = splitNames(m.attendees);
     $('cn-doc').innerHTML = `<div class="mt-doc">
       <div class="mt-head"><div><h4>${esc(m.title)}</h4>
-        <div class="mt-when">${esc([niceDate(m.date), m.time ? m.time + (m.tz && m.tz !== zone() ? ' (' + m.tz.split('/').pop().replace(/_/g, ' ') + ' time)' : '') : '', mtWith(m) ? 'with ' + mtWith(m) : ''].filter(Boolean).join(' · '))}</div></div>
+        <div class="mt-when">${esc([niceDate(m.date), m.time ? m.time + (m.tz && m.tz !== zone() ? ' (' + m.tz.split('/').pop().replace(/_/g, ' ') + ' time)' : '') : '', mtWith(m) ? 'with ' + mtWith(m) : ''].filter(Boolean).join(', '))}</div></div>
         <div class="mt-acts"><button class="btn ghost sm" data-cn="editmeet">Edit</button><button class="btn ghost sm" data-openmeeting="${esc(m.id)}">Open in Meetings</button></div></div>
       <div class="cn-next cn-join">${m.joinUrl
         ? `<b>${esc(joinHost(m.joinUrl) || 'Call')} link</b><a class="cn-url" href="${esc(m.joinUrl)}" target="_blank" rel="noopener">${esc(m.joinUrl)}</a>
            <button class="linkbtn" data-copy="${esc(m.joinUrl)}">Copy</button><a class="btn sm" href="${esc(m.joinUrl)}" target="_blank" rel="noopener">Join call</a>`
         : '<b>No call link yet.</b> Add the Zoom, Meet or Teams link so everyone can join from here or the Meetings tab.<button class="btn ghost sm" data-cn="editmeet">Add link</button>'}</div>
       <dl class="mt-meta"><dt>Joining</dt><dd>${who.length ? esc(who.join(', ')) : 'To confirm'}</dd>
-        ${(m.agenda || []).length ? `<dt>About</dt><dd>${esc(m.agenda.map(a => a.title).filter(Boolean).join(' · '))}</dd>` : ''}</dl>
+        ${(m.agenda || []).length ? `<dt>About</dt><dd>${esc(m.agenda.map(a => a.title).filter(Boolean).join(', '))}</dd>` : ''}</dl>
       ${notes ? `<div class="cn-next"><b>Call notes are in.</b><button class="btn sm" data-call="${esc(notes.id)}">Open call notes</button></div>`
         : m.callId ? '<div class="cn-next"><b>Call notes were made for this call</b> but they aren’t shared with you.</div>'
         : `<div class="cn-next"><b>${past ? 'After the call:' : 'Once it’s happened:'}</b> add the recording and get the transcript, notes and actions.<button class="btn sm" data-cn="notesfrommeet">Add call notes</button></div>`}
@@ -346,7 +346,7 @@
     $('cn-doc').innerHTML = `<div class="mt-doc cn-doc">
       <div class="mt-head"><div>
         <h4>${esc(c.title)}</h4>
-        <div class="mt-when">${esc(niceDate(c.date))}${c.link && c.link.name ? ' · with ' + esc(c.link.name) + (c.link.kind ? ` <span class="cn-dim">(${c.link.kind === 'job' ? 'client' : 'lead'})</span>` : '') : ''}</div>
+        <div class="mt-when">${esc(niceDate(c.date))}${c.link && c.link.name ? ', with ' + esc(c.link.name) + (c.link.kind ? ` <span class="cn-dim">(${c.link.kind === 'job' ? 'client' : 'lead'})</span>` : '') : ''}</div>
         <div class="cn-pills">${c.audio && c.audio.complete ? `<span class="cn-pill">${esc(mb(c.audio.size))} recording</span>` : ''}${segs.length ? `<span class="cn-pill">${mmss(c.transcript.seconds || segs[segs.length - 1].e)} transcribed</span>` : ''}</div>
       </div>
       <div class="mt-acts">${canManage() ? '<button class="btn ghost sm" data-cn="edit">Edit</button><button class="btn danger sm" data-cn="delete">Delete</button>' : ''}</div></div>

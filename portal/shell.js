@@ -1,0 +1,140 @@
+/* Aera portal shell: the side menu, phone bar, theme and "Find" box, shared by
+   /portal/ and /portal/assistant/. Loaded in <head> so the theme is set before
+   first paint; each page calls AeraShell.mount('today') where its menu goes.
+   To add a screen, add it to MENU here and a <section> in portal/index.html. */
+window.AeraShell = (() => {
+  'use strict';
+  const root = document.documentElement, KEY = 'aera-portal-theme';
+  const saved = () => { try { return localStorage.getItem(KEY) || 'dark'; } catch { return 'dark'; } };
+  const paintTheme = t => {
+    root.dataset.theme = t;
+    const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = t === 'light' ? '#eaeae8' : '#151516';
+    const b = document.getElementById('themebtn'); if (b) b.textContent = t === 'light' ? 'Dark theme' : 'Light theme';
+  };
+  paintTheme(saved());
+
+  const MENU = [
+    ['', [['today', 'Today'], ['week', 'Week']]],
+    ['Clients', [['leads', 'Leads', '/portal/assistant/'], ['jobs', 'Jobs'], ['calls', 'Calls'], ['money', 'Money']]],
+    ['Studio', [['meetings', 'Meetings'], ['gear', 'Kit'], ['plan', 'Business plan']]],
+    ['Tools', [['drafts', 'Drafts'], ['resources', 'Resources'], ['kit', 'Brand kit']]]
+  ];
+  const ICON = {
+    today: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.2 2"/>',
+    week: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8.5 3v4M15.5 3v4"/>',
+    jobs: '<path d="M4 6.5h16M4 12h16M4 17.5h10"/>',
+    meetings: '<circle cx="9" cy="8.5" r="3.2"/><path d="M3 19c.6-3.6 3-5.2 6-5.2s5.4 1.600 6 5.200M15.500 5.600a3.200 3.200 0 0 1 0 5.800M17.500 14.200c2 .7 3.200 2.300 3.500 4.800"/>',
+    more: '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>'
+  };
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const isPortal = () => /^\/portal\/?(index\.html)?$/.test(location.pathname);
+
+  function mount(current){
+    const here = isPortal();
+    const item = ([id, name, href]) => href || !here
+      ? `<a href="${href || '/portal/#' + id}" data-nav="${id}"${id === current ? ' aria-current="page"' : ''}>${name}<i></i></a>`
+      : `<button type="button" data-tab="${id}" data-nav="${id}"${id === current ? ' aria-current="page"' : ''}>${name}<i></i></button>`;
+    const mac = /Mac|iP(hone|ad)/.test(navigator.platform || '');
+    const html = `<aside class="side" id="side">
+      <a class="mk" href="/portal/#today" aria-label="Aera portal"><svg viewBox="61 51 78 98" fill="none" aria-hidden="true"><path d="M100,60 L70,100 L130,100 Z M100,140 L70,100 M130,100 L100,140 M82,85 L118,85 M82,115 L118,115" stroke="#C2A878" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>AERA</a>
+      <button type="button" class="find" data-find>Find<kbd>${mac ? '⌘' : 'Ctrl '}K</kbd></button>
+      <nav class="tabs" aria-label="Portal">${MENU.map(([g, list]) => `<div class="navg">${g ? `<span>${g}</span>` : ''}${list.map(item).join('')}</div>`).join('')}</nav>
+      <div class="foot"><button type="button" id="themebtn"></button><a href="/" target="_blank" rel="noopener">Live website</a><button type="button" id="signout">Sign out</button></div>
+    </aside>
+    <div class="bottom" role="navigation" aria-label="Main screens">${['today', 'week', 'jobs', 'meetings', 'more'].map(id =>
+      `<button type="button" data-go="${id}"${id === current ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[id]}</svg>${id[0].toUpperCase() + id.slice(1)}</button>`).join('')}</div>
+    <dialog class="finder" id="finder" aria-label="Find"><input id="finder-q" type="search" placeholder="Find a job, meeting, lead or screen" autocomplete="off" aria-controls="finder-list"><ul id="finder-list" role="listbox"></ul></dialog>`;
+    document.currentScript.insertAdjacentHTML('beforebegin', html);
+    paintTheme(saved());
+    try { ['today', 'leads', 'jobs'].forEach(id => badge(id, sessionStorage.getItem(COUNT + id))); } catch {}
+
+    document.getElementById('themebtn').onclick = () => {
+      const t = root.dataset.theme === 'light' ? 'dark' : 'light';
+      try { localStorage.setItem(KEY, t); } catch {}
+      paintTheme(t);
+    };
+    document.getElementById('signout').onclick = () => {
+      document.cookie = 'aera_portal=; Path=/portal; Max-Age=0; SameSite=Lax; Secure';
+      location.reload();
+    };
+    document.querySelector('.side .mk').onclick = e => { if (here){ e.preventDefault(); go('today'); } };
+    document.querySelector('nav.tabs').addEventListener('click', e => { if (e.target.closest('[data-nav]')) menu(false); });
+    document.querySelector('.bottom').onclick = e => {
+      const b = e.target.closest('[data-go]'); if (!b) return;
+      if (b.dataset.go === 'more') return menu(!document.body.classList.contains('menu-open'));
+      menu(false); go(b.dataset.go);
+    };
+    document.querySelector('[data-find]').onclick = openFinder;
+    document.addEventListener('keydown', e => {
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k'){ e.preventDefault(); openFinder(); }
+      if (e.key === 'Escape') menu(false);
+    });
+    wireFinder();
+  }
+  const menu = on => document.body.classList.toggle('menu-open', on);
+  function go(hash){
+    if (!isPortal()){ location.href = '/portal/#' + hash; return; }
+    const tab = document.querySelector(`nav.tabs button[data-tab="${hash}"]`);
+    if (tab) return tab.click();
+    // The same job or action twice in a row still has to do something.
+    if (location.hash === '#' + hash) window.dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = hash;
+  }
+  function current(id){
+    document.querySelectorAll('nav.tabs [data-nav]').forEach(b => b.dataset.nav === id ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+    const inBar = document.querySelector(`.bottom [data-go="${id}"]`) ? id : 'more';
+    document.querySelectorAll('.bottom [data-go]').forEach(b => b.dataset.go === inBar ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  }
+  // Counts are remembered for the visit so the menu looks the same on Leads.
+  const COUNT = 'aera-portal-count-';
+  function badge(id, n){
+    try { sessionStorage.setItem(COUNT + id, n || ''); } catch {}
+    const i = document.querySelector(`nav.tabs [data-nav="${id}"] i`); if (i) i.textContent = n ? n : '';
+    const b = document.querySelector(`.bottom [data-go="${id}"]`); if (!b) return;
+    const dot = b.querySelector('i'); if (n && !dot) b.append(document.createElement('i')); else if (!n && dot) dot.remove();
+  }
+
+  /* ---- find ---- */
+  let items = [], shown = [], at = 0;
+  const plain = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');   // so "cafe" finds Café
+  const screens = () => MENU.flatMap(([, l]) => l).map(([id, name, href]) => ({ name, kind: 'Screen', href, hash: id }));
+  const actions = [{ name: 'Add a job', kind: 'Do', hash: 'new-job' }, { name: 'Add a meeting', kind: 'Do', hash: 'new-meeting' }];
+  async function openFinder(){
+    const d = document.getElementById('finder'); if (d.open) return;
+    menu(false); items = [...screens(), ...actions]; document.getElementById('finder-q').value = ''; paint(); d.showModal();
+    const get = u => fetch(u, { credentials: 'same-origin' }).then(r => r.ok ? r.json() : {}).catch(() => ({}));
+    const [j, m, l] = await Promise.all([get('/portal/api/jobs'), get('/portal/api/meetings'), get('/portal/api/leads')]);
+    const day = s => s ? new Date(s + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '';
+    items = [...(j.jobs || []).map(x => ({ name: [x.client, x.type].filter(Boolean).join(', '), kind: x.active === false ? 'Finished job' : 'Job', hash: 'job=' + x.id })),
+      ...(m.meetings || []).map(x => ({ name: [x.title, x.withName].filter(Boolean).join(', '), kind: (x.kind === 'call' ? 'Call ' : 'Meeting ') + day(x.date), hash: 'meeting=' + x.id })),
+      ...(l.leads || []).filter(x => x.status !== 'Dismissed').map(x => ({ name: x.name, kind: 'Lead', href: '/portal/assistant/#lead=' + encodeURIComponent(x.id) })),
+      ...screens(), ...actions];
+    paint();
+  }
+  function paint(){
+    const q = plain(document.getElementById('finder-q').value.trim()), ul = document.getElementById('finder-list');
+    shown = (q ? items.filter(i => q.split(/\s+/).every(w => plain(i.name + ' ' + i.kind).includes(w)))
+      .sort((a, b) => plain(b.name).startsWith(q) - plain(a.name).startsWith(q)) : [...actions, ...screens()]).slice(0, 30);
+    at = 0;
+    ul.innerHTML = shown.length ? shown.map((i, n) => `<li role="option" data-n="${n}" aria-selected="${n === 0}"><b>${esc(i.name)}</b><span>${esc(i.kind)}</span></li>`).join('') : '<p>Nothing matches that.</p>';
+  }
+  function choose(n){
+    const i = shown[n]; if (!i) return;
+    document.getElementById('finder').close();
+    if (i.href) location.href = i.href; else go(i.hash);
+  }
+  function wireFinder(){
+    const d = document.getElementById('finder'), q = document.getElementById('finder-q'), ul = document.getElementById('finder-list');
+    q.oninput = paint;
+    const mark = n => { at = Math.max(0, Math.min(shown.length - 1, n)); [...ul.children].forEach((li, k) => { li.setAttribute('aria-selected', String(k === at)); if (k === at) li.scrollIntoView({ block: 'nearest' }); }); };
+    q.onkeydown = e => {
+      if (e.key === 'ArrowDown'){ e.preventDefault(); mark(at + 1); }
+      else if (e.key === 'ArrowUp'){ e.preventDefault(); mark(at - 1); }
+      else if (e.key === 'Enter'){ e.preventDefault(); choose(at); }
+    };
+    ul.onclick = e => { const li = e.target.closest('li'); if (li) choose(+li.dataset.n); };
+    d.onclick = e => { if (e.target === d) d.close(); };
+    // Keep the page's own shortcuts (Escape closes a job, arrows move the week) out of here.
+    d.addEventListener('keydown', e => e.stopPropagation());
+  }
+  return { mount, go, current, badge };
+})();

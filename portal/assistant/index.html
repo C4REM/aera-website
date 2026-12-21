@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow, noarchive">
-<title>Assistant — Aera Portal</title>
+<title>Leads | Aera Portal</title>
 <!-- Portal app icon: its own manifest and touch icon, kept outside /portal/ so
      the password gate never answers an icon request with the login page. -->
 <link rel="icon" type="image/svg+xml" href="/assets/img/icons/portal-icon.svg">
@@ -15,119 +15,64 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Portal">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="theme-color" content="#060607">
+<meta name="theme-color" content="#1c1c1c">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/portal/shell.css?v=20261221a">
+<script src="/portal/shell.js?v=20261221a"></script>
 <style>
-/* Own page for the leads assistant. Same tokens as /portal/ so it reads as part of it. */
-:root{
-  --obsidian:#060607; --panel:#0D0D0F; --panel2:#121215; --line:#1C1C1F;
-  --cream:#EADFCD; --dim:#B7AE9C; --stone:#8C887F; --ivory:#F5F1E9;
-  --champagne:#C2A878; --sage:#7E9B7A; --slate:#7E8BAF; --rust:#C97B6E;
-  --display:'Playfair Display',Georgia,serif; --sans:'Inter',-apple-system,sans-serif;
-  --ease:cubic-bezier(.16,1,.3,1); --r-md:16px; --r-pill:999px;
-  --grad:radial-gradient(circle at 18% 0%,#17171b,#0a0a0c 65%);
-  --shadow:0 10px 26px -14px rgba(0,0,0,.7);
-}
-*{margin:0;padding:0;box-sizing:border-box}
-body{background:radial-gradient(circle at 22% -8%,#111114 0%,#060607 55%) fixed;color:var(--cream);font-family:var(--sans);font-weight:300;font-size:15px;line-height:1.6;min-height:100vh}
-a{color:inherit}
-.wrap{max-width:1100px;margin:0 auto;padding:0 28px 60px}
-header{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:24px 0 6px}
-.brand{font-family:var(--display);letter-spacing:.3em;font-size:17px;color:var(--ivory);text-decoration:none}
-.brand small{font-family:var(--sans);font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--stone);margin-left:12px}
-.hlinks{display:flex;gap:22px;font-size:13px;color:var(--stone)}
-.hlinks a{text-decoration:none;transition:color .25s}.hlinks a:hover{color:var(--cream)}
-
-/* hero: the little animation — a diamond with a slow scanning ring and a pulse */
-.hero{display:flex;align-items:center;gap:22px;padding:34px 0 22px;animation:rise .7s var(--ease) backwards}
-.mark{position:relative;width:76px;height:76px;flex:none}
-.mark svg{position:absolute;inset:0;width:100%;height:100%}
-.mark .ring{transform-origin:50% 50%;animation:spin 14s linear infinite}
-.mark .pulse{transform-origin:50% 50%;animation:pulse 3.2s ease-out infinite}
-.mark .core{animation:breathe 4s ease-in-out infinite;transform-origin:50% 50%}
-.hero h1{font-family:var(--display);font-weight:500;font-size:40px;color:var(--ivory);line-height:1.1}
-.hero p{color:var(--stone);font-size:14px;margin-top:6px;max-width:52ch}
-@keyframes spin{to{transform:rotate(360deg)}}
-@keyframes pulse{0%{opacity:.5;transform:scale(.62)}70%,100%{opacity:0;transform:scale(1.08)}}
-@keyframes breathe{0%,100%{opacity:.85}50%{opacity:1}}
-@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-
-.bar{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:center;margin-bottom:18px}
-.filters{display:flex;gap:6px;flex-wrap:wrap}
-.filters button{background:var(--panel);border:0;border-radius:var(--r-pill);color:var(--stone);font:inherit;font-size:13px;padding:8px 16px;cursor:pointer;transition:color .2s,background .2s}
-.filters button:hover{color:var(--cream)}
-.filters button[aria-pressed="true"]{background:var(--panel2);color:var(--cream);box-shadow:inset 0 0 0 1px var(--champagne)}
-.sum{font-size:13px;color:var(--stone)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:14px}
-.card{background:var(--grad);border-radius:var(--r-md);box-shadow:var(--shadow);padding:18px 20px;min-width:0;animation:rise .55s var(--ease) backwards;animation-delay:calc(var(--i,0)*70ms)}
-.head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
-.name{font-size:16.5px;color:var(--ivory);font-weight:400}.meta{font-size:12.5px;color:var(--stone)}
-.dot{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;padding:4px 10px;border-radius:var(--r-pill);background:var(--panel2);color:var(--dim);flex:none}
-.dot.strong{color:var(--sage)}.dot.good{color:var(--champagne)}.dot.medium{color:var(--slate)}
-.chips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 8px}.chips span{font-size:11.5px;background:var(--panel2);color:var(--dim);border-radius:var(--r-pill);padding:3px 10px}
-.text{font-size:13.5px;color:var(--dim);line-height:1.6;margin-bottom:12px}
-.links{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;margin-bottom:14px}
-.links a{color:var(--champagne);text-decoration:none}.links a:hover{text-decoration:underline}
-.links span{color:var(--dim)}
+/* Leads. Menu, buttons, fields and colours come from shell.css. */
+.lede{color:var(--mute);max-width:62ch;margin:-14px 0 20px}
+.bar{display:flex;justify-content:space-between;gap:10px 14px;flex-wrap:wrap;align-items:center;margin:0 0 8px}
+.filters{display:flex;gap:2px;margin-left:-11px}
+.filters button{background:none;border:0;border-radius:var(--r);color:var(--dim);font:inherit;font-size:14px;padding:5px 11px;cursor:pointer}
+.filters button:hover{color:var(--text)}
+.filters button[aria-pressed="true"]{background:var(--surface2);color:var(--text);font-weight:500}
+.sum{font-size:13px;color:var(--mute)}
+.card{display:grid;grid-template-columns:minmax(190px,1fr) minmax(0,2.1fr);gap:4px 32px;padding:20px 0;border-top:1px solid var(--rule);align-items:start}
+.card>*{grid-column:2}
+.card>.head{grid-column:1;grid-row:1/span 9}
+.name{font-size:16px;font-weight:600;line-height:1.35}
+.meta{font-size:13px;color:var(--mute)}
+.score{display:inline-block;font-size:12.5px;font-weight:500;border-radius:3px;padding:2px 8px;margin-top:8px;color:var(--s-ink);background:var(--s-plain)}
+.score.strong{background:var(--s-green)}.score.good{background:var(--s-yellow)}.score.medium{background:var(--s-blue)}
+.signals{color:var(--mute);font-size:13.5px}
+.text{color:var(--dim);max-width:72ch}
+.links{display:flex;gap:4px 16px;flex-wrap:wrap;font-size:13.5px}
+.links a{color:var(--dim);text-underline-offset:3px;overflow-wrap:anywhere}.links a:hover{color:var(--text)}
 .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.btn{font:inherit;font-size:13px;border:0;border-radius:var(--r-pill);padding:8px 16px;cursor:pointer;background:var(--champagne);color:var(--obsidian);transition:transform .15s,opacity .2s}
-.btn:active{transform:scale(.97)}.btn:disabled{opacity:.5;cursor:default}
-.btn.ghost{background:var(--panel2);color:var(--dim)}
-.state{font-size:12px;color:var(--sage)}
-.card.out{animation:out .35s var(--ease) forwards}
-@keyframes out{to{opacity:0;transform:scale(.97) translateY(-6px)}}
-.empty{grid-column:1/-1;color:var(--stone);font-size:14px;text-align:center;padding:44px 10px;background:var(--grad);border-radius:var(--r-md)}
-details.imp{margin-top:34px;background:var(--panel);border-radius:var(--r-md);padding:14px 18px}
-details.imp summary{cursor:pointer;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--stone)}
-details.imp textarea{width:100%;min-height:130px;margin-top:12px;background:var(--obsidian);border:1px solid rgba(255,255,255,.07);border-radius:10px;color:var(--cream);padding:10px 13px;font-family:ui-monospace,Menlo,monospace;font-size:12px;outline:none}
+.card>.acts{margin-top:10px}
+.state{font-size:13px;color:var(--mute)}
+.card.out{opacity:0;transition:opacity .3s}
+.card.at{box-shadow:-3px 0 0 var(--gold);padding-left:14px}
+.empty{color:var(--mute);padding:28px 0;border-top:1px solid var(--rule)}
+details.imp{margin-top:34px;padding-top:16px;border-top:1px solid var(--rule)}
+details.imp summary{cursor:pointer;color:var(--dim)}
+details.imp textarea{width:100%;max-width:680px;min-height:130px;margin-top:12px;font-size:13px}
 details.imp .row{display:flex;gap:10px;align-items:center;margin-top:10px}
-.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--panel2);color:var(--cream);padding:10px 18px;border-radius:var(--r-pill);opacity:0;transition:.3s;z-index:90;font-size:13px;box-shadow:var(--shadow)}
-.toast.show{opacity:1;transform:translate(-50%,0)}
-.toast a{color:var(--champagne);margin-left:10px}
-:focus-visible{outline:2px solid var(--champagne);outline-offset:2px}
-@media(max-width:640px){.wrap{padding:0 16px 50px}.hero h1{font-size:32px}.mark{width:60px;height:60px}}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-.pitch{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
-.pitch .pl{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--stone);margin-bottom:8px}
-.pitch a.btn{text-decoration:none;display:inline-block}
-.reveal{margin-top:10px;display:flex;flex-direction:column;gap:8px}
-.reveal p{font-size:12.5px;color:var(--stone)}
-.reveal textarea,.reveal input{width:100%;background:var(--obsidian);border:1px solid rgba(255,255,255,.07);border-radius:10px;color:var(--cream);padding:9px 12px;font-family:inherit;font-size:12.5px;outline:none}
-.reveal .btn{align-self:flex-start}
-/* draft email */
-.mail{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
-.mail .pl{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--stone);margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
-.mail .pl span{letter-spacing:0;text-transform:none;font-size:11.5px;color:var(--sage)}
-.mail input,.mail textarea{width:100%;background:var(--obsidian);border:1px solid rgba(255,255,255,.07);border-radius:10px;color:var(--cream);padding:10px 13px;font-family:inherit;font-size:13.5px;line-height:1.6;outline:none;transition:border-color .2s}
-.mail input:focus,.mail textarea:focus{border-color:rgba(194,168,120,.55)}
+.mail,.pitch{margin-top:14px;background:var(--surface);border-radius:8px;padding:16px;max-width:680px}
+.pl{font-weight:600;margin-bottom:10px;display:flex;justify-content:space-between;gap:12px}
+.pl span{font-weight:400;font-size:13px;color:var(--mute)}
+.mail input,.mail textarea,.reveal textarea,.reveal input{width:100%}
 .mail input{margin-bottom:8px}
-.mail textarea{min-height:260px;resize:vertical;overflow:hidden}
+.mail textarea{min-height:260px;resize:vertical;overflow:hidden;line-height:1.55}
 .mail .acts{margin-top:10px}
-.mail a.btn{text-decoration:none;display:inline-block}
-.olrow{font-size:13px;margin:0 0 8px;opacity:.85}
-.pnote{width:100%;margin:0 0 10px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);border-radius:10px;color:inherit;font:inherit;font-size:13.5px;padding:9px 12px}
-.pimg{display:block;border-radius:10px;overflow:hidden;margin:0 0 12px;border:1px solid rgba(255,255,255,.08)}.pimg img{display:block;width:100%}
+.reveal{margin-top:12px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.reveal p{font-size:13px;color:var(--mute)}
+.reveal textarea{min-height:0}
+.olrow{font-size:13.5px;margin:0 0 8px;color:var(--dim)}
+.olrow a{color:inherit}
+.pimg{display:block;border-radius:6px;overflow:hidden;margin:0 0 12px}.pimg img{display:block;width:100%}
+.toast a{color:inherit;margin-left:10px}
+@media(max-width:820px){.card{grid-template-columns:minmax(0,1fr);gap:8px}.card>*,.card>.head{grid-column:1;grid-row:auto}.head{display:flex;justify-content:space-between;gap:12px}.score{margin:0;align-self:flex-start}}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <a class="brand" href="/portal/">AERA<small>Studio Portal</small></a>
-    <div class="hlinks"><a href="/portal/">← Back to portal</a></div>
-  </header>
-
-  <section class="hero">
-    <div class="mark" aria-hidden="true">
-      <svg viewBox="0 0 100 100" fill="none">
-        <circle class="pulse" cx="50" cy="50" r="46" stroke="#C2A878" stroke-width="1"/>
-        <g class="ring"><circle cx="50" cy="50" r="40" stroke="#C2A878" stroke-width="1" stroke-dasharray="2 9" opacity=".6"/><circle cx="50" cy="10" r="2.6" fill="#C2A878"/></g>
-        <g class="core"><path d="M50,26 L69,50 L50,74 L31,50 Z" stroke="#C2A878" stroke-width="1.5" opacity=".6"/><path d="M50,30 L35,50 L65,50 Z M50,70 L35,50 M65,50 L50,70" stroke="#C2A878" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></g>
-      </svg>
-    </div>
-    <div><h1>Assistant</h1><p>Leads I've found, with my read on each. Pursue one and it moves into Jobs as an enquiry.</p></div>
-  </section>
+<script>AeraShell.mount('leads')</script>
+<main class="main">
+  <div class="pagehead"><h1>Leads</h1></div>
+  <p class="lede">Businesses worth contacting, strongest first. Pursue one and it goes into Jobs as an enquiry.</p>
 
   <div class="bar">
     <div class="filters" id="filters">
@@ -137,14 +82,14 @@ details.imp .row{display:flex;gap:10px;align-items:center;margin-top:10px}
     </div>
     <div class="sum" id="sum"></div>
   </div>
-  <div class="grid" id="list"></div>
+  <div id="list"></div>
 
   <details class="imp">
     <summary>Import leads</summary>
     <textarea id="json" placeholder="Paste the leads JSON from Claude here"></textarea>
     <div class="row"><button class="btn" id="import">Import</button><span class="state" id="importmsg"></span></div>
   </details>
-</div>
+</main>
 <div class="toast" id="toast"></div>
 <script>
 (function(){
@@ -189,13 +134,13 @@ details.imp .row{display:flex;gap:10px;align-items:center;margin-top:10px}
     const id = esc(l.id);
     let body;
     if (l.pitchUrl){
-      body = `<a class="btn" href="${esc(l.pitchUrl)}" target="_blank" rel="noopener noreferrer">Open pitch ↗</a><button class="btn ghost" data-a="pitch-edit" data-id="${id}">Edit in Claude</button><button class="btn ghost" data-a="pitch-link" data-id="${id}">Change link</button>`;
+      body = `<a class="btn" href="${esc(l.pitchUrl)}" target="_blank" rel="noopener noreferrer">Open pitch</a><button class="btn ghost" data-a="pitch-edit" data-id="${id}">Edit in Claude</button><button class="btn ghost" data-a="pitch-link" data-id="${id}">Change link</button>`;
     } else if (l.pitchStatus === 'requested'){
       body = `<span class="state">Requested. Paste the link when Claude sends it.</span><button class="btn ghost" data-a="pitch-link" data-id="${id}">Add link</button><button class="btn ghost" data-a="pitch-request" data-id="${id}">Copy request again</button>`;
     } else {
       body = `<button class="btn" data-a="pitch-request" data-id="${id}">Request pitch deck</button>`;
     }
-    const reveal = shown[l.id] ? `<div class="reveal"><p>Copied. If it didn't copy, select and copy this, then paste it into Claude.</p><textarea readonly rows="5">${esc(shown[l.id].text)}</textarea><a class="btn ghost" href="${esc(CLAUDE_URL)}" target="_blank" rel="noopener noreferrer">Open Claude ↗</a></div>` : '';
+    const reveal = shown[l.id] ? `<div class="reveal"><p>Copied. If it didn't copy, select and copy this, then paste it into Claude.</p><textarea readonly rows="5">${esc(shown[l.id].text)}</textarea><a class="btn ghost" href="${esc(CLAUDE_URL)}" target="_blank" rel="noopener noreferrer">Open Claude</a></div>` : '';
     const linkForm = shown[l.id] && shown[l.id].link ? `<div class="reveal"><input type="url" id="pl-${id}" placeholder="Paste the pitch link (claude.ai/artifact/…)" value="${esc(l.pitchUrl || '')}"><button class="btn" data-a="pitch-save" data-id="${id}">Save link</button></div>` : '';
     return `<div class="pitch"><div class="pl">Pitch deck</div><div class="acts">${body}</div>${reveal}${linkForm}</div>`;
   }
@@ -254,7 +199,7 @@ details.imp .row{display:flex;gap:10px;align-items:center;margin-top:10px}
     const m = mailFor(l), id = esc(l.id);
     const ol = outlineLink(l);
     return `<div class="mail"><div class="pl">Draft email${l.draft ? '<span>Saved</span>' : ''}</div>
-      ${ol ? `<p class="olrow">Their page: <a href="${esc(ol)}?preview" target="_blank" rel="noopener">Preview ↗</a><span id="ov-${id}"></span></p>` : ''}
+      ${ol ? `<p class="olrow">Their page: <a href="${esc(ol)}?preview" target="_blank" rel="noopener">Preview</a><span id="ov-${id}"></span></p>` : ''}
       <input id="ms-${id}" value="${esc(m.subject)}" aria-label="Subject">
       <textarea id="mb-${id}" aria-label="Email">${esc(m.body)}</textarea>
       <div class="acts">
@@ -274,55 +219,63 @@ details.imp .row{display:flex;gap:10px;align-items:center;margin-top:10px}
       const mins = l.pitchStarted ? Math.round((Date.now() - new Date(l.pitchStarted)) / 6e4) : 0;
       return `<div class="mail"><div class="pl">Their pitch</div>
         ${building ? `<p class="text" style="margin:0 0 10px">Claude is building it now${mins ? ` (started ${mins < 60 ? mins + ' min' : Math.round(mins / 60) + 'h'} ago)` : ''}: researching ${esc(l.name)}, then making the page, PDF, email image and draft. This card updates on its own when it's done, usually within the hour.</p>
-          <div class="acts"><a class="btn ghost" href="${esc(l.pitchSession)}" target="_blank" rel="noopener">Watch it work ↗</a></div>`
-        : `${l.pitchError ? `<p class="text" style="margin:0 0 10px;color:#E58A7C">Last build stopped: ${esc(l.pitchError)}</p>` : `<p class="text" style="margin:0 0 10px">No pitch for ${esc(l.name)} yet. Claude researches their brand and audience, builds what would win them over (website, Instagram, film, photos), makes the page, PDF and email image, and saves the email as a draft.</p>`}
+          <div class="acts"><a class="btn ghost" href="${esc(l.pitchSession)}" target="_blank" rel="noopener">Watch it work</a></div>`
+        : `${l.pitchError ? `<p class="text" style="margin:0 0 10px;color:var(--bad)">Last build stopped: ${esc(l.pitchError)}</p>` : `<p class="text" style="margin:0 0 10px">No pitch for ${esc(l.name)} yet. Claude researches their brand and audience, builds what would win them over (website, Instagram, film, photos), makes the page, PDF and email image, and saves the email as a draft.</p>`}
           <input class="pnote" id="pn-${id}" placeholder="Anything Claude should know? (optional)">
           <div class="acts"><button class="btn" data-a="build-now" data-id="${id}">${l.pitchError ? 'Try again' : 'Build it now'}</button><button class="btn ghost" data-a="email-quick" data-id="${id}">Quick email instead</button></div>`}
-        ${req ? `<div class="reveal"><p>Automatic building isn't switched on yet, so here's the request to paste into Claude instead.</p><textarea readonly rows="6">${esc(req)}</textarea><a class="btn ghost" href="${esc(CLAUDE_URL)}" target="_blank" rel="noopener">Open Claude ↗</a></div>` : ''}</div>`;
+        ${req ? `<div class="reveal"><p>Automatic building isn't switched on yet, so here's the request to paste into Claude instead.</p><textarea readonly rows="6">${esc(req)}</textarea><a class="btn ghost" href="${esc(CLAUDE_URL)}" target="_blank" rel="noopener">Open Claude</a></div>` : ''}</div>`;
     }
     return `<div class="mail"><div class="pl">Pitch email${l.draftAt ? `<span>Draft ready ${esc(l.draftAt)}</span>` : ''}</div>
       <a href="${esc(base)}" target="_blank" rel="noopener" class="pimg"><img src="/for/img/${esc(l.forSlug)}-preview.jpg" alt="Email preview for ${esc(l.name)}" loading="lazy"></a>
       <div class="acts">
         ${l.draftAt ? `<a class="btn" href="https://mail.google.com/mail/u/0/#drafts" target="_blank" rel="noopener">Open the draft</a>` : `<button class="btn" data-a="pitch-request" data-id="${id}">Ask Claude to write the draft</button>`}
-        <a class="btn ghost" href="${esc(base)}" target="_blank" rel="noopener">Their page ↗</a>
-        <a class="btn ghost" href="${esc(base)}.pdf" target="_blank" rel="noopener">PDF ↗</a>
+        <a class="btn ghost" href="${esc(base)}" target="_blank" rel="noopener">Their page</a>
+        <a class="btn ghost" href="${esc(base)}.pdf" target="_blank" rel="noopener">PDF</a>
       </div>
       <p class="olrow" style="margin-top:8px">${l.draftAt ? 'The draft is in your Drafts (Mail and Gmail), sending from jack@aerastudios.org. Check it, then send.' : 'The page and PDF are live; the email draft hasn\'t been written yet.'}</p></div>`;
   }
-  function card(l, i){
+  const niceDay = d => /^\d{4}-\d\d-\d\d$/.test(d) ? new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : d;
+  function card(l){
     const links = [
-      ok(l.website)   && `<a href="${esc(l.website)}" target="_blank" rel="noopener noreferrer">Website ↗</a>`,
-      ok(l.facebook)  && `<a href="${esc(l.facebook)}" target="_blank" rel="noopener noreferrer">Facebook ↗</a>`,
-      ok(l.instagram) && `<a href="${esc(l.instagram)}" target="_blank" rel="noopener noreferrer">Instagram ↗</a>`,
+      ok(l.website)   && `<a href="${esc(l.website)}" target="_blank" rel="noopener noreferrer">Website</a>`,
+      ok(l.facebook)  && `<a href="${esc(l.facebook)}" target="_blank" rel="noopener noreferrer">Facebook</a>`,
+      ok(l.instagram) && `<a href="${esc(l.instagram)}" target="_blank" rel="noopener noreferrer">Instagram</a>`,
       l.phone && `<a href="tel:${esc(String(l.phone).replace(/[^+0-9]/g,''))}">${esc(l.phone)}</a>`,
       l.email && `<a href="mailto:${esc(l.email)}">${esc(l.email)}</a>`
     ].filter(Boolean).join('');
     const acts = l.status === 'New'
-      ? `<button class="btn" data-a="pursue" data-id="${esc(l.id)}">Pursue → Jobs</button><button class="btn ghost" data-a="dismiss" data-id="${esc(l.id)}">Dismiss</button>`
+      ? `<button class="btn" data-a="pursue" data-id="${esc(l.id)}">Pursue</button><button class="btn ghost" data-a="dismiss" data-id="${esc(l.id)}">Dismiss</button>`
       : l.status === 'Pursuing'
       ? `<span class="state">In Jobs as an enquiry</span><button class="btn ghost" data-a="restore" data-id="${esc(l.id)}">Back to New</button>`
       : `<button class="btn ghost" data-a="restore" data-id="${esc(l.id)}">Restore</button>`;
-    return `<article class="card" style="--i:${i}" data-card="${esc(l.id)}"><div class="head"><div><div class="name">${esc(l.name)}</div><div class="meta">${esc([l.type,l.area].filter(Boolean).join(' · '))}${l.added?' · found '+esc(l.added):''}</div></div><span class="dot ${esc(l.score)}">${esc(l.score)}</span></div>
-      ${(l.signals||[]).length?`<div class="chips">${l.signals.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:''}
+    return `<article class="card" data-card="${esc(l.id)}"><div class="head"><div><div class="name">${esc(l.name)}</div><div class="meta">${esc([l.type,l.area].filter(Boolean).join(', '))}</div>${l.added?`<div class="meta">Found ${esc(niceDay(l.added))}</div>`:''}</div>${l.score?`<span class="score ${esc(l.score)}">${esc(l.score[0].toUpperCase()+l.score.slice(1))}</span>`:''}</div>
+      ${(l.signals||[]).length?`<p class="signals">${l.signals.map(esc).join(', ')}</p>`:''}
       ${l.assessment?`<p class="text">${esc(l.assessment)}</p>`:''}
       ${links?`<div class="links">${links}</div>`:''}
-      <div class="acts">${acts}<button class="btn" data-a="email-them" data-id="${esc(l.id)}">${l.forSlug ? (openPitch[l.id] ? 'Hide pitch email' : 'Email them') : l.pitchStatus === 'requested' && !l.pitchUrl ? 'Pitch being built' : 'Email them'}</button><button class="btn ghost" data-a="mail" data-id="${esc(l.id)}">${openMail[l.id] ? 'Hide email' : 'Draft email'}</button>${l.outlineSent ? `<span class="state">Page sent ${esc(l.outlineSent)}</span>` : ''}</div>${openPitch[l.id] ? pitchMail(l) : ''}${openMail[l.id] ? mailBlock(l) : ''}${l.status === 'Pursuing' ? pitchBlock(l) : ''}</article>`;
+      <div class="acts">${acts}<button class="btn ghost" data-a="email-them" data-id="${esc(l.id)}">${l.forSlug ? (openPitch[l.id] ? 'Hide pitch' : 'Pitch email') : l.pitchStatus === 'requested' && !l.pitchUrl ? 'Pitch being built' : 'Build a pitch'}</button><button class="btn ghost" data-a="mail" data-id="${esc(l.id)}">${openMail[l.id] ? 'Hide email' : 'Write an email'}</button>${l.outlineSent ? `<span class="state">Page sent ${esc(l.outlineSent)}</span>` : ''}</div>${openPitch[l.id] ? pitchMail(l) : ''}${openMail[l.id] ? mailBlock(l) : ''}${l.status === 'Pursuing' ? pitchBlock(l) : ''}</article>`;
   }
 
   function render(){
     document.querySelectorAll('#filters button').forEach(b => {
       const n = leads.filter(l => l.status === b.dataset.f).length;
-      b.textContent = b.dataset.f + (n ? ' (' + n + ')' : '');
+      b.textContent = b.dataset.f + (n ? ' ' + n : '');
       b.setAttribute('aria-pressed', String(b.dataset.f === filter));
     });
     const order = {strong:0, good:1, medium:2, low:3};
     const rows = leads.filter(l => l.status === filter).sort((a,b) => (order[a.score] ?? 9) - (order[b.score] ?? 9));
     $('list').innerHTML = rows.length ? rows.map(card).join('') : '<div class="empty">' + (filter === 'New' ? 'No new leads. Paste a batch under Import leads, or ask Claude for more.' : 'Nothing here.') + '</div>';
+    AeraShell.badge('leads', leads.filter(l => l.status === 'New').length);
     $('sum').textContent = leads.length ? leads.length + ' leads in total' : '';
   }
 
+  // /portal/assistant/#lead=ID (from Find or Today) opens on that lead.
+  const linked = () => decodeURIComponent((location.hash.match(/^#lead=(.+)$/) || [])[1] || '');
+  function showLinked(){ const l = leads.find(x => x.id === linked()); if (l) filter = l.status; }
+  function markLinked(){ const id = linked(), el = id && document.querySelector('[data-card="' + CSS.escape(id) + '"]'); if (el){ el.classList.add('at'); el.scrollIntoView({ block: 'center' }); } }
+  window.addEventListener('hashchange', () => { showLinked(); render(); markLinked(); });
+
   async function load(){
-    try { leads = (await api(LEADS,'GET')).leads || []; render(); watchBuilds(); }
+    try { leads = (await api(LEADS,'GET')).leads || []; showLinked(); render(); markLinked(); watchBuilds(); }
     catch(e){ $('list').innerHTML = '<div class="empty">Could not load leads.</div>'; }
   }
   async function setStatus(id, status, extra){
@@ -342,7 +295,7 @@ details.imp .row{display:flex;gap:10px;align-items:center;margin-top:10px}
   }
   async function showViews(id){
     try { const r = await api('/portal/api/outline?lead=' + encodeURIComponent(id), 'GET'); const el = document.getElementById('ov-' + id);
-      if (el && r.key) el.textContent = r.views ? ` · opened ${r.views} time${r.views > 1 ? 's' : ''}, last ${new Date(r.lastView).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : ' · not opened yet'; } catch(_){}
+      if (el && r.key) el.textContent = r.views ? `, opened ${r.views} time${r.views > 1 ? 's' : ''}, last ${new Date(r.lastView).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : ', not opened yet'; } catch(_){}
   }
   $('list').addEventListener('click', async e => {
     const b = e.target.closest('button[data-a]'); if (!b) return;
@@ -410,7 +363,7 @@ details.imp .row{display:flex;gap:10px;align-items:center;margin-top:10px}
         const res = await api(JOBS,'POST',{ client:l.name, type:l.type||'Lead', status:'Enquiry', notes, pitchUrl: l.pitchUrl || '' });
         const jobId = (res.jobs && res.jobs[0] && res.jobs[0].id) || '';
         await setStatus(id,'Pursuing',{ jobId });
-        say('Added to Jobs as an enquiry', { href:'/portal/', text:'Open Jobs' });
+        say('Added to Jobs as an enquiry', { href:'/portal/#jobs', text:'Open Jobs' });
       } else if (b.dataset.a === 'dismiss'){ await setStatus(id,'Dismissed'); say('Dismissed'); }
       else { await setStatus(id,'New'); say('Moved back to New'); }
       if (el){ el.classList.add('out'); setTimeout(render, 330); } else render();
