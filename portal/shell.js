@@ -1,24 +1,16 @@
-/* Aera portal shell: the side menu, phone bar, theme and "Find" box, shared by
-   /portal/ and /portal/assistant/. Loaded in <head> so the theme is set before
-   first paint; each page calls AeraShell.mount('today') where its menu goes.
-   To add a screen, add it to MENU here and a <section> in portal/index.html. */
+/* Aera portal shell: the top menu, phone bar and "Find" box, shared by
+   /portal/ and /portal/assistant/. Each page calls AeraShell.mount('week')
+   where its menu goes. To add a screen, add it to MENU here and a <section>
+   in portal/index.html. */
 window.AeraShell = (() => {
   'use strict';
-  const root = document.documentElement, KEY = 'aera-portal-theme';
-  const saved = () => { try { return localStorage.getItem(KEY) || 'dark'; } catch { return 'dark'; } };
-  const paintTheme = t => {
-    root.dataset.theme = t;
-    const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = t === 'light' ? '#eaeae8' : '#151516';
-    const b = document.getElementById('themebtn'); if (b) b.textContent = t === 'light' ? 'Dark theme' : 'Light theme';
+  // [id, name, one line for the More panel, address if it isn't part of /portal/]
+  const MENU = {
+    top: [['week', 'Week'], ['jobs', 'Jobs'], ['leads', 'Leads', '', '/portal/assistant/'], ['meetings', 'Meetings'], ['calls', 'Calls'], ['money', 'Money']],
+    more: [['today', 'To do', 'Everything waiting on someone'], ['plan', 'Business plan', 'Stages, steps and goals'], ['gear', 'Kit', 'What’s booked out, and who has it'],
+      ['drafts', 'Drafts', 'Captions, replies and chasers'], ['resources', 'Resources', 'Free footage, sound, fonts and tools'], ['kit', 'Brand kit', 'Colours, type and logo']]
   };
-  paintTheme(saved());
-
-  const MENU = [
-    ['', [['today', 'Today'], ['week', 'Week']]],
-    ['Clients', [['leads', 'Leads', '/portal/assistant/'], ['jobs', 'Jobs'], ['calls', 'Calls'], ['money', 'Money']]],
-    ['Studio', [['meetings', 'Meetings'], ['gear', 'Kit'], ['plan', 'Business plan']]],
-    ['Tools', [['drafts', 'Drafts'], ['resources', 'Resources'], ['kit', 'Brand kit']]]
-  ];
+  const ALL = [...MENU.top, ...MENU.more];
   const ICON = {
     today: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.2 2"/>',
     week: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8.5 3v4M15.5 3v4"/>',
@@ -29,35 +21,34 @@ window.AeraShell = (() => {
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const isPortal = () => /^\/portal\/?(index\.html)?$/.test(location.pathname);
 
+  const BAR = ['week', 'jobs', 'meetings', 'today'];   // phone bar, before More
+  const SHORT = { leads: 'Businesses worth contacting', calls: 'Recordings, transcripts and notes', money: 'Booked, paid and owed' };
+
   function mount(current){
     const here = isPortal();
-    const item = ([id, name, href]) => href || !here
-      ? `<a href="${href || '/portal/#' + id}" data-nav="${id}"${id === current ? ' aria-current="page"' : ''}>${name}<i></i></a>`
-      : `<button type="button" data-tab="${id}" data-nav="${id}"${id === current ? ' aria-current="page"' : ''}>${name}<i></i></button>`;
-    const mac = /Mac|iP(hone|ad)/.test(navigator.platform || '');
-    const html = `<aside class="side" id="side">
-      <a class="mk" href="/portal/#today" aria-label="Aera portal"><svg viewBox="61 51 78 98" fill="none" aria-hidden="true"><path d="M100,60 L70,100 L130,100 Z M100,140 L70,100 M130,100 L100,140 M82,85 L118,85 M82,115 L118,115" stroke="#C2A878" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>AERA</a>
-      <button type="button" class="find" data-find>Find<kbd>${mac ? '⌘' : 'Ctrl '}K</kbd></button>
-      <nav class="tabs" aria-label="Portal">${MENU.map(([g, list]) => `<div class="navg">${g ? `<span>${g}</span>` : ''}${list.map(item).join('')}</div>`).join('')}</nav>
-      <div class="foot"><button type="button" id="themebtn"></button><a href="/" target="_blank" rel="noopener">Live website</a><button type="button" id="signout">Sign out</button></div>
-    </aside>
-    <div class="bottom" role="navigation" aria-label="Main screens">${['today', 'week', 'jobs', 'meetings', 'more'].map(id =>
-      `<button type="button" data-go="${id}"${id === current ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[id]}</svg>${id[0].toUpperCase() + id.slice(1)}</button>`).join('')}</div>
+    const item = ([id, name, line, href], only) => {
+      const attr = `${only ? `class="${only}" ` : ''}data-nav="${id}"${id === current ? ' aria-current="page"' : ''}`, inner = line ? `<b>${name}</b><small>${line}</small><i></i>` : `${name}<i></i>`;
+      return href || !here ? `<a href="${href || '/portal/#' + id}" ${attr}>${inner}</a>` : `<button type="button" data-tab="${id}" ${attr}>${inner}</button>`;
+    };
+    const html = `<header class="top">
+      <a class="mk" href="/portal/#week" aria-label="Aera portal"><svg viewBox="61 51 78 98" fill="none" aria-hidden="true"><path d="M100,60 L70,100 L130,100 Z M100,140 L70,100 M130,100 L100,140 M82,85 L118,85 M82,115 L118,115" stroke="#C2A878" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>AERA</a>
+      <nav class="tabs" aria-label="Portal"><div class="pri">${MENU.top.map(item).join('')}<button type="button" class="morebtn" id="morebtn" aria-expanded="false" aria-controls="more">More</button></div>
+        <div class="more" id="more"><div class="more-in"><div class="more-l">${[...MENU.top.filter(x => SHORT[x[0]]).map(x => item([x[0], x[1], SHORT[x[0]], x[3]], 'ph')), ...MENU.more.map(x => item(x, BAR.includes(x[0]) ? 'wide' : ''))].join('')}</div><img src="/assets/img/work/headspace/lifts.webp" alt="" loading="lazy"></div>
+          <div class="more-foot"><a class="tl" href="/" target="_blank" rel="noopener">Live website</a><button type="button" class="tl" data-signout>Sign out</button></div></div></nav>
+      <div class="acts"><button type="button" class="tl" data-find title="${/Mac|iP(hone|ad)/.test(navigator.platform || '') ? '⌘' : 'Ctrl '}K">Find</button><button type="button" class="tl" id="signout" data-signout>Sign out</button></div></header>
+    <div class="bottom" role="navigation" aria-label="Main screens">${[...BAR, 'more'].map(id =>
+      `<button type="button" data-go="${id}"${id === current ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[id]}</svg>${id === 'more' ? 'More' : ALL.find(x => x[0] === id)[1]}</button>`).join('')}</div>
     <dialog class="finder" id="finder" aria-label="Find"><input id="finder-q" type="search" placeholder="Find a job, meeting, lead or screen" autocomplete="off" aria-controls="finder-list"><ul id="finder-list" role="listbox"></ul></dialog>`;
     document.currentScript.insertAdjacentHTML('beforebegin', html);
-    paintTheme(saved());
     try { ['today', 'leads', 'jobs'].forEach(id => badge(id, sessionStorage.getItem(COUNT + id))); } catch {}
 
-    document.getElementById('themebtn').onclick = () => {
-      const t = root.dataset.theme === 'light' ? 'dark' : 'light';
-      try { localStorage.setItem(KEY, t); } catch {}
-      paintTheme(t);
-    };
-    document.getElementById('signout').onclick = () => {
+    document.querySelectorAll('[data-signout]').forEach(b => b.onclick = () => {
       document.cookie = 'aera_portal=; Path=/portal; Max-Age=0; SameSite=Lax; Secure';
       location.reload();
-    };
-    document.querySelector('.side .mk').onclick = e => { if (here){ e.preventDefault(); go('today'); } };
+    });
+    document.querySelector('.top .mk').onclick = e => { if (here){ e.preventDefault(); go('week'); } };
+    document.getElementById('morebtn').onclick = () => menu(!document.body.classList.contains('menu-open'));
+    document.addEventListener('click', e => { if (innerWidth > 900 && !e.target.closest('nav.tabs')) menu(false); });
     document.querySelector('nav.tabs').addEventListener('click', e => { if (e.target.closest('[data-nav]')) menu(false); });
     document.querySelector('.bottom').onclick = e => {
       const b = e.target.closest('[data-go]'); if (!b) return;
@@ -71,7 +62,9 @@ window.AeraShell = (() => {
     });
     wireFinder();
   }
-  const menu = on => document.body.classList.toggle('menu-open', on);
+  const menu = on => { document.body.classList.toggle('menu-open', on); document.getElementById('morebtn').setAttribute('aria-expanded', String(on)); };
+  // The one-line status under a screen's name in More.
+  function note(id, text){ const el = document.querySelector(`.more-l [data-nav="${id}"] small`); if (el && text) el.textContent = text; }
   function go(hash){
     if (!isPortal()){ location.href = '/portal/#' + hash; return; }
     const tab = document.querySelector(`nav.tabs button[data-tab="${hash}"]`);
@@ -81,6 +74,7 @@ window.AeraShell = (() => {
   }
   function current(id){
     document.querySelectorAll('nav.tabs [data-nav]').forEach(b => b.dataset.nav === id ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+    document.getElementById('morebtn').classList.toggle('on', MENU.more.some(x => x[0] === id));
     const inBar = document.querySelector(`.bottom [data-go="${id}"]`) ? id : 'more';
     document.querySelectorAll('.bottom [data-go]').forEach(b => b.dataset.go === inBar ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   }
@@ -88,7 +82,7 @@ window.AeraShell = (() => {
   const COUNT = 'aera-portal-count-';
   function badge(id, n){
     try { sessionStorage.setItem(COUNT + id, n || ''); } catch {}
-    const i = document.querySelector(`nav.tabs [data-nav="${id}"] i`); if (i) i.textContent = n ? n : '';
+    document.querySelectorAll(`nav.tabs [data-nav="${id}"] i`).forEach(i => i.textContent = n || '');
     const b = document.querySelector(`.bottom [data-go="${id}"]`); if (!b) return;
     const dot = b.querySelector('i'); if (n && !dot) b.append(document.createElement('i')); else if (!n && dot) dot.remove();
   }
@@ -96,7 +90,7 @@ window.AeraShell = (() => {
   /* ---- find ---- */
   let items = [], shown = [], at = 0;
   const plain = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');   // so "cafe" finds Café
-  const screens = () => MENU.flatMap(([, l]) => l).map(([id, name, href]) => ({ name, kind: 'Screen', href, hash: id }));
+  const screens = () => ALL.map(([id, name, , href]) => ({ name, kind: 'Screen', href, hash: id }));
   const actions = [{ name: 'Add a job', kind: 'Do', hash: 'new-job' }, { name: 'Add a meeting', kind: 'Do', hash: 'new-meeting' }];
   async function openFinder(){
     const d = document.getElementById('finder'); if (d.open) return;
@@ -136,5 +130,5 @@ window.AeraShell = (() => {
     // Keep the page's own shortcuts (Escape closes a job, arrows move the week) out of here.
     d.addEventListener('keydown', e => e.stopPropagation());
   }
-  return { mount, go, current, badge };
+  return { mount, go, current, badge, note };
 })();

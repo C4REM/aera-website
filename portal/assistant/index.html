@@ -15,28 +15,28 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Portal">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="theme-color" content="#1c1c1c">
+<meta name="theme-color" content="#070605">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/portal/shell.css?v=20261221a">
-<script src="/portal/shell.js?v=20261221a"></script>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/portal/shell.css?v=20261222a">
+<script src="/portal/shell.js?v=20261222a"></script>
 <style>
 /* Leads. Menu, buttons, fields and colours come from shell.css. */
-.lede{color:var(--mute);max-width:62ch;margin:-14px 0 20px}
+.lede{margin:-8px 0 20px}
 .bar{display:flex;justify-content:space-between;gap:10px 14px;flex-wrap:wrap;align-items:center;margin:0 0 8px}
 .filters{display:flex;gap:2px;margin-left:-11px}
 .filters button{background:none;border:0;border-radius:var(--r);color:var(--dim);font:inherit;font-size:14px;padding:5px 11px;cursor:pointer}
 .filters button:hover{color:var(--text)}
-.filters button[aria-pressed="true"]{background:var(--surface2);color:var(--text);font-weight:500}
+.filters button[aria-pressed="true"]{color:var(--text);border-radius:0;box-shadow:inset 0 -1px 0 var(--gold)}
 .sum{font-size:13px;color:var(--mute)}
 .card{display:grid;grid-template-columns:minmax(190px,1fr) minmax(0,2.1fr);gap:4px 32px;padding:20px 0;border-top:1px solid var(--rule);align-items:start}
 .card>*{grid-column:2}
 .card>.head{grid-column:1;grid-row:1/span 9}
-.name{font-size:16px;font-weight:600;line-height:1.35}
+.name{font:400 28px/1.12 var(--serif)}
 .meta{font-size:13px;color:var(--mute)}
-.score{display:inline-block;font-size:12.5px;font-weight:500;border-radius:3px;padding:2px 8px;margin-top:8px;color:var(--s-ink);background:var(--s-plain)}
-.score.strong{background:var(--s-green)}.score.good{background:var(--s-yellow)}.score.medium{background:var(--s-blue)}
+.score{display:inline-block;font-size:13.5px;margin-top:7px;color:var(--dim)}
+.score.strong{color:var(--good)}.score.good{color:var(--gold)}
 .signals{color:var(--mute);font-size:13.5px}
 .text{color:var(--dim);max-width:72ch}
 .links{display:flex;gap:4px 16px;flex-wrap:wrap;font-size:13.5px}
@@ -51,9 +51,9 @@ details.imp{margin-top:34px;padding-top:16px;border-top:1px solid var(--rule)}
 details.imp summary{cursor:pointer;color:var(--dim)}
 details.imp textarea{width:100%;max-width:680px;min-height:130px;margin-top:12px;font-size:13px}
 details.imp .row{display:flex;gap:10px;align-items:center;margin-top:10px}
-.mail,.pitch{margin-top:14px;background:var(--surface);border-radius:8px;padding:16px;max-width:680px}
-.pl{font-weight:600;margin-bottom:10px;display:flex;justify-content:space-between;gap:12px}
-.pl span{font-weight:400;font-size:13px;color:var(--mute)}
+.mail,.pitch{margin-top:14px;background:var(--surface);border-radius:16px;padding:20px;max-width:680px}
+.pl{font:400 25px/1.15 var(--serif);margin-bottom:10px;display:flex;justify-content:space-between;gap:12px}
+.pl span{font:400 13px var(--sans);color:var(--mute)}
 .mail input,.mail textarea,.reveal textarea,.reveal input{width:100%}
 .mail input{margin-bottom:8px}
 .mail textarea{min-height:260px;resize:vertical;overflow:hidden;line-height:1.55}
@@ -65,13 +65,13 @@ details.imp .row{display:flex;gap:10px;align-items:center;margin-top:10px}
 .olrow a{color:inherit}
 .pimg{display:block;border-radius:6px;overflow:hidden;margin:0 0 12px}.pimg img{display:block;width:100%}
 .toast a{color:inherit;margin-left:10px}
-@media(max-width:820px){.card{grid-template-columns:minmax(0,1fr);gap:8px}.card>*,.card>.head{grid-column:1;grid-row:auto}.head{display:flex;justify-content:space-between;gap:12px}.score{margin:0;align-self:flex-start}}
+@media(max-width:900px){.card{grid-template-columns:minmax(0,1fr);gap:8px}.card>*,.card>.head{grid-column:1;grid-row:auto}.head{display:flex;justify-content:space-between;gap:12px}.score{margin:0;align-self:flex-start}}
 </style>
 </head>
 <body>
 <script>AeraShell.mount('leads')</script>
 <main class="main">
-  <div class="pagehead"><h1>Leads</h1></div>
+  <div class="pagehead"><img class="still still-leads" src="/assets/img/work/headspace/run.webp" alt=""><h1>Leads</h1></div>
   <p class="lede">Businesses worth contacting, strongest first. Pursue one and it goes into Jobs as an enquiry.</p>
 
   <div class="bar">

@@ -87,26 +87,26 @@ function loginPage(error) {
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Portal">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="theme-color" content="#1c1c1c">
+<meta name="theme-color" content="#070605">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   *{margin:0;padding:0;box-sizing:border-box}
-  body{background:#1c1c1c;color:#f0efec;font-family:Archivo,"Helvetica Neue",Arial,sans-serif;font-size:15px;line-height:1.5;
+  body{background:#070605;color:#EADFCD;font-family:Inter,-apple-system,sans-serif;font-size:15px;line-height:1.5;
     min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
   .box{width:100%;max-width:300px}
   svg{display:block;width:44px;height:44px;margin:0 0 22px -7px}
-  h1{font-size:24px;font-weight:600;font-stretch:88%;letter-spacing:-.01em;margin-bottom:20px}
-  label{display:block;color:#b9b7b2;font-size:14px;margin-bottom:6px}
-  input{width:100%;background:#2b2b2b;border:1px solid #474747;border-radius:6px;color:inherit;padding:10px 12px;font:inherit;font-size:16px;outline:none}
-  input:focus{border-color:#d3b67f}
-  button{width:100%;margin-top:12px;background:#f0efec;color:#1b1b1c;border:0;border-radius:6px;padding:11px;font:inherit;font-weight:600;cursor:pointer}
-  button:hover{background:#fff}
-  button:focus-visible,a:focus-visible{outline:2px solid #d3b67f;outline-offset:2px}
-  .err{color:#ec9584;font-size:14px;margin-top:12px;min-height:21px}
-  a.back{display:inline-block;margin-top:20px;font-size:14px;color:#a3a19c;text-underline-offset:3px}
-  a.back:hover{color:#f0efec}
+  h1{font:400 46px/1 "Cormorant Garamond",Georgia,serif;letter-spacing:-.015em;margin-bottom:20px}
+  label{display:block;color:#cbc0ad;font-size:14px;margin-bottom:6px}
+  input{width:100%;background:#1f1a15;border:1px solid #3a332b;border-radius:9px;color:inherit;padding:10px 12px;font:inherit;font-size:16px;outline:none}
+  input:focus{border-color:#cdb083}
+  button{width:100%;margin-top:12px;background:#EADFCD;color:#12100d;border:0;border-radius:999px;padding:11px;font:inherit;font-weight:500;cursor:pointer}
+  button:hover{opacity:.88}
+  button:focus-visible,a:focus-visible{outline:2px solid #cdb083;outline-offset:2px}
+  .err{color:#e8917c;font-size:14px;margin-top:12px;min-height:21px}
+  a.back{display:inline-block;margin-top:20px;font-size:14px;color:#a0968a;text-underline-offset:3px}
+  a.back:hover{color:#EADFCD}
 </style>
 </head>
 <body>

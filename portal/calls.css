@@ -15,7 +15,7 @@
 
 /* sign-in */
 #calls .cn-lock{max-width:420px;background:var(--panel);border-radius:var(--r);padding:24px}
-#calls .cn-lock h4{font-family:var(--display);font-weight:600;font-size:19px;margin-bottom:10px}
+#calls .cn-lock h4{font-family:var(--display);font-weight:400;font-size:28px;margin-bottom:10px}
 #calls .cn-lock p{color:var(--dim);font-size:13.5px;margin-bottom:18px}
 #calls .cn-lock label{margin-top:12px}
 

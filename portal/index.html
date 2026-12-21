@@ -21,24 +21,24 @@
 <meta name="theme-color" content="#060607">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/portal/shell.css?v=20261221a">
-<link rel="stylesheet" href="/portal/portal.css?v=20261221a">
-<script src="/portal/shell.js?v=20261221a"></script>
-<link rel="stylesheet" href="/portal/resources.css?v=20261221a">
-<script defer src="/portal/resources.js?v=20261217b"></script>
-<link rel="stylesheet" href="/portal/calls.css?v=20261221d">
-<script defer src="/portal/calls.js?v=20261221d"></script>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/portal/shell.css?v=20261222a">
+<link rel="stylesheet" href="/portal/portal.css?v=20261222a">
+<script src="/portal/shell.js?v=20261222a"></script>
+<link rel="stylesheet" href="/portal/resources.css?v=20261222a">
+<script defer src="/portal/resources.js?v=20261222a"></script>
+<link rel="stylesheet" href="/portal/calls.css?v=20261222a">
+<script defer src="/portal/calls.js?v=20261222a"></script>
 </head>
 <body>
-<script>AeraShell.mount('today')</script>
+<script>AeraShell.mount('week')</script>
 
 <main class="main">
   <div class="tzbar" id="tzbar" hidden></div>
 
   <!-- ================================ TODAY ================================ -->
-  <section id="today" data-screen>
-    <div class="pagehead"><h2 id="td-title">Today</h2>
+  <section id="today" data-screen hidden>
+    <div class="pagehead"><img class="still still-today" src="/assets/img/work/nfsa-memory.webp" alt="" loading="lazy"><h2 id="td-title">Today</h2>
       <button type="button" class="btn sm" id="td-newjob">Add a job</button></div>
     <div class="td-grid">
       <div>
@@ -53,36 +53,34 @@
   </section>
 
   <!-- ============================= WEEK PLANNER ============================ -->
-  <section id="week" data-screen hidden>
+  <section id="week" data-screen>
     <div id="plannerbanner" hidden class="banner"></div>
 
     <!-- one line of controls: the week is the heading, everything else is quiet -->
-    <div class="pagehead">
+    <div class="pagehead"><img class="still still-week" src="/assets/img/showreel-poster.jpg" alt="" loading="lazy">
+      <h2 class="weeklabel" id="weeklabel"></h2>
       <div class="weeknav">
-        <h2 class="weeklabel" id="weeklabel"></h2>
         <button class="nav" id="prevweek" aria-label="Previous week">&lsaquo;</button>
         <button class="nav" id="nextweek" aria-label="Next week">&rsaquo;</button>
         <button class="btn ghost sm" id="thisweek">This week</button>
-      </div>
-      <div class="wk-acts">
-        <span class="saving" id="saving">Saving&hellip;</span>
         <button class="btn ghost sm" id="awaybtn">Time away</button>
         <button class="btn ghost sm" id="teambtn">Team</button>
+        <span class="saving" id="saving">Saving&hellip;</span>
       </div>
     </div>
-    <p class="summary" id="summary"></p>
+    <p class="summary"><span id="summary"></span><button type="button" class="linkbtn" id="wk-needs" hidden></button></p>
     <div class="daypick" id="daypick" aria-label="Pick a day"></div>
 
     <div class="gridwrap" id="gridwrap"><div class="plangrid" id="plangrid"></div></div>
     <div class="wk-foot">
       <div class="legend" id="legend"></div>
-      <p class="hint">Lighter days are days someone is working. Click a day to add work, drag a strip to move it, hold <b>Option/Alt</b> to copy it.</p>
+      <p class="hint">Tap Off or Working to change a day. Click a day to add work, drag it to move it, hold <b>Option/Alt</b> to copy it.</p>
     </div>
   </section>
 
   <!-- ============================== JOB TRACKER ============================ -->
   <section id="jobs" data-screen hidden>
-    <div class="pagehead"><h2>Jobs</h2><button type="button" class="btn sm" id="newjobbtn">Add a job</button></div>
+    <div class="pagehead"><img class="still still-jobs" src="/assets/img/quote-stage.jpg" alt="" loading="lazy"><h2>Jobs</h2><button type="button" class="btn sm" id="newjobbtn">Add a job</button></div>
 
     <div id="kvbanner" hidden class="banner"></div>
 
@@ -136,7 +134,7 @@
 
   <!-- ============================== MEETINGS =============================== -->
   <section id="meetings" data-screen hidden>
-    <div class="pagehead"><h2>Meetings</h2><button type="button" class="btn sm" id="newmeetingbtn">Add a meeting</button></div>
+    <div class="pagehead"><img class="still still-meetings" src="/assets/img/work/headspace/table.webp" alt="" loading="lazy"><h2>Meetings</h2><button type="button" class="btn sm" id="newmeetingbtn">Add a meeting</button></div>
     <div id="mtbanner" hidden class="banner"></div>
     <div class="mt-layout">
       <div class="mt-list" id="mtlist"></div>
@@ -147,14 +145,14 @@
 
   <!-- ================================ MONEY ================================ -->
   <section id="calls" data-screen hidden>
-    <div class="pagehead"><h2>Calls</h2></div>
+    <div class="pagehead"><img class="still still-calls" src="/assets/img/work/warwick/phone-laptop.webp" alt="" loading="lazy"><h2>Calls</h2></div>
     <p class="lede">Upload a recording to get a transcript, notes, actions and a follow-up email. Only the people on a call can open it.</p>
     <div class="cn-tools"></div>
     <div class="cn-body"><div class="empty">Loading…</div></div>
   </section>
 
   <section id="money" data-screen hidden>
-    <div class="pagehead"><h2>Money</h2>
+    <div class="pagehead"><img class="still still-money" src="/assets/img/work/headspace/library.webp" alt="" loading="lazy"><h2>Money</h2>
       <div class="seg" id="mn-range">
         <button data-r="month" aria-pressed="false">This month</button>
         <button data-r="year" aria-pressed="true">This year</button>
@@ -170,7 +168,7 @@
 
   <!-- ============================ CHATGPT DRAFTS =========================== -->
   <section id="drafts" data-screen hidden>
-    <div class="pagehead"><h2>Drafts</h2></div>
+    <div class="pagehead"><img class="still still-drafts" src="/assets/img/work/warwick/editing-room.webp" alt="" loading="lazy"><h2>Drafts</h2></div>
     <p class="lede">Captions, replies and chasers, written by ChatGPT. Always read a draft before you use it.</p>
     <div id="gp-meter" class="gp-meter"></div>
     <div class="gp-tasks" id="gp-tasks"></div>
@@ -183,13 +181,13 @@
 
   <!-- ============================ BUSINESS PLAN ============================ -->
   <section id="plan" data-screen hidden>
-    <div class="pagehead"><h2>Business plan</h2><a class="btn ghost sm" href="https://compass-dashboard-b9q.pages.dev/" target="_blank" rel="noopener">Open Compass</a></div>
+    <div class="pagehead"><img class="still still-plan" src="/assets/img/work/headspace/floor.webp" alt="" loading="lazy"><h2>Business plan</h2><a class="btn ghost sm" href="https://compass-dashboard-b9q.pages.dev/" target="_blank" rel="noopener">Open Compass</a></div>
     <div id="pl-body"><div class="empty">Loading…</div></div>
   </section>
 
   <!-- ================================= KIT ================================= -->
   <section id="gear" data-screen hidden>
-    <div class="pagehead">
+    <div class="pagehead"><img class="still still-gear" src="/assets/img/work/method-photo.jpg" alt="" loading="lazy">
       <div><h2>Kit</h2></div>
       <div class="weeknav">
         <button class="nav" id="gr-prev" aria-label="Previous week">&lsaquo;</button>
@@ -213,7 +211,7 @@
 
   <!-- ============================= RESOURCES ============================== -->
   <section id="resources" data-screen hidden>
-    <div class="pagehead"><h2>Resources</h2></div>
+    <div class="pagehead"><img class="still still-resources" src="/assets/img/work/headspace/red.webp" alt="" loading="lazy"><h2>Resources</h2></div>
     <p class="lede">Free tools, assets and reference for editing, motion design and post.</p>
     <div class="res-toolbar" role="search" aria-label="Search editing resources">
       <div class="res-search">
@@ -257,7 +255,7 @@
 
   <!-- =============================== BRAND KIT ============================= -->
   <section id="kit" data-screen hidden>
-    <div class="pagehead"><h2>Brand kit</h2></div>
+    <div class="pagehead"><img class="still still-kit" src="/assets/img/work/live-music/music-03.webp" alt="" loading="lazy"><h2>Brand kit</h2></div>
     <p class="lede">Click a colour to copy it.</p>
 
     <h3>Colours</h3>
@@ -633,6 +631,7 @@
     form.classList.add('open'); nj.textContent = 'Close';
     setTimeout(() => $('f-client').focus(), 50);
   });
+  $('wk-needs').addEventListener('click', () => AeraShell.go('today'));
   $('td-newjob').addEventListener('click', () => AeraShell.go('new-job'));
 
   /* ---------------- moving between screens ----------------
@@ -640,7 +639,7 @@
      refresh, Back and a shared link all land in the right place. The menu
      itself comes from shell.js. */
   const tabs = document.querySelectorAll('nav.tabs button[data-tab]');
-  let screen = 'today';
+  let screen = 'week';
   function showScreen(id){
     screen = id;
     document.querySelectorAll('section[data-screen]').forEach(x => { x.hidden = x.id !== id; });
@@ -664,7 +663,7 @@
     if (k === 'meeting') return void window.dispatchEvent(new CustomEvent('aera:open-meeting', { detail: v }));
     if (k === 'new-job'){ tabFor('jobs').click(); if (!form.classList.contains('open')) nj.click(); return; }
     if (k === 'new-meeting'){ tabFor('meetings').click(); $('newmeetingbtn').click(); return; }
-    const t = tabFor(h || 'today'); if (t && screen !== t.dataset.tab) t.click();
+    const t = tabFor(h || 'week'); if (t && screen !== t.dataset.tab) t.click();
   }
   const tabFor = id => [...tabs].find(t => t.dataset.tab === id);
   window.addEventListener('hashchange', route);
@@ -706,6 +705,7 @@
   const tasksFor = (date, memberId) => tasks.filter(t => t.date === date && t.memberId === memberId);
 
 
+  const FACES = { jack: 'jack', toosh: 'toosh', vance: 'vance' };   // people with a photo in assets/img/team
   let dayShown = null;   // phone only: which day of the week is on screen
   function renderDayPick(days){
     const t = todayIso(), at = days.findIndex(d => iso(d) === t);
@@ -731,13 +731,9 @@
   function renderWeek(enter){
     const days = weekDays();
     const last = days[6];
-    // Always name BOTH months. Dropping the first one when the week sits inside
-    // a single month ("3 – 9 Aug") saved four characters and made the label look
-    // half-finished — and read as a range with a missing end at a glance.
-    $('weeklabel').textContent =
-      anchor.toLocaleDateString('en-GB',{ day:'numeric', month:'short' }) +
-      ' – ' +
-      last.toLocaleDateString('en-GB',{ day:'numeric', month:'short', year:'numeric' });
+    // "21 – 27 December", or "28 December – 3 January" when the week spans two months.
+    const mon = d => d.toLocaleDateString('en-GB', { month:'long' });
+    $('weeklabel').textContent = `${anchor.getDate()}${mon(anchor) === mon(last) ? '' : ' ' + mon(anchor)} – ${last.getDate()} ${mon(last)}${last.getFullYear() === new Date().getFullYear() ? '' : ' ' + last.getFullYear()}`;
 
     renderDayPick(days);
     renderToday();
@@ -764,7 +760,8 @@
       let weekJobs = 0;
       let cardIndex = 0;
 
-      const who = `<div class="who">
+      const face = FACES[firstName(m.name).toLowerCase()];
+      const who = `<div class="who">${face ? `<img class="pt" src="/assets/img/team/portrait-${face}.webp" alt="" width="54" height="66">` : `<span class="pt">${esc(firstName(m.name || '?')[0])}</span>`}
           <div class="tx">
             <div class="nm">${esc(m.name)}</div>
             ${m.role ? `<div class="rl">${esc(m.role)}</div>` : ''}
@@ -1462,7 +1459,7 @@
       <div class="pin">${j.priority && !jobStage ? `<span class="grip" data-grip="${esc(j.id)}" title="Drag to reorder" aria-label="Drag to reorder">⠿</span>` : ''}
         <button type="button" class="star" data-star="${esc(j.id)}" aria-pressed="${!!j.priority}" aria-label="${j.priority ? 'Unstar' : 'Star'} ${esc(j.client)}" title="${j.priority ? 'Unstar' : 'Star to keep at the top'}">${j.priority ? '★' : '☆'}</button></div>
       <div class="cl"><button type="button" class="jobclient" data-open="${esc(j.id)}">${esc(j.client)}</button>${j.type ? `<div class="ty">${esc(j.type)}</div>` : ''}</div>
-      <div class="stg"><button type="button" class="pill2" data-advance="${esc(j.id)}" title="Click to move to ${esc(ORDER[(ORDER.indexOf(j.status) + 1) % ORDER.length])}" style="--c:${JOB_COLOUR[j.status] || 'var(--s-plain)'}"><i></i>${esc(j.status)}</button></div>
+      <div class="stg"><button type="button" class="pill2" data-advance="${esc(j.id)}" title="Click to move to ${esc(ORDER[(ORDER.indexOf(j.status) + 1) % ORDER.length])}" style="--c:${JOB_COLOUR[j.status] || 'var(--s-plain)'}"><i></i>${esc(j.status)}</button><div class="trk" aria-hidden="true">${ORDER.map((_, i) => `<u class="${i <= ORDER.indexOf(j.status) ? 'on' : ''}"></u>`).join('')}</div></div>
       <div class="dt num${j.date ? '' : ' none'}">${j.date ? esc(rowDate(j.date)) : none}</div>
       <div class="tm">${j.assignee ? esc(j.assignee) : none}</div>
       <div class="fe num${j.fee ? '' : ' none'}">${j.fee ? esc(pounds(j.fee)) : none}</div>
@@ -2884,6 +2881,11 @@
     $('td-title').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
     $('fu-count').textContent = rows.length || '';
     AeraShell.badge('today', rows.length);
+    AeraShell.note('today', rows.length ? `${rows.length} thing${rows.length > 1 ? 's' : ''} need${rows.length > 1 ? '' : 's'} you` : 'Nothing waiting on you');
+    $('wk-needs').hidden = !rows.length;
+    $('wk-needs').textContent = `${rows.length} thing${rows.length > 1 ? 's' : ''} need${rows.length > 1 ? '' : 's'} you`;
+    const nextStep = ((plan && plan.milestones) || []).filter(m => !m.done && m.due).sort((a, b) => a.due.localeCompare(b.due))[0];
+    AeraShell.note('plan', nextStep && `Next, by ${shortDay(nextStep.due)}: ${nextStep.text}`);
     $('fu').innerHTML = (rows.map(([, k, w, s, a]) => `<div class="fu"><div class="k">${k}</div><div class="w">${esc(w)}${s ? `<small>${esc(s)}</small>` : ''}</div><div class="a">${a}</div></div>`).join('')
         || '<p class="quiet">Nothing is waiting on you.</p>')
       + ('Notification' in window && Notification.permission === 'default' ? '<button class="linkbtn" data-enqalerts style="margin-top:14px">Get a desktop alert when an enquiry comes in</button>' : '');
