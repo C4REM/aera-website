@@ -11,7 +11,7 @@ export const GUIDE = [
   ['handover hand over leave note end of day pass on', 'On Team now, leave a handover for the next person. They see it on their page when they start.', 'around'],
   ['away holiday exam travel off leave', 'On the Week, open the ⋯ menu and choose Time away. Pick your dates and everyone can plan round them.', 'week'],
   ['job client shoot sheet call venue proposal review', 'Open Jobs and choose the client. The shoot sheet has the call time, place and shot list, and Review holds what the client said.', 'jobs'],
-  ['meeting call minutes agenda invite', 'Meetings holds what’s booked, the notes and who’s doing what. Your actions from a meeting also show on your own page.', 'meetings'],
+  ['meeting call minutes agenda invite todo to-do action assign', 'Meetings holds what’s booked, the notes and what’s left to do. On the meeting, tap a face to give a to-do to someone, and it shows on their own page straight away. Share to-dos gives you a private link for anyone who doesn’t use the portal.', 'meetings'],
   ['event events festival screening launch ticket going', 'Events is under More. Add what’s on, where it is and who’s going, and it shows on the Week next to the shoots and on each person’s page.', 'events'],
   ['money budget spend spending cost paid owed expense', 'Money shows what’s booked, paid and owed, and the budget under it. Press Add spending next to a part of the budget when you’ve paid for something.', 'money'],
   ['recording transcript notes calls', 'Calls keeps recordings, transcripts and notes. You only see the ones shared with you.', 'calls'],

@@ -1,12 +1,13 @@
 /* ==========================================================================
-   AERA — PORTAL TO-DO LISTS (admin side, behind the portal password)
-   After a meeting, Jack assigns tasks to each attendee. Each person gets a
-   private link (/todo/#<key>) that opens only their own list — no portal
-   password needed, the long random key IS the access.
+   AERA — PORTAL TO-DO LINKS (admin side, behind the portal password)
+   Each person can have a private link (/todo/#<key>) that opens only their own
+   to-dos, with no portal password: the long random key IS the access. What's on
+   the list comes from the meetings themselves (functions/_lib/actions.js).
 
    KV:
      todo:keys        { memberId: key }           which key belongs to whom
-     todo:<memberId>  { name, key, items:[...] }  that person's list
+     todo:<memberId>  { name, key, links, items }  `links` are the files from each
+                      meeting; `items` are to-dos copied here before Dec 2026
    The repo is public, so none of this content is ever committed.
    ========================================================================== */
 
@@ -37,14 +38,10 @@ export async function onRequest({ request, env }) {
   const keys = await readJSON(kv, 'todo:keys', {});
 
   if (request.method === 'GET') {
-    // Everyone who has a list, with their open/done counts and private key.
     const people = [];
     for (const [memberId, key] of Object.entries(keys)) {
       const doc = await readJSON(kv, 'todo:' + memberId, null);
-      if (!doc) continue;
-      const items = doc.items || [];
-      people.push({ memberId, name: doc.name, key,
-        open: items.filter(i => !i.done).length, done: items.filter(i => i.done).length });
+      if (doc) people.push({ memberId, name: doc.name, key });
     }
     const settings = await readJSON(kv, 'todo:settings', {});
     return json({ people, igChat: settings.igChat || '' });
@@ -54,28 +51,17 @@ export async function onRequest({ request, env }) {
   try { body = await request.json(); } catch { return json({ error: 'Body must be JSON' }, 400); }
 
   if (request.method === 'POST') {
-    // { meeting:{id,title,date}, links:[...], people:[{memberId,name,items:[{text,links}]}] }
-    const meeting = { id: str(body.meeting && body.meeting.id, 60), title: str(body.meeting && body.meeting.title, 100), date: str(body.meeting && body.meeting.date, 10) };
-    const shared = links(body.links);
+    // { meetingId, links:[...], people:[{ memberId, name }] } makes any missing links
+    // and shares the meeting's files with each person.
+    const meetingId = str(body.meetingId, 60), shared = links(body.links);
+    if (!meetingId) return json({ error: 'Which meeting?' }, 400);
     const out = {};
     for (const p of (Array.isArray(body.people) ? body.people : []).slice(0, 20)) {
-      const memberId = str(p.memberId, 40); if (!memberId) continue;
+      const memberId = str(p && p.memberId, 40); if (!/^[\w-]+$/.test(memberId)) continue;
       const doc = await readJSON(kv, 'todo:' + memberId, null) || { items: [] };
       doc.name = str(p.name, 60) || doc.name || memberId;
-      if (!keys[memberId]) keys[memberId] = newKey();
-      doc.key = keys[memberId];
-      // Re-sending the same meeting replaces that meeting's tasks rather than
-      // duplicating them; ticks on tasks that are still there are kept.
-      const old = doc.items.filter(i => i.meetingId === meeting.id);
-      doc.items = doc.items.filter(i => i.meetingId !== meeting.id);
-      for (const it of (Array.isArray(p.items) ? p.items : []).slice(0, 60)) {
-        const text = str(it.text, 300); if (!text) continue;
-        const prev = old.find(o => o.text === text);
-        doc.items.push({ id: prev ? prev.id : crypto.randomUUID(), text, done: prev ? prev.done : false,
-          links: links(it.links), meetingId: meeting.id, meetingTitle: meeting.title, meetingDate: meeting.date });
-      }
-      doc.links = doc.links || {};
-      doc.links[meeting.id] = shared;   // the meeting's pitch decks / files, per meeting
+      doc.key = keys[memberId] = keys[memberId] || newKey();
+      doc.links = { ...doc.links, [meetingId]: shared };
       doc.updated = new Date().toISOString();
       await kv.put('todo:' + memberId, JSON.stringify(doc));
       out[memberId] = doc.key;
