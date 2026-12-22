@@ -1,5 +1,6 @@
-/* Your own page: portrait, role, best work and goals. The work underneath
-   (late, today, needs you) is drawn by paintMe() in index.html.
+/* Your own page: portrait, role, best work and goals. What's ahead of you (to
+   do, meetings, waiting on you) sits right under your name and is drawn by
+   paintMe() in index.html.
 
    Nobody has to fill it in to start: Jack, Toosh and Vance begin with what the
    public team page already says about them. The first change saves your own copy
@@ -61,15 +62,14 @@
       <div class="me-id">
         <h2 id="me-title" aria-label="${esc(ME.name)}"><span>${esc(first)}</span>${rest ? `<span>${esc(rest)}</span>` : ''}</h2>
         <p class="me-role">${P.role ? esc(P.role) : '<button type="button" class="linkbtn" data-edit="you">Add your role at Aera</button>'}${P.based ? `<span>${esc(P.based)}</span>` : ''}</p>
-        ${P.about ? `<p class="me-about">${esc(P.about)}</p>` : ''}
-        <div class="me-now"><button type="button" class="linkbtn" id="me-line" data-down>Your work</button><button type="button" class="linkbtn" data-edit="you">Edit your page</button></div>
+        <p id="me-line" role="status"></p>
       </div>`;
   }
 
   /* ---------------- best work ---------------- */
   function reel(){
     const list = P.work.filter(x => !AeraShell.gone.has('mw' + x.id));
-    $('me-reel').innerHTML = `<div class="me-h"><h3>Best work</h3><div class="me-nav"><button type="button" class="btn ghost sm" data-by="-1" aria-label="Earlier work">‹</button><button type="button" class="btn ghost sm" data-by="1" aria-label="More work">›</button><button type="button" class="btn ghost sm" data-edit="work">Add</button></div></div>
+    $('me-reel').innerHTML = `<div class="me-h"><div><h3>Best work</h3>${P.about ? `<p class="me-about">${esc(P.about)}</p>` : ''}</div><div class="me-nav"><button type="button" class="btn ghost sm" data-by="-1" aria-label="Earlier work">‹</button><button type="button" class="btn ghost sm" data-by="1" aria-label="More work">›</button><button type="button" class="btn ghost sm" data-edit="work">Add</button><button type="button" class="btn ghost sm" data-edit="you">Edit your page</button></div></div>
       ${list.length ? `<ul class="me-strip" tabindex="0" aria-label="Best work">${list.map((x, i) => `<li style="--i:${i}">
         ${x.link ? `<a href="${esc(x.link)}" target="_blank" rel="noopener">` : '<div>'}<span class="fr"><img src="${esc(x.pic)}" alt="" loading="lazy"></span><b>${esc(x.title)}</b><small>${esc(x.kind)}</small>${x.link ? '</a>' : '</div>'}
         <button type="button" class="linkbtn" data-edit="work" data-id="${esc(x.id)}" aria-label="Edit ${esc(x.title)}">Edit</button></li>`).join('')}</ul>`
@@ -155,7 +155,7 @@
         g.now = target ? Math.min(g.now, target) : 0; if (old) P.goals = P.goals.map(x => x.id === id ? g : x); else P.goals.push(g);
       }
       if (!await save('Saved')) throw 0;
-      dlg.close(); ({ you: () => { hero(); told(); }, work: reel, goal: goals })[kind]();
+      dlg.close(); ({ you: () => { hero(); reel(); told(); }, work: reel, goal: goals })[kind]();
     } catch (x) { P = JSON.parse(was); bad.textContent = x ? x.message : 'It didn’t save. Try again.'; go.disabled = false; go.textContent = 'Save'; }
   });
   dlg.addEventListener('click', e => {
@@ -170,7 +170,6 @@
   root.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.edit) return edit(b.dataset.edit, b.dataset.id);
-    if ('down' in b.dataset) return $('me-work').scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth' });
     if (b.dataset.by){ const s = root.querySelector('.me-strip'); s.scrollBy({ left: b.dataset.by * s.clientWidth * .7, behavior: calm.matches ? 'auto' : 'smooth' }); return; }
     const li = b.closest('[data-goal]'), g = li && P.goals.find(x => x.id === li.dataset.goal); if (!g) return;
     if (b.dataset.step){ g.now = Math.min(g.target, Math.max(0, g.now + +b.dataset.step)); step(li, g); }
@@ -182,7 +181,7 @@
      section opens the first time you reach it. All of it is off with reduced motion. */
   const seen = new IntersectionObserver(es => es.forEach(x => { if (x.isIntersecting){ x.target.classList.add('in'); seen.unobserve(x.target); } }), { rootMargin: '0px 0px -12% 0px' });
   const parts = ['me-reel', 'me-goals'].map($);
-  const enter = () => { if (root.hidden) return; $('me-hero').classList.remove('in'); void $('me-hero').offsetWidth; $('me-hero').classList.add('in'); parts.forEach(p => { p.classList.remove('in'); seen.unobserve(p); seen.observe(p); }); if (reel.fit) reel.fit(); };
+  const enter = () => { if (root.hidden) return; $('me-hero').classList.remove('in'); void $('me-hero').offsetWidth; $('me-hero').classList.add('in'); const a = $('me-work'); a.classList.remove('in'); void a.offsetWidth; a.classList.add('in'); clearTimeout(enter.t); enter.t = setTimeout(() => a.classList.remove('in'), 2600); parts.forEach(p => { p.classList.remove('in'); seen.unobserve(p); seen.observe(p); }); if (reel.fit) reel.fit(); };
   new MutationObserver(enter).observe(root, { attributes: true, attributeFilter: ['hidden'] });
   if (matchMedia('(hover:hover)').matches) $('me-hero').addEventListener('pointermove', e => {
     const b = $('me-hero').getBoundingClientRect();
