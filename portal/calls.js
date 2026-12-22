@@ -1,7 +1,7 @@
 /* Call Notes tab. Recordings, speaker-labelled transcripts, notes, actions and
    follow-up emails for calls with clients and leads. Every request goes to
-   /portal/api/calls, which needs a Call Notes sign-in on top of the portal
-   password, and only returns the calls shared with whoever is signed in.
+   /portal/api/calls, which needs you to be signed in as yourself, and only
+   returns the calls shared with you.
    Nothing about a call is kept in the browser after the tab closes. */
 (() => {
   'use strict';
@@ -46,7 +46,7 @@
   async function load() {
     let d;
     try { d = await api(API); } catch (e) { root.querySelector('.cn-body').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
-    if (d.locked) return renderLocked(d);
+    if (d.locked) return renderLocked();
     Object.assign(S, { me: d.me, people: d.people, calls: (d.calls || []).filter(c => !AeraShell.gone.has(c.id)), ai: d.ai, storage: d.storage });
     renderTop();
     loadLinks();
@@ -64,32 +64,14 @@
     renderFilter();
   }
 
-  /* ---------------- locked / setup ---------------- */
-  function renderLocked(d) {
+  /* ---------------- not signed in as anyone ---------------- */
+  function renderLocked() {
     S.me = null;
     root.querySelector('.cn-tools').innerHTML = '';
-    const opts = list => list.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
-    const can = d.people.filter(p => p.hasAccess);
-    root.querySelector('.cn-body').innerHTML = `<form class="cn-lock" id="cn-lock" autocomplete="off">
-      <h4>${d.setup ? 'Set up Call Notes' : 'Sign in to Call Notes'}</h4>
-      <p>${d.setup
-        ? 'Call recordings and transcripts are private, so Call Notes has its own passcode per person. You’ll be the admin: you can give the rest of the team access afterwards, and decide who sees each call.'
-        : 'Recordings and transcripts are only shared with the people on each call. Sign in with your own passcode.'}</p>
-      <label for="cn-who">${d.setup ? 'You are' : 'Name'}</label>
-      <select id="cn-who" required>${d.setup ? opts(d.people) : can.length ? opts(can) : '<option value="">Nobody has access yet</option>'}</select>
-      <label for="cn-pass">Passcode</label>
-      <input id="cn-pass" type="password" minlength="6" required autocomplete="${d.setup ? 'new-password' : 'current-password'}" placeholder="${d.setup ? 'At least 6 characters' : ''}">
-      ${d.setup ? '<label for="cn-pass2">Passcode again</label><input id="cn-pass2" type="password" minlength="6" required autocomplete="new-password">' : ''}
-      <div class="formfoot"><button class="btn" type="submit">${d.setup ? 'Set up' : 'Sign in'}</button><span class="cn-err" id="cn-err" role="alert"></span></div>
-      ${d.setup ? '' : '<p class="cn-small">No passcode? Ask Jack to give you access.</p>'}
-    </form>`;
-    $('cn-lock').addEventListener('submit', async e => {
-      e.preventDefault();
-      const pass = $('cn-pass').value;
-      if (d.setup && pass !== $('cn-pass2').value) { $('cn-err').textContent = 'The two passcodes don’t match.'; return; }
-      try { await api(API + '/auth', 'POST', { op: d.setup ? 'setup' : 'login', memberId: $('cn-who').value, passcode: pass }); load(); }
-      catch (err) { $('cn-err').textContent = err.message; }
-    });
+    root.querySelector('.cn-body').innerHTML = `<div class="cn-lock"><h4>Sign in as yourself</h4>
+      <p>Recordings and transcripts are only shared with the people on each call, so Calls needs your own sign-in, not the team password. If you had a Calls passcode, use your name and that.</p>
+      <div class="formfoot"><a class="btn" href="/portal/signin">Sign in</a></div>
+      <p class="cn-small">No passcode yet? Ask Jack for a sign-in link.</p></div>`;
   }
 
   /* ---------------- top bar ---------------- */
@@ -101,8 +83,7 @@
       <button class="btn ghost sm" type="button" data-cn="schedule">+ Schedule a call</button>
       <button class="btn sm" type="button" data-cn="new">+ New call</button>
       <span class="cn-who">${esc(firstName(S.me.id))}${S.me.admin ? ', admin' : ''}</span>
-      ${S.me.admin ? '<button class="linkbtn" type="button" data-cn="access">Team access</button>' : ''}
-      <button class="linkbtn" type="button" data-cn="signout">Sign out</button>`;
+      ${S.me.admin ? '<button class="linkbtn" type="button" data-cn="access">Team access</button>' : ''}`;
     renderFilter();
     let t;
     $('cn-q').addEventListener('input', e => { clearTimeout(t); t = setTimeout(() => search(e.target.value), 250); });
@@ -280,7 +261,7 @@
     return x ? { kind, id, name: x.name, email: x.email } : { kind: '', id: '', name: typed || '', email: '' };
   }
   const teamBoxes = (on, lockId) => `<div class="mt-ppl">${withAccess().map(p => `<label><input type="checkbox" name="cteam" value="${esc(p.id)}"${on.includes(p.id) ? ' checked' : ''}${p.id === lockId ? ' disabled' : ''}><i></i>${esc(p.name.split(' ')[0])}${p.admin ? ' <span class="cn-dim">(admin)</span>' : ''}</label>`).join('')}</div>
-    <p class="cn-small">Only these people can open it. Admins can always see every call. ${S.people.length > withAccess().length ? 'People without a Call Notes passcode aren’t listed.' : ''}</p>`;
+    <p class="cn-small">Only these people can open it. Admins can always see every call. ${S.people.length > withAccess().length ? 'People without their own sign-in aren’t listed.' : ''}</p>`;
 
   function renderNew(pre = {}) {
     S.view = 'new'; S.call = null; S.sel = null; renderList();
@@ -494,16 +475,12 @@
   /* ---- team access (admin) ---- */
   function renderAccess() {
     S.view = 'access'; S.sel = null; S.call = null; renderList();
-    $('cn-doc').innerHTML = `<div class="mt-doc"><div class="mt-head"><div><h4>Team access</h4><div class="mt-when">Who can use Call Notes. Each person signs in with their own passcode.</div></div>
+    $('cn-doc').innerHTML = `<div class="mt-doc"><div class="mt-head"><div><h4>Team access</h4><div class="mt-when">Everyone sees the calls they’re on. Admins see every call.</div></div>
       <div class="mt-acts"><button class="btn ghost sm" data-cn="cancel">Done</button></div></div>
-      <div class="cn-people">${S.people.map(p => `<form class="cn-person" data-person="${esc(p.id)}" autocomplete="off">
-        <div><b>${esc(p.name)}</b><span class="cn-small">${p.hasAccess ? (p.admin ? 'Admin' : 'Has access') : 'No access'}</span></div>
-        <input type="password" name="pass" minlength="6" autocomplete="new-password" placeholder="${p.hasAccess ? 'New passcode' : 'Give a passcode'}">
-        ${p.id === S.me.id ? '<span></span>' : `<label class="cn-check"><input type="checkbox" name="admin"${p.admin ? ' checked' : ''}> Admin</label>`}
-        <button class="btn sm" type="submit">${p.hasAccess ? 'Update' : 'Give access'}</button>
-        ${p.hasAccess && p.id !== S.me.id ? '<button class="linkbtn" type="button" data-revoke>Remove</button>' : '<span></span>'}
-      </form>`).join('')}</div>
-      <p class="cn-small">Send each person their passcode yourself, by message rather than email. A new passcode signs them out everywhere. Removing someone stops them opening any call straight away. People come from the Week planner’s team list.</p></div>`;
+      <div class="cn-people">${S.people.map(p => `<div class="cn-person"><b>${esc(p.name)}</b>${!p.hasAccess ? '<span class="cn-small">No sign-in yet</span>'
+        : p.owner || p.id === S.me.id ? '<span class="cn-small">Admin</span>'
+        : `<label class="cn-check"><input type="checkbox" data-admin="${esc(p.id)}"${p.admin ? ' checked' : ''}> Admin</label>`}</div>`).join('')}</div>
+      <p class="cn-small">Jack gives people their sign-in links from Private.</p></div>`;
   }
 
   /* ---------------- the pipeline: upload, transcribe, notes ---------------- */
@@ -650,7 +627,6 @@
     const tt = t.closest('[data-totask]'); if (tt) return makeTasks([tt.dataset.totask]);
     const da = t.closest('[data-delact]'); if (da) { S.call.notes.actions = readNotes().actions.filter(a => a.id !== da.dataset.delact); renderCall(); return saveNotesSoon(true); }
     const aa = t.closest('[data-addact]'); if (aa) { const n = readNotes(); S.call.notes = { ...S.call.notes, ...n }; S.call.notes.actions.push({ id: crypto.randomUUID(), text: '', owner: '', due: '', kind: aa.dataset.addact, done: false }); renderCall(); const rows = root.querySelectorAll('.cn-act [data-af=text]'); const last = [...rows].find(r => !r.value); if (last) last.focus(); return; }
-    const rv = t.closest('[data-revoke]'); if (rv) { const id = rv.closest('[data-person]').dataset.person; try { await api(API + '/auth', 'POST', { op: 'revoke', memberId: id }); toast('Access removed'); const d = await api(API); S.people = d.people; renderAccess(); } catch (err) { toast(err.message); } return; }
     const b = t.closest('[data-cn]'); if (!b) return;
     const act = b.dataset.cn;
     try {
@@ -669,7 +645,6 @@
       }
       if (act === 'cancel') { S.view = 'list'; S.call = null; S.sel = null; return renderMain(); }
       if (act === 'access') return renderAccess();
-      if (act === 'signout') { await api(API + '/auth', 'POST', { op: 'logout' }); S.call = null; S.sel = null; return load(); }
       if (act === 'edit') return renderEdit();
       if (act === 'canceledit') return renderCall();
       if (act === 'delete') {
@@ -731,12 +706,11 @@
       e.preventDefault();
       try { setCall((await api(`${API}/${S.call.id}`, 'PUT', { email: { subject: $('cn-esub').value, body: $('cn-ebody').value } })).call); toast('Saved'); } catch (err) { toast(err.message); }
     }
-    if (f.matches('[data-person]')) {
-      e.preventDefault();
-      const body = { op: 'grant', memberId: f.dataset.person, passcode: f.pass.value };
-      if (f.admin) body.admin = f.admin.checked;
-      try { await api(API + '/auth', 'POST', body); toast('Saved'); const d = await api(API); S.people = d.people; renderAccess(); } catch (err) { toast(err.message); }
-    }
+  });
+  root.addEventListener('change', async e => {
+    const id = e.target.dataset && e.target.dataset.admin; if (!id) return;
+    try { await api(API + '/auth', 'POST', { op: 'admin', memberId: id, admin: e.target.checked }); S.people.find(p => p.id === id).admin = e.target.checked; toast('Saved'); }
+    catch (err) { e.target.checked = !e.target.checked; toast(err.message); }
   });
   // The mailto link is built when clicked so it carries the latest edits.
   root.addEventListener('click', e => {
