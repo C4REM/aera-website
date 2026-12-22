@@ -16,6 +16,7 @@
    ========================================================================== */
 import { status, addSpend, cost } from './gpt.js';
 import { around, recentHandovers } from './team.js';
+import { readEvents } from './events.js';
 import { GUIDE, SCREENS, lookUp } from '../../_lib/guide.js';
 
 const json = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' } });
@@ -36,7 +37,7 @@ If one screen would help, end with it on its own line as [go:NAME], using one of
 /* Only what this person can already see, and only the parts that help. */
 async function facts(env, me) {
   const kv = env.PORTAL_KV;
-  const [people, planner, jobs, meetings, todos, handovers] = await Promise.all([around(env), get(kv, 'planner', {}), get(kv, 'jobs', []), get(kv, 'meetings', []), get(kv, 'todo:' + me.id, {}), recentHandovers(kv)]);
+  const [people, planner, jobs, meetings, todos, handovers, events] = await Promise.all([around(env), get(kv, 'planner', {}), get(kv, 'jobs', []), get(kv, 'meetings', []), get(kv, 'todo:' + me.id, {}), recentHandovers(kv), readEvents(kv)]);
   const who = people.find(p => p.id === me.id) || { id: me.id, name: me.id }, name = id => (people.find(p => p.id === id) || {}).name || id;
   const now = new Date(), local = tz => new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'Europe/London', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(now);
   const day = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10), mine = list => String(list || '').split(',').some(n => first(n) && first(n) === first(who.name));
@@ -48,6 +49,7 @@ async function facts(env, me) {
     list('From meetings', (todos.items || []).filter(i => !i.done).slice(0, 15).map(i => str(i.text, 200))),
     list('Jobs they’re on (client, type, stage, shoot date, people)', (Array.isArray(jobs) ? jobs : []).filter(j => j.active !== false && mine(j.assignee)).slice(0, 20).map(j => [j.client, j.type, j.status, j.date, j.assignee].filter(Boolean).join(', ').slice(0, 200))),
     list('Meetings they’re in', (Array.isArray(meetings) ? meetings : []).filter(m => m.date >= day(-1) && mine(m.attendees)).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 10).map(m => [m.date, m.time && `${m.time} ${m.tz || 'Europe/London'}`, m.title].filter(Boolean).join(', '))),
+    list('Events coming up (dates, name, place, who’s going)', events.filter(e => e.to >= day(-1) && e.from <= day(90)).sort((a, b) => a.from.localeCompare(b.from)).slice(0, 15).map(e => [e.from === e.to ? e.from : `${e.from} to ${e.to}`, e.time && `${e.time} ${e.tz || 'Europe/London'}`, e.name, e.place, e.who ? 'going: ' + e.who : 'nobody going yet', e.booked ? 'booked' : 'not booked'].filter(Boolean).join(', ').slice(0, 300))),
     list('Handovers for them', handovers.filter(h => (!h.to || h.to === me.id) && h.from !== me.id).slice(0, 8).map(h => `${name(h.from)}: ${str(h.text, 300)}`)),
     list('The team', people.map(p => [p.name, p.role, p.tz && 'local time ' + local(p.tz), p.from && `usually works ${p.from} to ${p.to}`, p.now && (p.now.state === 'on' ? 'on now: ' + p.now.text : p.now.state === 'stuck' ? 'stuck: ' + p.now.need : 'finished for now')].filter(Boolean).join(', ').slice(0, 300))),
     `How the portal works:\n${GUIDE.map(g => `- ${g[1]}${g[2] ? ' (' + g[2] + ')' : ''}`).join('\n')}`

@@ -7,7 +7,7 @@ window.AeraShell = (() => {
   // [id, name, one line for the More panel, address if it isn't part of /portal/]
   const MENU = {
     top: [['week', 'Week'], ['jobs', 'Jobs'], ['leads', 'Leads', '', '/portal/assistant/'], ['meetings', 'Meetings'], ['calls', 'Calls'], ['money', 'Money']],
-    more: [['today', 'To do', 'Everything waiting on someone'], ['around', 'Team now', 'Where everyone is and what they’re on'], ['plan', 'Business plan', 'Stages, steps and goals'], ['gear', 'Kit', 'What’s booked out, and who has it'],
+    more: [['today', 'To do', 'Everything waiting on someone'], ['events', 'Events', 'What’s on, and who’s going'], ['around', 'Team now', 'Where everyone is and what they’re on'], ['plan', 'Business plan', 'Stages, steps and goals'], ['gear', 'Kit', 'What’s booked out, and who has it'],
       ['drafts', 'Drafts', 'Captions, replies and chasers'], ['resources', 'Resources', 'Free footage, sound, fonts and tools'], ['kit', 'Brand kit', 'Colours, type and logo']]
   };
   // Who's signed in (the gate puts this in the page). Nothing with the team password.
@@ -47,7 +47,7 @@ window.AeraShell = (() => {
       <div class="acts"><button type="button" class="tl add" data-quick title="N">Add</button><button type="button" class="tl" data-find title="${/Mac|iP(hone|ad)/.test(navigator.platform || '') ? '⌘' : 'Ctrl '}K">Find</button>${!ME ? '<a class="tl" id="signout" href="/portal/signin">Sign in as you</a>' : ME.owner || ME.unconfirmed ? `<a class="tl" id="signout" href="/portal/#private">Private</a>` : ''}</div></header>
     <div class="bottom" role="navigation" aria-label="Main screens">${[...BAR, 'more'].map(id =>
       `<button type="button" data-go="${id}"${id === current ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[id]}</svg>${id === 'more' ? 'More' : ALL.find(x => x[0] === id)[1]}</button>`).join('')}</div>
-    <dialog class="finder" id="finder" aria-label="Find"><input id="finder-q" type="search" placeholder="Find a job, meeting, lead or screen" autocomplete="off" aria-controls="finder-list"><ul id="finder-list" role="listbox"></ul></dialog>`;
+    <dialog class="finder" id="finder" aria-label="Find"><input id="finder-q" type="search" placeholder="Find a job, event, meeting, lead or screen" autocomplete="off" aria-controls="finder-list"><ul id="finder-list" role="listbox"></ul></dialog>`;
     document.currentScript.insertAdjacentHTML('beforebegin', html);
     try { ['today', 'leads', 'jobs'].forEach(id => badge(id, sessionStorage.getItem(COUNT + id))); } catch {}
 
@@ -137,15 +137,16 @@ window.AeraShell = (() => {
   let items = [], shown = [], at = 0;
   const plain = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');   // so "cafe" finds Café
   const screens = () => ALL.map(([id, name, , href]) => ({ name, kind: 'Screen', href, hash: id }));
-  const actions = [{ name: 'Add work to the Week', kind: 'Do', hash: 'add' }, { name: 'Add a job', kind: 'Do', hash: 'new-job' }, { name: 'Add a meeting', kind: 'Do', hash: 'new-meeting' }];
+  const actions = [{ name: 'Add work to the Week', kind: 'Do', hash: 'add' }, { name: 'Add a job', kind: 'Do', hash: 'new-job' }, { name: 'Add an event', kind: 'Do', hash: 'new-event' }, { name: 'Add a meeting', kind: 'Do', hash: 'new-meeting' }];
   async function openFinder(){
     const d = document.getElementById('finder'); if (d.open) return;
     menu(false); items = [...screens(), ...actions]; document.getElementById('finder-q').value = ''; paint(); d.showModal();
     const get = u => fetch(u, { credentials: 'same-origin' }).then(r => r.ok ? r.json() : {}).catch(() => ({}));
-    const [j, m, l] = await Promise.all([get('/portal/api/jobs'), get('/portal/api/meetings'), get('/portal/api/leads')]);
+    const [j, m, l, v] = await Promise.all([get('/portal/api/jobs'), get('/portal/api/meetings'), get('/portal/api/leads'), get('/portal/api/events')]);
     const day = s => s ? new Date(s + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '';
     items = [...(j.jobs || []).map(x => ({ name: [x.client, x.type].filter(Boolean).join(', '), kind: x.active === false ? 'Finished job' : 'Job', hash: 'job=' + x.id })),
       ...(m.meetings || []).map(x => ({ name: [x.title, x.withName].filter(Boolean).join(', '), kind: (x.kind === 'call' ? 'Call ' : 'Meeting ') + day(x.date), hash: 'meeting=' + x.id })),
+      ...(v.events || []).map(x => ({ name: [x.name, x.place].filter(Boolean).join(', '), kind: 'Event ' + day(x.from), hash: 'event=' + x.id })),
       ...(l.leads || []).filter(x => x.status !== 'Dismissed').map(x => ({ name: x.name, kind: 'Lead', href: '/portal/assistant/#lead=' + encodeURIComponent(x.id) })),
       ...screens(), ...actions];
     paint();

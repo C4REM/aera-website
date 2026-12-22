@@ -22,24 +22,28 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/portal/shell.css?v=20261222r">
-<link rel="stylesheet" href="/portal/portal.css?v=20261222r">
-<script src="/portal/shell.js?v=20261222r"></script>
-<link rel="stylesheet" href="/portal/resources.css?v=20261222r">
-<script defer src="/portal/resources.js?v=20261222r"></script>
-<link rel="stylesheet" href="/portal/calls.css?v=20261222r">
-<script defer src="/portal/calls.js?v=20261222r"></script>
-<link rel="stylesheet" href="/portal/private.css?v=20261222r">
-<script defer src="/portal/private.js?v=20261222r"></script>
-<link rel="stylesheet" href="/portal/me.css?v=20261222r">
-<script defer src="/portal/me.js?v=20261222r"></script>
-<link rel="stylesheet" href="/portal/now.css?v=20261222r">
-<script defer src="/portal/now.js?v=20261222r"></script>
-<link rel="stylesheet" href="/portal/north.css?v=20261222r">
-<script defer src="/portal/north.js?v=20261222r"></script>
+<link rel="stylesheet" href="/portal/shell.css?v=20261222s">
+<link rel="stylesheet" href="/portal/portal.css?v=20261222s">
+<script src="/portal/shell.js?v=20261222s"></script>
+<link rel="stylesheet" href="/portal/events.css?v=20261222s">
+<script src="/portal/events.js?v=20261222s"></script>
+<link rel="stylesheet" href="/portal/budget.css?v=20261222s">
+<script src="/portal/budget.js?v=20261222s"></script>
+<link rel="stylesheet" href="/portal/resources.css?v=20261222s">
+<script defer src="/portal/resources.js?v=20261222s"></script>
+<link rel="stylesheet" href="/portal/calls.css?v=20261222s">
+<script defer src="/portal/calls.js?v=20261222s"></script>
+<link rel="stylesheet" href="/portal/private.css?v=20261222s">
+<script defer src="/portal/private.js?v=20261222s"></script>
+<link rel="stylesheet" href="/portal/me.css?v=20261222s">
+<script defer src="/portal/me.js?v=20261222s"></script>
+<link rel="stylesheet" href="/portal/now.css?v=20261222s">
+<script defer src="/portal/now.js?v=20261222s"></script>
+<link rel="stylesheet" href="/portal/north.css?v=20261222s">
+<script defer src="/portal/north.js?v=20261222s"></script>
 </head>
 <body>
-<script src="/assets/js/backdrop.js?v=20261222r"></script>
+<script src="/assets/js/backdrop.js?v=20261222s"></script>
 <script>AeraShell.mount(AeraShell.home)</script>
 
 <main class="main">
@@ -53,7 +57,7 @@
     <div id="now-me"></div>
     <div class="ahead" id="me-work">
       <section aria-labelledby="ah-do"><div class="ah-h"><h3 id="ah-do">To do</h3><button type="button" class="btn ghost sm" id="me-add">Add work</button></div><div id="me-do"><p class="quiet">Loading…</p></div></section>
-      <section aria-labelledby="ah-next"><div class="ah-h"><h3 id="ah-next">Meetings and shoots</h3></div><div id="me-next"></div></section>
+      <section aria-labelledby="ah-next"><div class="ah-h"><h3 id="ah-next">Shoots, events and meetings</h3></div><div id="me-next"></div></section>
       <section aria-labelledby="ah-needs" id="me-waiting" hidden><div class="ah-h"><h3 id="ah-needs">Waiting on you</h3><span id="me-count"></span></div><div id="me-needs"></div></section>
     </div>
     <div id="me-reel"></div>
@@ -193,6 +197,13 @@
     </details>
   </section>
 
+  <!-- =============================== EVENTS ================================ -->
+  <section id="events" data-screen hidden>
+    <div class="pagehead"><h2>Events</h2><button type="button" class="btn sm" id="ev-add">Add an event</button></div>
+    <div id="ev-form"></div>
+    <div id="ev-list"><p class="quiet">Loading…</p></div>
+  </section>
+
   <!-- ============================== MEETINGS =============================== -->
   <section id="meetings" data-screen hidden>
     <div class="pagehead"><h2>Meetings</h2><button type="button" class="btn sm" id="newmeetingbtn">Add a meeting</button></div>
@@ -221,6 +232,7 @@
       </div>
     </div>
     <div class="tiles" id="mn-tiles"></div>
+    <div id="mn-budget"></div>
     <div class="jp-grid">
       <div class="panel"><h4>Owed to Aera</h4><div id="mn-wait"></div></div>
       <div class="panel"><h4>By stage</h4><div class="bars" id="mn-bars"></div></div>
@@ -673,9 +685,9 @@
   new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1){ if (n.matches && n.matches('input[type=date]:not(.dt-pick)')) enhanceDate(n); else enhanceAll(n); } })))
     .observe(document.body, { childList: true, subtree: true });
   // While typing a time in another zone, say what it is here: "= 18:00 your time"
-  function tzHint(form, timeName, hintEl){
+  function tzHint(form, timeName, hintEl, dateName = 'date'){
     if (!Z || !form || !hintEl) return;
-    const tz = (form.elements.tz || {}).value || Z.HOME, date = (form.elements.date || {}).value || '';
+    const tz = (form.elements.tz || {}).value || Z.HOME, date = (form.elements[dateName] || {}).value || '';
     const raw = String((form.elements[timeName] || {}).value || '').trim();
     const t = /^\d{1,2}[:.]\d{2}$/.test(raw) ? raw : (typeof parseTime === 'function' ? parseTime(raw) : null);
     const c = t ? Z.conv(date, t, tz, Z.dev()) : null;
@@ -771,6 +783,7 @@
     if (jp && !closeJob()){ history.replaceState(null, '', '#job=' + encodeURIComponent(jp.id)); return; }
     if (k === 'meeting') return history.replaceState(null, '', '#meetings'), void window.dispatchEvent(new CustomEvent('aera:open-meeting', { detail: v }));
     if (k === 'new-job'){ tabFor('jobs').click(); if (!form.classList.contains('open')) nj.click(); return; }
+    if (k === 'event' || k === 'new-event'){ history.replaceState(null, '', '#events'); if (screen !== 'events') tabFor('events').click(); return eventsStart.then(() => k === 'event' ? AeraEvents.show(v) : AeraEvents.isNew()); }
     if (k === 'new-meeting'){ tabFor('meetings').click(); $('newmeetingbtn').click(); return; }
     const t = tabFor(h || AeraShell.home); if (t && screen !== t.dataset.tab) t.click();
   }
@@ -820,7 +833,7 @@
   function renderDayPick(days){
     const t = todayIso(), at = days.findIndex(d => iso(d) === t);
     if (dayShown === null) dayShown = at < 0 ? 0 : at;
-    $('daypick').innerHTML = days.map((d, i) => `<button type="button" data-pickday="${i}" aria-pressed="${i === dayShown}" class="${i === at ? 'now' : ''}${tasks.some(x => x.date === iso(d)) || shootsOn(iso(d), shownPeople()).length ? ' has' : ''}">${d.toLocaleDateString('en-GB', { weekday:'short' })}<b>${d.getDate()}</b></button>`).join('');
+    $('daypick').innerHTML = days.map((d, i) => `<button type="button" data-pickday="${i}" aria-pressed="${i === dayShown}" class="${i === at ? 'now' : ''}${tasks.some(x => x.date === iso(d)) || shootsOn(iso(d), shownPeople()).length || AeraEvents.on(iso(d), shownPeople()).length ? ' has' : ''}">${d.toLocaleDateString('en-GB', { weekday:'short' })}<b>${d.getDate()}</b></button>`).join('');
     $('plangrid').dataset.day = dayShown;
   }
   $('daypick').addEventListener('click', e => { const b = e.target.closest('[data-pickday]'); if (!b) return; dayShown = +b.dataset.pickday; renderDayPick(weekDays()); });
@@ -928,7 +941,7 @@
       return who + cells;
     }).join('');
 
-    $('plangrid').innerHTML = head + shootRow(days, visible) + body;
+    $('plangrid').innerHTML = head + shootRow(days, visible) + AeraEvents.weekRow(days.map(iso), visible) + body;
     refreshClientList();
     renderSummary();
   }
@@ -1198,6 +1211,8 @@
     const shoots = days.flatMap(d => shootsOn(iso(d), shownPeople()).map(j => { const s = sheets.get(j.id);
       return `${d.toLocaleDateString('en-GB', { weekday:'short', day:'numeric' })}: ${[j.client, s && s.call ? 'call ' + T(j.date, s.call, s.tz) : '', s && s.venue].filter(Boolean).join(', ')}`; }));
     if (shoots.length) out.push('', 'Shoots', ...shoots);
+    const evs = AeraEvents.copyLines(iso(days[0]), iso(days[days.length - 1]), shownPeople());
+    if (evs.length) out.push('', 'Events', ...evs);
     shownPeople().forEach(m => {
       const lines = [];
       days.forEach(d => {
@@ -1211,7 +1226,7 @@
     toast(await copyText(out.join('\n')) ? 'Copied, ready to paste' : 'Couldn’t copy that');
   });
 
-  /* ---- month: shoots, meetings, time away and how much work each day holds ---- */
+  /* ---- month: shoots, events, meetings, time away and how much work each day holds ---- */
   const monthStart = d => new Date(d.getFullYear(), d.getMonth(), 1, 12);
   let wkMode = 'week', moAnchor = monthStart(new Date());
   function monthDays(){
@@ -1228,13 +1243,14 @@
     $('month').innerHTML = days.slice(0, 7).map(d => `<div class="mo-h">${d.toLocaleDateString('en-GB', { weekday:'short' })}</div>`).join('') + days.map(d => {
       const k = iso(d), work = tasks.filter(x => x.date === k && !x.meetingId && people.some(m => m.id === x.memberId)).length;
       const rows = shoots.filter(j => j.date === k).map(j => `<button type="button" class="mo-e shoot" data-mojob="${esc(j.id)}" title="Shoot: ${esc(j.client)}">Shoot: ${esc(j.client)}</button>`)
+        .concat(AeraEvents.monthRows(k, people))
         .concat(meets.filter(m => m.date === k).sort((a, b) => (a.time || '').localeCompare(b.time || '')).map(m => `<button type="button" class="mo-e meet" data-momeet="${esc(m.id)}" title="${esc(m.title)}">${m.time ? esc(T(k, m.time, m.tz)) + ' ' : ''}${esc(m.title)}</button>`))
         .concat(people.filter(m => awayOn(k, m.id)).map(m => `<span class="mo-e away">${esc(firstName(m.name))} away</span>`))
         .concat(work ? [`<span class="mo-e">${work} ${work === 1 ? 'piece' : 'pieces'} of work</span>`] : []);
       return `<div class="mo-d${inMonth(d) ? '' : ' out'}${k === t ? ' now' : ''}${rows.length ? '' : ' none'}" data-moday="${k}"><b><span>${d.toLocaleDateString('en-GB', { weekday:'short' })}</span>${d.getDate()}</b>${rows.join('')}</div>`;
     }).join('');
     const here = x => x.date.startsWith(iso(moAnchor).slice(0, 7)), n = (c, one, many) => `${c} ${c === 1 ? one : many}`;
-    $('summary').textContent = `${n(shoots.filter(here).length, 'shoot', 'shoots')}, ${n(meets.filter(here).length, 'meeting', 'meetings')}. Pick a day to open its week.`;
+    $('summary').textContent = `${n(shoots.filter(here).length, 'shoot', 'shoots')}, ${n(AeraEvents.between(iso(moAnchor), iso(new Date(moAnchor.getFullYear(), moAnchor.getMonth() + 1, 0, 12)), people).length, 'event', 'events')}, ${n(meets.filter(here).length, 'meeting', 'meetings')}. Pick a day to open its week.`;
   }
   function setMode(m){
     wkMode = m;
@@ -3145,9 +3161,9 @@
     h += `<div class="gt">${esc(ty)} <span>${group.length}</span></div>`;
     group.forEach(it => {
       const lens = ty === 'Lenses';
-      h += `<div class="it"><div><b>${esc(it.name)}</b>${(lens && it.mount) || it.owner ? `<span class="meta">${lens && it.mount ? `<span class="mount">${esc(it.mount)}</span>` : ''}${it.owner ? `<small>${esc(it.owner)}’s</small>` : ''}</span>` : ''}
-        ${lens ? `<input class="mv" data-mount="${esc(it.id)}" list="mounts" maxlength="30" placeholder="Set mount" value="${esc(it.mount || '')}" aria-label="Mount for ${esc(it.name)}">` : ''}
-        <select class="mv" data-mv="${esc(it.id)}" aria-label="Move ${esc(it.name)} to another type">${GT.map(t => `<option${t === ty ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></div>
+      h += `<div class="it"><div><b>${esc(it.name)}</b><div class="sw">${(lens && it.mount) || it.owner ? `<span class="meta">${lens && it.mount ? `<span class="mount">${esc(it.mount)}</span>` : ''}${it.owner ? `<small>${esc(it.owner)}’s</small>` : ''}</span>` : ''}
+        <span class="mvs">${lens ? `<input class="mv" data-mount="${esc(it.id)}" list="mounts" maxlength="30" placeholder="Mount" value="${esc(it.mount || '')}" aria-label="Mount for ${esc(it.name)}">` : ''}
+        <select class="mv" data-mv="${esc(it.id)}" aria-label="Move ${esc(it.name)} to another type">${GT.map(t => `<option${t === ty ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></span></div></div>
         <button class="x" data-rmitem="${esc(it.id)}" title="Remove this kit" aria-label="Remove ${esc(it.name)}">×</button></div>`;
       days.forEach(d => {
         const bs = gear.bookings.filter(b => b.itemId === it.id && b.date === d);
@@ -3252,13 +3268,15 @@
     const nowMeet = meetings.filter(m => m.date === t).sort((a, b) => (a.time || '').localeCompare(b.time || ''));
     const people = members.map(m => [m, tasksFor(t, m.id).filter(x => !x.meetingId)]).filter(([, l]) => l.length);
     $('td-now').innerHTML = (shoots.filter(j => j.date === t).map(j => jobRow(j, 'Shoot')).join('')
+      + AeraEvents.on(t, members).map(e => AeraEvents.dayRow(e, 'Event')).join('')
       + nowMeet.map(m => meetRow(m, esc(m.time ? T(m.date, m.time, m.tz) : 'Today'))).join('')
       + people.map(([m, l]) => `<div class="mine"><b>${esc(firstName(m.name))}</b>${l.map(x => strip(x, m.id, t)).join('')}</div>`).join(''))
       || '<p class="quiet">Nothing booked for today.</p>';
     const next = [...shoots.filter(j => j.date > t && j.date <= end).map(j => [j.date, jobRow(j, esc(shortDay(j.date)))]),
+      ...AeraEvents.between(addDays(1), end, members).filter(e => e.from > t).map(e => [e.from + (e.time || ''), AeraEvents.dayRow(e, esc(shortDay(e.from)) + (e.time ? `<br>${esc(AeraEvents.at(e))}` : ''))]),
       ...meetings.filter(m => m.date > t && m.date <= end).map(m => [m.date + (m.time || ''), meetRow(m, esc(shortDay(m.date)) + (m.time ? `<br>${esc(T(m.date, m.time, m.tz))}` : ''))])]
       .sort((a, b) => a[0].localeCompare(b[0]));
-    $('td-next').innerHTML = next.map(x => x[1]).join('') || '<p class="quiet">No shoots or meetings booked.</p>';
+    $('td-next').innerHTML = next.map(x => x[1]).join('') || '<p class="quiet">No shoots, events or meetings booked.</p>';
   }
   // Strips on Today work like the ones on the Week: click the status to move it on, anywhere else to edit.
   const onDay = e => {
@@ -3286,7 +3304,7 @@
      What's ahead on your own page (me.js draws the portrait, best work and goals).
      One list holds everything assigned to you, wherever it came from: the Week,
      actions and to-dos from meetings, and steps in the business plan. Next to it,
-     your meetings and shoots, then whatever is waiting on you. The owner also gets
+     your shoots, events and meetings, then whatever is waiting on you. The owner also gets
      what is waiting on nobody in particular. */
   const ME = AeraShell.me, ME_API = '/portal/api/me';
   let meTodos = [], meAll = false;
@@ -3328,6 +3346,8 @@
     const when = `<div class="ah-d${e.date === todayIso() ? ' now' : ''}"><b>${esc(longDay(e.date))}</b>${e.time ? `<span>${esc(e.time)}</span>` : ''}</div>`;
     if (e.job){ const j = e.job, s = sheets.get(j.id), w = people(j.assignee);
       return `<li>${when}<div><button type="button" class="ah-open" data-openjob="${esc(j.id)}" data-tab="sheet"><b>${esc(j.client)} shoot</b><small>${esc([s && s.venue, j.type, withWho(w)].filter(Boolean).join(', '))}</small></button></div></li>`; }
+    if (e.event){ const v = e.event, w = people(v.who);
+      return `<li>${when}<div><button type="button" class="ah-open" data-event="${esc(v.id)}"><b>${esc(v.name)}</b><small>${esc([AeraEvents.days(v) > 1 ? AeraEvents.when(v) : '', v.place, withWho(w), v.booked ? '' : 'not booked yet'].filter(Boolean).join(', '))}</small></button></div>${v.link ? `<a class="btn ghost sm" href="${esc(v.link)}" target="_blank" rel="noopener">Details</a>` : ''}</li>`; }
     const m = e.meet, w = people(m.attendees);
     return `<li>${when}<div><button type="button" class="ah-open" data-fumeet="${esc(m.id)}"><b>${esc(m.title)}</b><small>${esc([m.kind === 'call' ? m.withName : '', m.joinUrl ? '' : m.location, withWho(w)].filter(Boolean).join(', '))}</small></button></div>${m.joinUrl ? `<a class="btn ghost sm" href="${esc(m.joinUrl)}" target="_blank" rel="noopener">Join</a>` : ''}</li>`;
   }
@@ -3339,11 +3359,12 @@
     const work = myWork(m), open = work.filter(x => !x.done), late = open.filter(x => x.date && x.date < t).length, left = open.filter(x => x.date === t).length;
     const live = jobs.filter(j => j.active !== false && isMine(j.assignee, [m]));
     const coming = [...live.filter(j => j.date >= t && j.date <= end && !['Shot', 'Editing', 'Delivered'].includes(j.status)).map(j => { loadSheet(j.id); const s = sheets.get(j.id); return { date: j.date, time: s && s.call ? T(j.date, s.call, s.tz) : '', job: j }; }),
+      ...AeraEvents.between(t, end, [m]).map(e => ({ date: e.from < t ? t : e.from, time: e.from < t ? '' : AeraEvents.at(e), event: e })),
       ...meetings.filter(x => x.date >= t && x.date <= end && isMine(x.attendees, [m])).map(x => ({ date: x.date, time: x.time ? T(x.date, x.time, x.tz) : '', meet: x }))]
       .sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
     // Your own actions and plan steps are already in the list, so they aren't said twice.
     const needs = needsYou().filter(r => r[5] ? isMine(r[5], [m]) && !['Action', 'Plan'].includes(r[1]) : ME.owner);
-    const first = coming[0], name = first && (first.job ? `${first.job.client} shoot` : first.meet.title);
+    const first = coming[0], name = first && (first.job ? `${first.job.client} shoot` : first.event ? first.event.name : first.meet.title);
     say0.textContent = [`${left ? `${left} ${left === 1 ? 'thing' : 'things'} to do today` : 'Nothing left to do today'}${late ? `${left ? ' and' : ', but'} ${late}\u00a0late` : ''}.`,
       first ? `${name}, ${longDay(first.date).replace(/^To/, 'to')}${first.time ? ' at ' + first.time : ''}.` : ''].filter(Boolean).join(' ');
     AeraShell.badge('me', late + left);
@@ -3623,10 +3644,11 @@
 
   // Render lazy tabs only when requested. Direct hash links open the same tab.
   function loadTabContent(tab){
-    if (tab === 'money') return renderMoney();
+    if (tab === 'money'){ AeraBudget.load(); return renderMoney(); }
     if (tab === 'plan') return loadPlan();
     if (tab === 'drafts') return loadDrafts();
     if (tab === 'gear') return loadGear();
+    if (tab === 'events') return AeraEvents.load();
     if (tab === 'today' || tab === 'me') return renderToday();
   }
   tabs.forEach(t => t.addEventListener('click', () => loadTabContent(t.dataset.tab)));
@@ -3689,7 +3711,9 @@
   const startHash = location.hash.slice(1), directTab = tabFor(startHash);
   if (directTab) showScreen(startHash);
   else if (hashJob) showScreen('jobs');
-  const plannerStart = loadPlanner().then(() => { if (screen === 'week') openWeek(); }), jobsStart = loadJobs(), meetingsStart = loadMeetings();
+  const plannerStart = loadPlanner().then(() => { if (screen === 'week') openWeek(); }), jobsStart = loadJobs(), meetingsStart = loadMeetings(),
+    eventsStart = AeraEvents.start({ api, toast, T, Z, zoneSel, parseTime, parseDate, tzHint, pplOptions, removeSoon, isMine, firstName, split: splitPpl, today: todayIso, changed: () => renderWeek() });
+  AeraBudget.start({ api, toast, parseDate, removeSoon, today: todayIso, nameOf: id => firstName((members.find(m => m.id === id) || {}).name) });
   if (screen !== 'plan') loadPlan();   // Today lists the plan steps that are due
   loadLeads();
   if (!directTab && !hashJob && startHash) meetingsStart.then(route);   // #meeting=, #new-job
