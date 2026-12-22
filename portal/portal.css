@@ -690,3 +690,12 @@ summary,.plangrid .dstate,#plan button{min-height:24px}
 #me-line{margin-top:12px}
 section[data-screen]>*:not(.pagehead){animation:soft .6s .08s backwards}
 @media(max-width:900px){.mo-d{box-shadow:none}.prilist .job{padding:20px}}
+
+/* opening the Week: the lights come up on everyone and the days settle in, left to right */
+@keyframes faces{0%{opacity:0;filter:brightness(0)}35%{opacity:1;filter:brightness(.05)}}
+@keyframes settlein{from{opacity:0;transform:translateY(12px)}}
+@keyframes across{from{transform:scaleX(0)}}
+#week.opening .who img{animation:faces 1.6s .1s cubic-bezier(.3,.1,.2,1) backwards}
+#week.opening .shoot{animation:settlein 1s .15s var(--ease) backwards}
+#week.opening .daycell{animation:settlein .8s calc(.12s + var(--c,0)*.06s) var(--ease) backwards}
+#mn-bars i{animation:across 1.1s .2s cubic-bezier(.16,1,.3,1) backwards;transform-origin:0 50%}

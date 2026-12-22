@@ -1,0 +1,113 @@
+/* Your own page. Colours, type and buttons come from shell.css. The name here is
+   the one place bigger than --t5: it's a title card. */
+.me-hero{--x:0;--y:0;position:relative;display:grid;align-items:end;min-height:min(74vh,700px);margin:-22px 0 64px;isolation:isolate}
+.me-id{position:relative;z-index:1;padding-bottom:26px;max-width:min(60%,820px)}
+.me-id h2{font-size:clamp(96px,12.2vw,196px);line-height:.8;letter-spacing:-.035em;margin:0 0 34px -.04em;animation:none;transform:translate3d(calc(var(--x)*14px),calc(var(--y)*8px),0);transition:transform 1.2s cubic-bezier(.16,1,.3,1)}
+.me-id h2 span{display:block;padding-bottom:.06em}
+.me-id h2 span+span{padding-left:.42em}
+.me-role{font:500 var(--t4)/1.2 var(--head);font-feature-settings:"lnum"}
+.me-role span{color:var(--mute);margin-left:.7em}
+.me-about{color:var(--dim);font-size:var(--t3);line-height:1.5;max-width:46ch;margin-top:10px}
+.me-now{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 26px;margin-top:22px}
+.me-now .linkbtn{white-space:normal;text-align:left}
+#me-line{padding:4px 0;color:var(--gold)}#me-line:hover{color:var(--text)}
+.me-pic{position:absolute;z-index:0;right:0;bottom:0;width:min(44%,600px);height:100%;transform:translate3d(calc(var(--x)*-26px),calc(var(--y)*-12px),0);transition:transform 1.2s cubic-bezier(.16,1,.3,1)}
+.me-pic img{position:absolute;right:0;bottom:0;width:100%;height:100%;object-fit:cover;border-radius:var(--r4)}
+.me-pic:not(.cut) img{height:94%;object-position:50% 20%}
+/* fades out at the feet, and at the sides in case the cutout runs off its picture */
+.me-pic.cut img{left:0;width:auto;margin:auto;border-radius:0;height:104%;bottom:-4%;-webkit-mask:linear-gradient(#000 74%,transparent 97%),linear-gradient(90deg,transparent,#000 13%,#000 94%,transparent);-webkit-mask-composite:source-in;mask:linear-gradient(#000 74%,transparent 97%) intersect,linear-gradient(90deg,transparent,#000 13%,#000 94%,transparent)}
+.me-pic.none button{position:absolute;inset:8% 0 0 auto;width:min(100%,440px);background:rgba(234,223,205,.055);box-shadow:var(--lit);border:0;border-radius:var(--r4);color:var(--dim);font-size:var(--t2);cursor:pointer;display:grid;place-content:center;justify-items:center;gap:14px;transition:background-color .3s}
+.me-pic.none button:hover{background:rgba(234,223,205,.085);color:var(--text)}
+.me-pic.none span{font:400 200px/.8 var(--head);color:var(--mute);opacity:.6}
+
+.me-h{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-bottom:22px}
+.me-h h3,.me-workhead h2{font:400 44px/1 var(--head);letter-spacing:-.01em;font-feature-settings:"lnum"}
+.me-nav{display:flex;gap:8px}
+.me-none{color:var(--mute);max-width:52ch}
+#me-reel,#me-goals{margin-bottom:84px}
+
+/* the reel runs off the edge of the screen */
+.me-strip{list-style:none;display:flex;gap:18px;margin:0 calc(var(--gut)*-1);padding:4px var(--gut) 6px;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding:0 var(--gut);scrollbar-width:none}
+.me-strip::-webkit-scrollbar{display:none}
+.me-strip li{flex:none;position:relative;scroll-snap-align:start}
+.me-strip :is(a,div){display:block;text-decoration:none;color:inherit}
+.me-strip .fr{display:block;height:min(44vh,400px);border-radius:var(--r3);overflow:hidden;background:rgba(234,223,205,.055)}
+.me-strip img{display:block;height:100%;width:auto;min-width:220px;max-width:min(78vw,700px);object-fit:cover;transition:transform 1.6s cubic-bezier(.16,1,.3,1)}
+.me-strip b{display:block;font:500 var(--t4)/1.15 var(--head);font-feature-settings:"lnum";margin-top:16px;padding-right:48px;transition:color .4s}
+.me-strip small{display:block;font-size:var(--t2);color:var(--mute);margin-top:3px}
+.me-strip a:hover img,.me-strip a:focus-visible img{transform:scale(1.045)}
+.me-strip a:hover b{color:var(--gold)}
+.me-strip a:focus-visible{outline-offset:4px;border-radius:var(--r3)}
+.me-strip li>.linkbtn{position:absolute;right:2px;bottom:22px;opacity:0;transition:opacity .25s}
+.me-strip li:hover>.linkbtn,.me-strip li>.linkbtn:focus-visible{opacity:1}
+@media(hover:none){.me-strip li>.linkbtn{opacity:1}}
+
+.me-goals{list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:34px 64px}
+.me-goals li{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 24px;align-items:end;padding-bottom:20px}
+.me-goals .t{background:none;border:0;padding:0;color:var(--text);text-align:left;font:400 34px/1.12 var(--head);font-feature-settings:"lnum";cursor:pointer;overflow-wrap:anywhere;transition:color .3s}
+.me-goals .t:hover{color:var(--gold)}
+.me-goals small{grid-row:2;font-size:var(--t2);color:var(--mute)}
+.me-goals .n{grid-column:2;grid-row:1/3;display:flex;align-items:center;gap:10px;color:var(--dim);white-space:nowrap}
+.me-goals .n b{font:500 34px/1 var(--head);font-feature-settings:"lnum";color:var(--text);margin-right:2px}
+.me-goals .n button:not(.linkbtn){width:34px;height:34px;border-radius:50%;background:none;border:1px solid var(--rule2);color:var(--text);font-size:var(--t3);line-height:1;cursor:pointer;transition:background-color .2s,color .2s}
+.me-goals .n button:not(.linkbtn):hover:enabled{background:var(--key);color:var(--key-text)}
+.me-goals .n button:disabled{opacity:.3;cursor:default}
+.me-goals i{position:absolute;inset:auto 0 0;height:2px;border-radius:2px;background:var(--rule)}
+.me-goals i::after{content:"";position:absolute;inset:0;border-radius:2px;background:var(--gold);transform:scaleX(var(--p));transform-origin:0 50%;transition:transform 1.1s cubic-bezier(.16,1,.3,1)}
+.me-goals .met small{color:var(--gold)}
+
+.me-workhead{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-bottom:26px;scroll-margin-top:calc(var(--top) + 30px)}
+.me-workhead h2{animation:none}
+
+.me-dlg{margin:auto;width:min(480px,calc(100vw - 28px));max-height:90vh;overflow:auto;border:0;border-radius:var(--r4);background:var(--surface);color:var(--text);padding:28px;box-shadow:var(--lit),0 24px 70px rgba(0,0,0,.5)}
+.me-dlg[open]{animation:rise .45s var(--ease)}
+.me-dlg::backdrop{background:rgba(0,0,0,.6)}
+.me-dlg h4{font:500 var(--t4)/1.1 var(--head);margin-bottom:6px}
+.me-dlg label{margin-top:14px}
+.me-dlg .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.me-pick{display:flex;gap:14px;align-items:center}
+.me-pick img{width:72px;height:72px;object-fit:cover;object-position:50% 12%;border-radius:var(--r2);background:var(--surface2);flex:none}
+.me-pick input{padding:7px}
+.me-pick ::file-selector-button{background:var(--surface3);color:var(--text);border:0;border-radius:8px;padding:6px 11px;margin-right:10px;font:inherit;cursor:pointer}
+.me-dlg .bad{color:var(--bad);margin-top:12px}.me-dlg .bad:empty{display:none}
+.me-dlg .acts{display:flex;gap:10px;align-items:center;margin-top:22px}.me-dlg [data-del]{margin-left:auto}
+
+/* movement: the lights come up, then each part opens as you reach it */
+@keyframes lights{0%{opacity:0;filter:brightness(0) blur(6px);transform:translateY(26px) scale(1.035)}30%{opacity:1;filter:brightness(.04) blur(2px)}100%{filter:none;transform:none}}
+@keyframes title{from{opacity:0;filter:blur(26px);transform:translateY(.16em)}}
+@keyframes gate{from{clip-path:inset(0 0 100% 0 round 19px)}to{clip-path:inset(0 0 0 0 round 19px)}}
+@keyframes settle{from{transform:scale(1.22)}}
+@keyframes line{from{transform:scaleX(0)}}
+.me-hero.in .me-pic>*{animation:lights 2.3s .15s cubic-bezier(.3,.1,.2,1) backwards}
+.me-hero.in h2 span{animation:title 1.5s .3s cubic-bezier(.16,1,.3,1) backwards}
+.me-hero.in h2 span+span{animation-delay:.48s}
+.me-hero.in .me-id>:not(h2){animation:soft 1s 1.05s backwards}
+.me-hero.in .me-id>.me-now{animation-delay:1.35s}
+@media(prefers-reduced-motion:no-preference){
+  :is(#me-reel,#me-goals):not(.in){opacity:0}
+}
+:is(#me-reel,#me-goals).in .me-h h3{animation:focus 1.1s cubic-bezier(.16,1,.3,1)}
+#me-reel.in .fr{animation:gate 1.15s calc(var(--i)*.12s) cubic-bezier(.7,0,.15,1) backwards}
+#me-reel.in .fr img{animation:settle 1.9s calc(var(--i)*.12s) cubic-bezier(.16,1,.3,1) backwards}
+#me-reel.in li :is(b,small){animation:soft .8s calc(.6s + var(--i)*.12s) backwards}
+#me-goals.in li{animation:soft .8s calc(var(--i)*.1s) backwards}
+#me-goals.in li i::after{animation:line 1.5s calc(.25s + var(--i)*.12s) cubic-bezier(.16,1,.3,1) backwards}
+
+@media(max-width:1180px){.me-goals{gap:30px 36px}.me-id{max-width:66%}}
+@media(max-width:900px){
+  .me-hero{display:block;min-height:0;margin:-6px calc(var(--gut)*-1) 52px;padding:0 var(--gut)}
+  .me-pic{position:relative;width:100%;height:min(54vh,430px);margin:0 auto}
+  .me-pic.cut img{height:106%;bottom:-6%}
+  .me-pic:not(.cut) img{border-radius:var(--r3);height:100%}
+  .me-pic.none{height:220px}.me-pic.none button{inset:0;width:100%}.me-pic.none span{font-size:110px}
+  .me-id{max-width:none;margin-top:-58px;padding:0}
+  .me-pic:not(.cut)+.me-id{margin-top:22px}
+  .me-id h2{font-size:clamp(68px,22.5vw,120px);margin-bottom:22px}
+  .me-id h2 span+span{padding-left:0}
+  .me-role span{display:block;margin:2px 0 0;font:400 var(--t2)/1.4 var(--sans)}
+  .me-about{font-size:var(--t2)}
+  .me-h h3,.me-workhead h2{font-size:34px}
+  #me-reel,#me-goals{margin-bottom:58px}
+  .me-strip{gap:12px}.me-strip .fr{height:230px}.me-strip img{max-width:78vw;min-width:150px}
+  .me-goals{grid-template-columns:1fr;gap:26px}.me-goals :is(.t,.n b){font-size:var(--t4)}
+}

@@ -22,27 +22,32 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/portal/shell.css?v=20261222h">
-<link rel="stylesheet" href="/portal/portal.css?v=20261222h">
-<script src="/portal/shell.js?v=20261222h"></script>
-<link rel="stylesheet" href="/portal/resources.css?v=20261222h">
-<script defer src="/portal/resources.js?v=20261222h"></script>
-<link rel="stylesheet" href="/portal/calls.css?v=20261222h">
-<script defer src="/portal/calls.js?v=20261222h"></script>
-<link rel="stylesheet" href="/portal/private.css?v=20261222h">
-<script defer src="/portal/private.js?v=20261222h"></script>
+<link rel="stylesheet" href="/portal/shell.css?v=20261222k">
+<link rel="stylesheet" href="/portal/portal.css?v=20261222k">
+<script src="/portal/shell.js?v=20261222k"></script>
+<link rel="stylesheet" href="/portal/resources.css?v=20261222k">
+<script defer src="/portal/resources.js?v=20261222k"></script>
+<link rel="stylesheet" href="/portal/calls.css?v=20261222k">
+<script defer src="/portal/calls.js?v=20261222k"></script>
+<link rel="stylesheet" href="/portal/private.css?v=20261222k">
+<script defer src="/portal/private.js?v=20261222k"></script>
+<link rel="stylesheet" href="/portal/me.css?v=20261222k">
+<script defer src="/portal/me.js?v=20261222k"></script>
 </head>
 <body>
-<script src="/assets/js/backdrop.js?v=20261222h"></script>
+<script src="/assets/js/backdrop.js?v=20261222k"></script>
 <script>AeraShell.mount(AeraShell.home)</script>
 
 <main class="main">
   <div class="tzbar" id="tzbar" hidden></div>
 
   <!-- ================================= YOU ================================= -->
+  <!-- The top of your page (portrait, best work, goals) is drawn by me.js. -->
   <section id="me" data-screen hidden>
-    <div class="pagehead"><div><h2 id="me-title"></h2><p class="lede" id="me-line"></p></div>
-      <button type="button" class="btn sm" id="me-add">Add work</button></div>
+    <div class="me-hero" id="me-hero"></div>
+    <div id="me-reel"></div>
+    <div id="me-goals"></div>
+    <div class="me-workhead" id="me-work"><h2>Your work</h2><button type="button" class="btn sm" id="me-add">Add work</button></div>
     <div class="td-grid">
       <div>
         <div id="me-late" hidden><h3>Late</h3><div class="mine"></div></div>
@@ -736,7 +741,10 @@
     screen = id;
     document.querySelectorAll('section[data-screen]').forEach(x => { x.hidden = x.id !== id; });
     AeraShell.current(id);
+    if (id === 'week' && ready) openWeek();
   }
+  // Only when the Week opens, not every time it redraws after a change.
+  function openWeek(){ const w = $('week'); w.classList.remove('opening'); void w.offsetWidth; w.classList.add('opening'); clearTimeout(openWeek.t); openWeek.t = setTimeout(() => w.classList.remove('opening'), 2000); }
   // Leaving an open job goes through closeJob, which may ask about unsaved changes.
   document.querySelector('nav.tabs').addEventListener('click', e => {
     if (!e.target.closest('[data-nav]') || !jp) return;
@@ -899,7 +907,7 @@
 
         const cards = list.map(t => strip(t, m.id, date, enter, cardIndex++)).join('');
 
-        return `<div class="${cls}" data-dow="${dow}" data-member="${esc(m.id)}" data-date="${date}">
+        return `<div class="${cls}" style="--c:${dow}" data-dow="${dow}" data-member="${esc(m.id)}" data-date="${date}">
           <button type="button" class="dstate" data-onoff="${esc(m.id)}" data-date="${date}"
                   title="${dayOff ? 'Mark' : 'Unmark'} ${esc((m.name||'').split(' ')[0])} as working on ${esc(d.toLocaleDateString('en-GB',{weekday:'long'}))}">${dayOff ? 'Off' : 'Working'}</button>
           ${aw ? `<button type="button" class="awaytag" data-away="${esc(aw.id)}" title="Away ${esc(shortDay(aw.from))}${aw.to !== aw.from ? ' to ' + esc(shortDay(aw.to)) : ''}${aw.note ? ' · ' + esc(aw.note) : ''}. Click to edit.">Away${aw.note ? `: ${esc(aw.note)}` : ''}</button>` : ''}
@@ -3265,16 +3273,16 @@
   ['fu', 'me-needs'].forEach(id => $(id).addEventListener('click', onNeed));
 
   /* ---------------- you ----------------
-     The first screen for anyone signed in as themselves: their late and coming
+     The lower half of your own page (me.js draws the top): your late and coming
      work, what's waiting on them, their shoots, meetings and jobs. The owner also
      gets whatever is waiting on nobody in particular. */
   const ME = AeraShell.me, ME_API = '/portal/api/me';
   let meTodos = [];
   function paintMe(){
     const m = meMember(); if (!ME) return;
-    const t = todayIso(), week = addDays(7), end = addDays(14), name = firstName(m ? m.name : ME.name);
-    $('me-title').textContent = name;
-    if (!m || !ready){ if (ready) $('me-line').textContent = 'You’re not on the Week’s team list, so there’s no work to show.'; return; }
+    const t = todayIso(), week = addDays(7), end = addDays(14), say0 = $('me-line');
+    if (!say0) return;   // me.js hasn't drawn the page yet; it calls back when it has
+    if (!m || !ready){ if (ready) say0.textContent = 'You’re not on the Week’s team list, so there’s no work to show.'; return; }
     const isMe = names => isMine(names, [m]);
     const work = tasks.filter(x => x.memberId === m.id && !x.meetingId);
     const late = work.filter(x => x.status !== 'Done' && x.date < t && x.date >= addDays(-30)).sort((a, b) => a.date.localeCompare(b.date));
@@ -3285,7 +3293,7 @@
     const shoot = shoots.filter(j => j.date >= t).sort((a, b) => a.date.localeCompare(b.date))[0];
     const say = [left.length ? `${left.length} ${left.length === 1 ? 'thing' : 'things'} to do today` : 'Nothing left to do today', late.length ? `${late.length} late` : '',
       shoot ? (shoot.date === t ? `you’re shooting ${shoot.client} today` : `next shoot ${shoot.client}, ${shortDay(shoot.date)}`) : ''].filter(Boolean).join(', ');
-    $('me-line').textContent = say + '.';
+    say0.textContent = say + '.';
     AeraShell.badge('me', late.length + left.length);
 
     $('me-late').hidden = !late.length;
@@ -3305,7 +3313,7 @@
     $('me-todos').lastElementChild.innerHTML = open.map(i => `<label class="me-todo"><input type="checkbox" data-metodo="${esc(i.id)}"${i.done ? ' checked' : ''}><span>${esc(i.text)}${i.meetingTitle ? `<small>${esc(i.meetingTitle)}</small>` : ''}</span></label>`).join('');
   }
   if (ME){
-    api(ME_API, 'GET').then(d => { meTodos = d.todos || []; renderToday(); }).catch(() => {});
+    window.addEventListener('aera:me', e => { if (e.detail) meTodos = e.detail.todos || []; renderToday(); });
     $('me-user').value = firstName(ME.name);
     $('me-add').addEventListener('click', openQuick);
     $('me-todos').addEventListener('change', async e => {
@@ -3618,8 +3626,7 @@
   const startHash = location.hash.slice(1), directTab = tabFor(startHash);
   if (directTab) showScreen(startHash);
   else if (hashJob) showScreen('jobs');
-  else if (AeraShell.me) showScreen('me');
-  const plannerStart = loadPlanner(), jobsStart = loadJobs(), meetingsStart = loadMeetings();
+  const plannerStart = loadPlanner().then(() => { if (screen === 'week') openWeek(); }), jobsStart = loadJobs(), meetingsStart = loadMeetings();
   if (screen !== 'plan') loadPlan();   // Today lists the plan steps that are due
   loadLeads();
   if (!directTab && !hashJob && startHash) meetingsStart.then(route);   // #meeting=, #new-job

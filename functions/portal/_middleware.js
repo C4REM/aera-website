@@ -164,7 +164,7 @@ function loginPage(error, form = 'team', links = []) {
     </svg>
     ${inner}
   </div>
-<script src="/assets/js/backdrop.js?v=20261222h"></script>
+<script src="/assets/js/backdrop.js?v=20261222k"></script>
 </body>
 </html>`;
 }
