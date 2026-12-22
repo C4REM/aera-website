@@ -6,16 +6,21 @@
    "who's working on what" overview and the pitch decks.
    ========================================================================== */
 
+import { changeActions, isCopy, isFor, readJSON } from '../_lib/actions.js';
+
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), {
     status,
     headers: { 'Content-Type': 'application/json', 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store' }
   });
 
-async function readJSON(kv, k, fallback) {
-  const raw = await kv.get(k);
-  if (!raw) return fallback;
-  try { return JSON.parse(raw); } catch { return fallback; }
+// Their to-dos from every meeting: all that's open, and what was done lately.
+function fromMeetings(meetings, name) {
+  const lately = new Date(Date.now() - 45 * 864e5).toISOString().slice(0, 10);
+  const day = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  return meetings.flatMap(m => (m.actions || []).filter(a => isFor(a.owner, name) && (!a.done || (m.date || '9') >= lately))
+    .map(a => ({ id: `m:${m.id}:${a.id}`, text: a.text + (/^\d{4}-\d\d-\d\d$/.test(a.due) ? ` (by ${day(a.due)})` : ''), plain: a.text, done: !!a.done, links: [],
+      meetingId: m.id, meetingTitle: m.title, meetingDate: m.date, attendees: m.attendees })));
 }
 
 export async function onRequest({ request, env }) {
@@ -31,6 +36,7 @@ export async function onRequest({ request, env }) {
   const doc = await readJSON(kv, 'todo:' + memberId, null);
   if (!doc) return json({ error: 'Not found' }, 404);
 
+  const meetings = await readJSON(kv, 'meetings', []);
   if (request.method === 'PUT') {
     let body; try { body = await request.json(); } catch { return json({ error: 'Bad request' }, 400); }
     if (body.sheetSeen) {
@@ -39,6 +45,15 @@ export async function onRequest({ request, env }) {
       if (!sh) return json({ error: 'No such sheet' }, 404);
       sh.seen = sh.seen || {}; sh.seen[memberId] = new Date().toISOString();
       await kv.put(sk, JSON.stringify(sh));
+      return json({ ok: true });
+    }
+    const [, mid, aid] = /^m:([^:]+):(.+)$/.exec(String(body.id)) || [];
+    if (aid) {   // only their own to-dos, and only the tick
+      const m = meetings.find(x => x.id === mid), a = m && (m.actions || []).find(x => x.id === aid);
+      if (!a || !isFor(a.owner, doc.name)) return json({ error: 'No such task' }, 404);
+      m.actions = await changeActions(kv, m, [{ id: aid, done: !!body.done }]);
+      m.updated = new Date().toISOString();
+      await kv.put('meetings', JSON.stringify(meetings));
       return json({ ok: true });
     }
     const it = (doc.items || []).find(i => i.id === body.id);
@@ -51,12 +66,24 @@ export async function onRequest({ request, env }) {
 
   if (request.method !== 'GET') return json({ error: 'Not supported' }, 405);
 
-  // Who's working on what: everyone's open tasks + the jobs they're on.
+  // An older copy of a to-do gives way to the meeting's own entry, and keeps its tick.
+  const listFor = d => {
+    const mine = fromMeetings(meetings, d.name), rest = [];
+    for (const i of d.items || []) {
+      const a = mine.find(x => isCopy(i, x.meetingId, x.plain));
+      if (a) { a.done = a.done || i.done; a.links = i.links || []; } else rest.push(i);
+    }
+    return [...mine, ...rest];
+  };
+
+  // Who's working on what: everyone's open tasks + the jobs they're on. To-dos
+  // from a meeting only show to the people who were in it.
   const team = [];
   for (const id of Object.keys(keys)) {
     const d = id === memberId ? doc : await readJSON(kv, 'todo:' + id, null);
     if (!d) continue;
-    team.push({ name: d.name, me: id === memberId, tasks: (d.items || []).filter(i => !i.done).map(i => i.text) });
+    team.push({ name: d.name, me: id === memberId, tasks: listFor(d)
+      .filter(i => !i.done && (id === memberId || !i.plain || isFor(i.attendees, doc.name))).map(i => i.text) });
   }
   const jobs = (await readJSON(kv, 'jobs', [])).filter(j => j.active !== false);
   team.forEach(t => {
@@ -92,5 +119,5 @@ export async function onRequest({ request, env }) {
   }
   sheets.sort((a, b) => String(a.date || '9').localeCompare(String(b.date || '9')));
 
-  return json({ name: doc.name, items: doc.items || [], team, files, sheets, updated: doc.updated });
+  return json({ name: doc.name, items: listFor(doc).map(({ plain, attendees, ...i }) => i), team, files, sheets, updated: doc.updated });
 }

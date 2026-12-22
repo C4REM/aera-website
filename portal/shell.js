@@ -129,7 +129,7 @@ window.AeraShell = (() => {
   }
   addEventListener('pagehide', flush);
   document.addEventListener('keydown', e => {
-    if (!waiting || !(e.metaKey || e.ctrlKey) || e.shiftKey || e.key.toLowerCase() !== 'z' || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return;
+    if (!waiting || !(e.metaKey || e.ctrlKey) || e.shiftKey || e.key.toLowerCase() !== 'z' || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) || document.activeElement.isContentEditable) return;
     e.preventDefault(); undo();
   });
 

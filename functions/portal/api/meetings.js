@@ -10,6 +10,8 @@
    tens of meetings a year, not thousands, so reading it whole is simplest.
    ========================================================================== */
 
+import { absorb, changeActions } from '../../_lib/actions.js';
+
 const KEY = 'meetings';
 const STATUSES = ['Draft', 'Agreed'];
 /* Meetings also hold scheduled client and lead calls (kind 'call'), so the
@@ -131,12 +133,28 @@ export async function onRequest({ request, env }) {
 
   const all = await readAll(kv);
 
+  if (method === 'POST' && body.op === 'todos') {
+    // { op:'todos', id, set:[{ id, text?, owner?, due?, done? }], remove:[id] }
+    const i = all.findIndex(m => m.id === body.id);
+    if (i === -1) return json({ error: 'That meeting has gone' }, 404);
+    const set = list(body.set, 50).filter(a => a && typeof a.id === 'string' && a.id);
+    all[i] = clean({ actions: await changeActions(kv, all[i], set, list(body.remove, 50)) }, all[i]);
+    await kv.put(KEY, JSON.stringify(all));   // who attends hasn't changed, so the Week needn't
+    return json({ actions: all[i].actions });
+  }
   if (method === 'POST') {
     all.push(clean(body));
   } else if (method === 'PUT') {
     const i = all.findIndex(m => m.id === body.id);
     if (i === -1) return json({ error: 'No meeting with that id' }, 404);
+    const was = all[i].actions || [];
     all[i] = clean(body, all[i]);
+    if (body.actions !== undefined) {
+      const now = id => all[i].actions.find(a => a.id === id);
+      const same = a => { const b = now(a.id); return b && b.text === a.text && b.owner === a.owner && b.done === a.done; };
+      const ticked = await absorb(kv, all[i].id, was.filter(a => !same(a)));
+      was.forEach(a => { const b = now(a.id); if (b && b.done === a.done && ticked.has(a.id)) b.done = true; });
+    }
   } else if (method === 'DELETE') {
     const i = all.findIndex(m => m.id === body.id);
     if (i === -1) return json({ error: 'No meeting with that id' }, 404);

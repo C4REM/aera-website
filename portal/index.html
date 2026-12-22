@@ -22,28 +22,30 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/portal/shell.css?v=20261222s">
-<link rel="stylesheet" href="/portal/portal.css?v=20261222s">
-<script src="/portal/shell.js?v=20261222s"></script>
-<link rel="stylesheet" href="/portal/events.css?v=20261222s">
-<script src="/portal/events.js?v=20261222s"></script>
-<link rel="stylesheet" href="/portal/budget.css?v=20261222s">
-<script src="/portal/budget.js?v=20261222s"></script>
-<link rel="stylesheet" href="/portal/resources.css?v=20261222s">
-<script defer src="/portal/resources.js?v=20261222s"></script>
-<link rel="stylesheet" href="/portal/calls.css?v=20261222s">
-<script defer src="/portal/calls.js?v=20261222s"></script>
-<link rel="stylesheet" href="/portal/private.css?v=20261222s">
-<script defer src="/portal/private.js?v=20261222s"></script>
-<link rel="stylesheet" href="/portal/me.css?v=20261222s">
-<script defer src="/portal/me.js?v=20261222s"></script>
-<link rel="stylesheet" href="/portal/now.css?v=20261222s">
-<script defer src="/portal/now.js?v=20261222s"></script>
-<link rel="stylesheet" href="/portal/north.css?v=20261222s">
-<script defer src="/portal/north.js?v=20261222s"></script>
+<link rel="stylesheet" href="/portal/shell.css?v=20261223a">
+<link rel="stylesheet" href="/portal/portal.css?v=20261223a">
+<script src="/portal/shell.js?v=20261223a"></script>
+<link rel="stylesheet" href="/portal/events.css?v=20261223a">
+<script src="/portal/events.js?v=20261223a"></script>
+<link rel="stylesheet" href="/portal/budget.css?v=20261223a">
+<script src="/portal/budget.js?v=20261223a"></script>
+<link rel="stylesheet" href="/portal/todos.css?v=20261223a">
+<script src="/portal/todos.js?v=20261223a"></script>
+<link rel="stylesheet" href="/portal/resources.css?v=20261223a">
+<script defer src="/portal/resources.js?v=20261223a"></script>
+<link rel="stylesheet" href="/portal/calls.css?v=20261223a">
+<script defer src="/portal/calls.js?v=20261223a"></script>
+<link rel="stylesheet" href="/portal/private.css?v=20261223a">
+<script defer src="/portal/private.js?v=20261223a"></script>
+<link rel="stylesheet" href="/portal/me.css?v=20261223a">
+<script defer src="/portal/me.js?v=20261223a"></script>
+<link rel="stylesheet" href="/portal/now.css?v=20261223a">
+<script defer src="/portal/now.js?v=20261223a"></script>
+<link rel="stylesheet" href="/portal/north.css?v=20261223a">
+<script defer src="/portal/north.js?v=20261223a"></script>
 </head>
 <body>
-<script src="/assets/js/backdrop.js?v=20261222s"></script>
+<script src="/assets/js/backdrop.js?v=20261223a"></script>
 <script>AeraShell.mount(AeraShell.home)</script>
 
 <main class="main">
@@ -1136,7 +1138,7 @@
     // Week shortcuts, but never while typing or with a modal open — otherwise
     // arrowing through a date field would jump the whole board.
     const tag = (document.activeElement && document.activeElement.tagName) || '';
-    if (/^(INPUT|SELECT|TEXTAREA)$/.test(tag)) return;
+    if (/^(INPUT|SELECT|TEXTAREA)$/.test(tag) || document.activeElement.isContentEditable) return;
     if (document.querySelector('.modal:not([hidden]),dialog[open]')) return;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === 'n' || e.key === 'N'){ e.preventDefault(); return openQuick(); }
@@ -2108,11 +2110,11 @@
     if (!meetings.length){ el.innerHTML = ''; return; }
     el.innerHTML = meetings.map(m => {
       const d = mtDate(m.date);
-      const open = (m.actions || []).filter(a => !a.done).length;
+      const all = (m.actions || []).length, open = AeraTodos.left(m);
       return `<button class="mt-item" data-mt="${esc(m.id)}" aria-current="${m.id === mtSel}">
         <span class="d">${esc(d.day)}<small>${esc(d.mon)}</small></span>
         <span><span class="t" style="display:block">${esc(m.title)}</span>
-        <span class="s">${m.kind === 'call' ? 'Call' + (m.withName ? ' with ' + esc(m.withName) : '') + ', ' : ''}${open ? `${open} open action${open > 1 ? 's' : ''}` : esc(m.status)}</span></span>
+        <span class="s">${m.kind === 'call' ? 'Call' + (m.withName ? ' with ' + esc(m.withName) : '') + ', ' : ''}${open ? `${open} to do` : all ? 'All done' : esc(m.status)}</span>${all ? `<i class="g" style="--p:${(all - open) / all}"></i>` : ''}</span>
       </button>`;
     }).join('');
   }
@@ -2129,125 +2131,65 @@
   }
 
   /* ================================================================
-     TO-DO LISTS FROM A MEETING
-     Pick who does what, then each attendee gets a private link
-     (/todo/#key) showing only their tasks, who's on what, and the decks.
+     SHARING A MEETING'S TO-DOS
+     The to-dos themselves are given out on the meeting (portal/todos.js). This
+     is for people who don't use the portal: each has a private link (/todo/#key)
+     showing their own to-dos, who's on what, and the decks.
      ================================================================ */
   const TODO_API = '/portal/api/todos';
   let mtTodo = null, todoPeople = [];
   const todoUrl = key => location.origin + '/todo/#' + key;
   let igChat = '';
-  async function loadTodoPeople(){ try { const d = await api(TODO_API, 'GET'); todoPeople = d.people || []; igChat = d.igChat || ''; } catch { todoPeople = []; } }
 
   // One message with everyone's link, ready to paste into the team's Instagram GC.
   function gcMessage(){
-    const T = mtTodo; if (!T) return '';
-    const lines = T.people.map(p => { const k = (todoPeople.find(x => x.memberId === p.memberId) || {}).key;
-      return k ? `${p.name.split(' ')[0]}: ${todoUrl(k)}` : null; }).filter(Boolean);
-    if (!lines.length) return '';
-    return [`To-do lists from ${T.meeting.title} (${mtDate(T.meeting.date).long})`, 'Open yours, tick things off as you go:', '', ...lines].join('\n');
+    const { meeting: m, people } = mtTodo;
+    const lines = people.filter(p => p.key).map(p => `${firstName(p.name)}: ${todoUrl(p.key)}`);
+    return lines.length ? [`To-dos from ${m.title} (${mtDate(m.date).long})`, 'Open yours, tick things off as you go:', '', ...lines].join('\n') : '';
   }
 
-  function attendeesAsMembers(m){
-    const names = splitPpl(m.attendees);
+  // Everyone who was there, and anyone else who has been given something.
+  function todoSharers(m){
+    const names = [...splitPpl(m.attendees), ...(m.actions || []).filter(a => !a.done).flatMap(a => splitPpl(a.owner))];
     return names.map(n => {
-      const mem = members.find(x => x.name === n || first(x.name) === first(n));
+      const mem = members.find(x => first(x.name) === first(n));
       return { memberId: mem ? mem.id : first(n).replace(/[^a-z0-9]/g, ''), name: mem ? mem.name : n };
-    }).filter((p, i, arr) => p.memberId && arr.findIndex(q => q.memberId === p.memberId) === i);
+    }).filter((p, i, arr) => p.memberId && arr.findIndex(q => q.memberId === p.memberId) === i)
+      .map(p => ({ ...p, left: (m.actions || []).filter(a => !a.done && splitPpl(a.owner).some(o => first(o) === first(p.name))).length }));
   }
 
   async function openTodoPanel(m){
-    const people = attendeesAsMembers(m);
-    const ownerFor = o => { const p = people.find(x => first(x.name) === first(o)); return p ? p.memberId : ''; };
-    const tasks = (m.actions || []).filter(a => !a.done).map(a => ({ on: true, text: a.text, owner: ownerFor(a.owner), due: a.due || '' }));
-    // Open agenda points are offered too, unticked, in case some are really tasks.
-    (m.agenda || []).forEach(a => notePoints(a.notes).filter(pt => !pt.done).forEach(pt => tasks.push({ on: false, text: pt.text, owner: '', due: '' })));
-    mtTodo = { meeting: m, people, tasks, links: (m.links || []).map(l => ({ ...l, on: true })), sent: null };
+    const T = mtTodo = { meeting: m, people: todoSharers(m), ready: false };
     renderTodoPanel();
-    await loadTodoPeople(); renderTodoPanel();
-  }
-
-  function todoRow(t, i, people){
-    return `<div class="td-row${t.on ? '' : ' off'}" data-ti="${i}">
-      <label class="td-on"><input type="checkbox" data-tk="on"${t.on ? ' checked' : ''}><i></i></label>
-      <input data-tk="text" value="${esc(t.text)}" placeholder="Task">
-      <select data-tk="owner"><option value="">Who?</option><option value="*"${t.owner === '*' ? ' selected' : ''}>Everyone</option>
-        ${people.map(p => `<option value="${esc(p.memberId)}"${t.owner === p.memberId ? ' selected' : ''}>${esc(p.name.split(' ')[0])}</option>`).join('')}</select>
-    </div>`;
+    try {
+      const { keys } = await api(TODO_API, 'POST', { meetingId: m.id, links: m.links || [], people: T.people.map(({ memberId, name }) => ({ memberId, name })) });
+      T.people.forEach(p => { p.key = keys[p.memberId]; });
+      igChat = (await api(TODO_API, 'GET')).igChat || ''; T.ready = true;
+    } catch { T.failed = true; }
+    if (mtTodo === T) renderTodoPanel();
   }
 
   function renderTodoPanel(){
     const T = mtTodo; if (!T) return;
-    const { meeting: m, people } = T;
-    const linkFor = id => (todoPeople.find(p => p.memberId === id) || {}).key;
-    const counts = id => T.tasks.filter(t => t.on && t.text.trim() && (t.owner === id || t.owner === '*')).length;
+    const { meeting: m, people } = T, msg = gcMessage();
     $('mtdoc').innerHTML = `<div class="mt-doc td-panel">
-      <div class="mt-head"><div><h4>To-do lists</h4><div class="mt-when">From ${esc(m.title)} · ${esc(mtDate(m.date).long)}</div></div>
-        <div class="mt-acts"><button class="btn ghost sm" data-mtact="todo-back">Back to minutes</button></div></div>
-      <h5>Tasks</h5>
-      <p class="td-hint">Tick the ones that are real tasks, then pick who's doing each. Actions from the minutes are ticked already; open agenda points are listed underneath in case you want them.</p>
-      <div class="td-list">${T.tasks.map((t, i) => todoRow(t, i, people)).join('')}</div>
-      <button type="button" class="mt-add" data-tdadd>+ Add task</button>
-      ${T.links.length ? `<h5>Pitch decks &amp; files</h5><p class="td-hint">Everyone gets these on their list.</p>
-        <div class="mt-ppl">${T.links.map((l, i) => `<label><input type="checkbox" data-tl="${i}"${l.on ? ' checked' : ''}><i></i>${esc(l.label || l.url)}</label>`).join('')}</div>` : ''}
-      <h5>Send to the group chat</h5>
-      ${gcMessage() ? `<div class="td-gc">
-        <pre>${esc(gcMessage())}</pre>
-        ${igChat ? `<div class="td-gcacts"><button class="btn sm" data-mtact="todo-gc">Copy &amp; open Instagram GC</button>
-          <button class="td-rot" data-mtact="todo-gc-change">Change chat</button></div>`
-        : `<div class="td-gcset"><input id="td-ig" placeholder="Paste the group chat link (instagram.com/direct/t/…)"><button class="btn ghost sm" data-mtact="todo-gc-save">Save</button></div>
-           <p class="td-hint">One-off: open the GC on instagram.com, copy the address from the browser bar, paste it here.</p>`}
-      </div>` : '<p class="td-hint">Create the lists first, then everyone\'s links appear here as one message for the GC.</p>'}
-      <h5>Who gets a list</h5>
-      <div class="td-people">${people.map(p => {
-        const key = linkFor(p.memberId);
-        return `<div class="td-person"><div><b>${esc(p.name)}</b><span>${counts(p.memberId)} task${counts(p.memberId) === 1 ? '' : 's'}</span></div>
-          ${key ? `<div class="td-link"><button class="btn ghost sm" data-mtact="todo-copy" data-text="${esc(todoUrl(key))}">Copy link</button>
-            <a class="btn ghost sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('Your Aera to-do list from ' + m.title + ': ' + todoUrl(key))}">WhatsApp</a>
-            <a class="btn ghost sm" target="_blank" rel="noopener" href="${esc(todoUrl(key))}">Open</a>
+      <div class="mt-head"><div><h4>Share the to-dos</h4><div class="mt-when">From ${esc(m.title)}, ${esc(mtDate(m.date).long)}</div></div>
+        <div class="mt-acts"><button class="btn ghost sm" data-mtact="todo-back">Back to the meeting</button></div></div>
+      <p class="td-hint">Anyone on the portal already has theirs on their own page. These private links open one person’s list without signing in, and stay up to date.</p>
+      <h5>Everyone’s link</h5>
+      <div class="td-people">${people.map(p => `<div class="td-person"><div><b>${esc(p.name)}</b><span>${p.left ? `${p.left} to do` : 'Nothing to do'}</span></div>
+          ${p.key ? `<div class="td-link"><button class="btn ghost sm" data-mtact="todo-copy" data-text="${esc(todoUrl(p.key))}">Copy link</button>
+            <a class="btn ghost sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('Your Aera to-dos from ' + m.title + ': ' + todoUrl(p.key))}">WhatsApp</a>
+            <a class="btn ghost sm" target="_blank" rel="noopener" href="${esc(todoUrl(p.key))}">Open</a>
             <button class="td-rot" data-mtact="todo-rotate" data-member="${esc(p.memberId)}" data-name="${esc(p.name)}" title="Make a new link; the old one stops working">New link</button></div>`
-            : '<span class="td-new">Link made when you create the lists</span>'}</div>`;
-      }).join('') || '<p class="mt-empty">Nobody is ticked as attending.</p>'}</div>
-      <div class="formfoot">
-        <button class="btn" data-mtact="todo-send">${T.sent ? 'Update lists' : 'Create lists'}</button>
-        <span class="td-note">${T.sent ? 'Lists updated. Send each person their link.' : 'Sending again for this meeting replaces its tasks, keeping anything already ticked.'}</span>
-      </div></div>`;
-  }
-
-  // keep the panel's model in sync with what's typed/picked
-  $('mtdoc').addEventListener('change', e => {
-    if (!mtTodo) return;
-    const row = e.target.closest('[data-ti]');
-    if (row){ const t = mtTodo.tasks[+row.dataset.ti]; const k = e.target.dataset.tk;
-      if (k === 'on'){ t.on = e.target.checked; row.classList.toggle('off', !t.on); }
-      if (k === 'owner') t.owner = e.target.value;
-      if (k === 'on' || k === 'owner') renderTodoPanel();
-      return; }
-    if (e.target.dataset.tl !== undefined) mtTodo.links[+e.target.dataset.tl].on = e.target.checked;
-  });
-  $('mtdoc').addEventListener('input', e => {
-    if (!mtTodo) return;
-    const row = e.target.closest('[data-ti]');
-    if (row && e.target.dataset.tk === 'text') mtTodo.tasks[+row.dataset.ti].text = e.target.value;
-  });
-  $('mtdoc').addEventListener('click', e => {
-    if (!mtTodo || !e.target.closest('[data-tdadd]')) return;
-    mtTodo.tasks.push({ on: true, text: '', owner: '', due: '' }); renderTodoPanel();
-    const rows = $('mtdoc').querySelectorAll('.td-row'); rows[rows.length - 1].querySelector('[data-tk=text]').focus();
-  });
-
-  async function sendTodos(){
-    const T = mtTodo; if (!T) return;
-    const live = T.tasks.filter(t => t.on && t.text.trim());
-    const unowned = live.filter(t => !t.owner);
-    if (unowned.length){ toast(unowned.length + ' task' + (unowned.length > 1 ? 's need' : ' needs') + ' someone'); return; }
-    const people = T.people.map(p => ({ memberId: p.memberId, name: p.name,
-      items: live.filter(t => t.owner === p.memberId || t.owner === '*').map(t => ({ text: t.text.trim() + (t.due ? ' (by ' + shortDue(t.due) + ')' : '') })) }));
-    try {
-      await api(TODO_API, 'POST', { meeting: { id: T.meeting.id, title: T.meeting.title, date: T.meeting.date },
-        links: T.links.filter(l => l.on).map(l => ({ label: l.label, url: l.url })), people });
-      T.sent = true; await loadTodoPeople(); renderTodoPanel(); toast('To-do lists ready');
-    } catch { toast('Couldn’t create the lists'); }
+            : `<span class="td-new">${T.failed ? 'Couldn’t get this link' : 'Getting the link…'}</span>`}</div>`).join('') || '<p class="mt-empty">Nobody is down as attending, and nothing has been given out yet.</p>'}</div>
+      ${msg ? `<h5>Send to the group chat</h5><div class="td-gc">
+        <pre>${esc(msg)}</pre>
+        ${igChat ? `<div class="td-gcacts"><button class="btn sm" data-mtact="todo-gc">Copy and open the Instagram chat</button>
+          <button class="td-rot" data-mtact="todo-gc-change">Change chat</button></div>`
+        : T.ready ? `<div class="td-gcset"><input id="td-ig" placeholder="Paste the group chat link (instagram.com/direct/t/…)"><button class="btn ghost sm" data-mtact="todo-gc-save">Save</button></div>
+           <p class="td-hint">Once only: open the group chat on instagram.com, copy the address from the browser bar and paste it here.</p>` : ''}
+      </div>` : ''}</div>`;
   }
 
   function renderMtDoc(){
@@ -2261,6 +2203,7 @@
     }
     const d = mtDate(m.date);
     const when = [d.long, T(m.date, m.time, m.tz), m.location].filter(Boolean).map(esc).join(', ');
+    const after = !m.date || m.date <= todayIso(), todos = '<section id="mt-todos" aria-label="To-dos"></section>';   // once it's happened, what's left comes first
     const decisions = (m.decisions || '').split('\n').map(s => s.replace(/^[-•*]\s*/, '').trim()).filter(Boolean);
     box.innerHTML = `<article class="mt-doc">
       <div class="mt-head">
@@ -2271,11 +2214,12 @@
         <div class="mt-acts">
           ${m.joinUrl ? `<a class="btn sm" style="text-decoration:none" href="${esc(m.joinUrl)}" target="_blank" rel="noopener">Join call</a>` : ''}
           ${m.callId ? `<button class="btn ghost sm" data-mtact="callnotes">Call notes</button>` : m.kind === 'call' ? `<button class="btn ghost sm" data-mtact="callnotes">In Calls</button>` : ''}
-          <button class="btn ${m.joinUrl ? 'ghost ' : ''}sm" data-mtact="todo">To-do lists</button>
+          <button class="btn ghost sm" data-mtact="todo">Share to-dos</button>
           <button class="btn ghost sm" data-mtact="copy">Copy as text</button>
           <button class="btn ghost sm" data-mtact="edit">Edit</button>
         </div>
       </div>
+      ${after ? todos : ''}
       <dl class="mt-meta">
         ${m.withName ? `<dt>With</dt><dd>${esc(m.withName)}</dd>` : ''}
         ${m.joinUrl ? `<dt>Call link</dt><dd><a class="mt-file" href="${esc(m.joinUrl)}" target="_blank" rel="noopener">${esc(m.joinUrl)}</a></dd>` : ''}
@@ -2291,15 +2235,10 @@
       <h5>Decisions</h5>
       ${decisions.length ? `<ul class="mt-dec">${decisions.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`
         : '<p class="mt-empty">None recorded yet.</p>'}
-      <h5>Actions</h5>
-      ${(m.actions || []).length ? m.actions.map(a => `<div class="mt-actrow${a.done ? ' done' : ''}">
-          <button class="tick" data-tick="${esc(a.id)}" aria-label="${a.done ? 'Mark not done' : 'Mark done'}">${a.done ? '✓' : ''}</button>
-          <span class="tx">${esc(a.text)}</span>
-          ${a.owner ? `<span class="ow">${esc(a.owner)}</span>` : '<span></span>'}
-          <span class="du">${esc(shortDue(a.due))}</span>
-        </div>`).join('') : '<p class="mt-empty">No actions yet.</p>'}
+      ${after ? '' : todos}
       <p class="mt-foot">Last saved ${esc(new Date(m.updated).toLocaleString('en-GB', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' }))}</p>
     </article>`;
+    AeraTodos.mount($('mt-todos'), m);
   }
 
   /* ---- edit form ---- */
@@ -2308,10 +2247,10 @@
       <textarea data-k="notes" placeholder="One point per line">${esc(a.notes)}</textarea>
       <button type="button" class="x" data-rm aria-label="Remove item">×</button></div>`;
   const actRow = (a = {}) => `<div class="mt-repitem act" data-id="${esc(a.id || '')}" data-done="${a.done ? 1 : ''}">
-      <input data-k="text" placeholder="Action" value="${esc(a.text)}">
-      <input data-k="owner" placeholder="Owner" list="people" value="${esc(a.owner)}">
+      <input data-k="text" placeholder="To-do" value="${esc(a.text)}">
+      <input data-k="owner" placeholder="Who" list="people" value="${esc(a.owner)}">
       <input data-k="due" type="date" value="${esc(a.due)}">
-      <button type="button" class="x" data-rm aria-label="Remove action">×</button></div>`;
+      <button type="button" class="x" data-rm aria-label="Remove to-do">×</button></div>`;
 
   const splitPpl = s => String(s || '').split(',').map(x => x.trim()).filter(Boolean);
   const first = n => (n || '').trim().split(/\s+/)[0].toLowerCase();
@@ -2378,9 +2317,9 @@
       <h5>Decisions</h5>
       <div class="mt-dec-ed" id="mtdec">${(m.decisions || '').split('\n').map(x => x.replace(/^[-•*]\s*/, '').trim()).filter(Boolean).concat(['']).map(decRow).join('')}
         <button type="button" class="mt-add" data-add="dec">+ Add decision</button></div>
-      <h5>Actions</h5>
+      <h5>To-dos</h5>
       <div class="mt-rep" id="mtacts">${(m.actions || []).map(actRow).join('')}
-        <button type="button" class="mt-add" data-add="act">+ Add action</button></div>
+        <button type="button" class="mt-add" data-add="act">+ Add to-do</button></div>
       <div class="formfoot">
         <button type="submit" class="btn">Save minutes</button>
         <button type="button" class="btn ghost" data-mtact="cancel">Cancel</button>
@@ -2436,7 +2375,7 @@
     L.push('', 'DECISIONS');
     const dec = (m.decisions || '').split('\n').filter(s => s.trim());
     L.push(...(dec.length ? dec.map(s => '- ' + s.replace(/^[-•*]\s*/, '')) : ['- None recorded']));
-    L.push('', 'ACTIONS');
+    L.push('', 'TO-DOS');
     (m.actions || []).forEach(a => L.push(`[${a.done ? 'x' : ' '}] ${a.text}${a.owner ? ' (' + a.owner + ')' : ''}${a.due ? ' by ' + shortDue(a.due) : ''}`));
     return L.join('\n');
   }
@@ -2446,7 +2385,7 @@
   async function loadMeetings(){
     try {
       const { meetings: list } = await api(MEET_API, 'GET');
-      meetings = list; mtReady = true;
+      meetings = AeraTodos.fresh(list); mtReady = true;
       // open the next upcoming meeting, else the most recent
       const today = todayIso();
       const upcoming = [...meetings].filter(m => m.date >= today).sort((a, b) => a.date.localeCompare(b.date))[0];
@@ -2470,17 +2409,17 @@
       const fresh = list.find(m => !known.has(m.id));
       if (fresh) mtSel = fresh.id;
     }
-    meetings = list; toast(msg); loadPlanner();
+    meetings = AeraTodos.fresh(list); toast(msg); loadPlanner();
     window.dispatchEvent(new CustomEvent('aera:calls-refresh-meetings'));
   }
 
   /* The Calls tab schedules client calls as meetings and links them to their
      Call Notes, so it tells this tab when the list changes or asks it to show one. */
   window.addEventListener('aera:meetings-changed', async () => {
-    try { meetings = (await api(MEET_API, 'GET')).meetings; mtReady = true; if (!meetings.some(m => m.id === mtSel)) mtSel = (meetings[0] || {}).id || null; renderMeetings(); loadPlanner(); } catch {}
+    try { meetings = AeraTodos.fresh((await api(MEET_API, 'GET')).meetings); mtReady = true; if (!meetings.some(m => m.id === mtSel)) mtSel = (meetings[0] || {}).id || null; renderMeetings(); loadPlanner(); } catch {}
   });
   window.addEventListener('aera:open-meeting', async e => {
-    if (!meetings.some(m => m.id === e.detail)){ try { meetings = (await api(MEET_API, 'GET')).meetings; mtReady = true; } catch {} }
+    if (!meetings.some(m => m.id === e.detail)){ try { meetings = AeraTodos.fresh((await api(MEET_API, 'GET')).meetings); mtReady = true; } catch {} }
     mtSel = e.detail; mtEditing = null; mtTodo = null;
     tabFor('meetings').click(); renderMeetings();
     window.scrollTo(0, 0);
@@ -2494,7 +2433,7 @@
     mtEditing = {
       title: 'Team meeting', date: todayIso(), time: '', location: '', status: 'Draft',
       attendees: teamNames().join(', '),
-      agenda: [{ title: carried.length ? 'Actions from last meeting' : 'Updates', notes: '' }, { title: 'AOB', notes: '' }],
+      agenda: [{ title: carried.length ? 'To-dos from last meeting' : 'Updates', notes: '' }, { title: 'AOB', notes: '' }],
       decisions: '', links: [], actions: carried
     };
     renderMeetings();
@@ -2548,22 +2487,11 @@
       return;
     }
 
-    const tick = e.target.closest('[data-tick]');
-    if (tick){
-      const m = meetings.find(x => x.id === mtSel); if (!m) return;
-      const a = m.actions.find(x => x.id === tick.dataset.tick); if (!a) return;
-      a.done = !a.done; renderMeetings();
-      try { await saveMeeting({ id: m.id, actions: m.actions }, a.done ? 'Action done' : 'Action reopened'); renderMtList(); }
-      catch { a.done = !a.done; renderMeetings(); toast('Save failed'); }
-      return;
-    }
-
     const act = e.target.closest('[data-mtact]'); if (!act) return;
     const m = meetings.find(x => x.id === mtSel);
     if (act.dataset.mtact === 'todo' && m){ openTodoPanel(m); return; }
     if (act.dataset.mtact === 'callnotes' && m){ window.dispatchEvent(new CustomEvent('aera:open-call', { detail: m.callId || '' })); return; }
     if (act.dataset.mtact === 'todo-back'){ mtTodo = null; renderMtDoc(); return; }
-    if (act.dataset.mtact === 'todo-send'){ sendTodos(); return; }
     if (act.dataset.mtact === 'todo-gc'){
       // Instagram can't take pre-filled text, so copy first, then open the chat to paste.
       try { await navigator.clipboard.writeText(gcMessage()); toast('Copied. Paste it in the chat'); } catch { toast('Copy the message above, then paste it'); }
@@ -2580,7 +2508,7 @@
     if (act.dataset.mtact === 'todo-copy'){ const t = act.dataset.text; navigator.clipboard.writeText(t).then(() => toast('Link copied')).catch(() => toast('Copy failed')); return; }
     if (act.dataset.mtact === 'todo-rotate'){
       if (!confirm('Make a new link for ' + act.dataset.name + '? Their old link will stop working.')) return;
-      try { await api(TODO_API, 'DELETE', { memberId: act.dataset.member }); await loadTodoPeople(); renderTodoPanel(); toast('New link made'); } catch { toast('Couldn’t do that'); }
+      try { const { key } = await api(TODO_API, 'DELETE', { memberId: act.dataset.member }); mtTodo.people.find(p => p.memberId === act.dataset.member).key = key; renderTodoPanel(); toast('New link made'); } catch { toast('Couldn’t do that'); }
       return;
     }
     if (act.dataset.mtact === 'edit' && m){ mtEditing = JSON.parse(JSON.stringify(m)); renderMtDoc(); }
@@ -3235,7 +3163,7 @@
       else if (j.status === 'Enquiry' && !j.unread && q >= 7 && q < 999) rows.push([5, 'Chase', `${j.client} has gone quiet`, `Enquiry, last touched ${q} days ago`, chase(j) + snooze(j), j.assignee]);
     });
     meetings.forEach(m => (m.actions || []).filter(a => !a.done && a.due && a.due <= t).forEach(a =>
-      rows.push([3, 'Action', a.text, `${a.owner ? a.owner + ', ' : ''}${a.due < t ? 'was due ' + shortDay(a.due) : 'due today'}`, `<button class="btn ghost sm" data-fumeet="${esc(m.id)}">Open</button>`, a.owner])));
+      rows.push([3, 'To-do', a.text, `${a.owner ? a.owner + ', ' : ''}${a.due < t ? 'was due ' + shortDay(a.due) : 'due today'}`, `<button class="btn ghost sm" data-fumeet="${esc(m.id)}">Open</button>`, a.owner])));
     ((plan && plan.milestones) || []).filter(m => !m.done && m.due && m.due <= soon).sort((a, b) => a.due.localeCompare(b.due)).forEach(m =>
       rows.push([4, 'Plan', m.text, m.due < t ? 'Was due ' + shortDay(m.due) : m.due === t ? 'Due today' : 'Due ' + shortDay(m.due), '<button class="btn ghost sm" data-fuplan>Open</button>', m.owner]));
     leads.filter(l => l.status === 'Pursuing' && l.pitchUrl && !l.jobId).forEach(l => rows.push([6, 'Pitch', `The pitch for ${l.name} is ready to send`, '', '<a class="btn ghost sm" href="/portal/assistant/#lead=' + encodeURIComponent(l.id) + '">Open</a>']));
@@ -3363,7 +3291,7 @@
       ...meetings.filter(x => x.date >= t && x.date <= end && isMine(x.attendees, [m])).map(x => ({ date: x.date, time: x.time ? T(x.date, x.time, x.tz) : '', meet: x }))]
       .sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
     // Your own actions and plan steps are already in the list, so they aren't said twice.
-    const needs = needsYou().filter(r => r[5] ? isMine(r[5], [m]) && !['Action', 'Plan'].includes(r[1]) : ME.owner);
+    const needs = needsYou().filter(r => r[5] ? isMine(r[5], [m]) && !['To-do', 'Plan'].includes(r[1]) : ME.owner);
     const first = coming[0], name = first && (first.job ? `${first.job.client} shoot` : first.event ? first.event.name : first.meet.title);
     say0.textContent = [`${left ? `${left} ${left === 1 ? 'thing' : 'things'} to do today` : 'Nothing left to do today'}${late ? `${left ? ' and' : ', but'} ${late}\u00a0late` : ''}.`,
       first ? `${name}, ${longDay(first.date).replace(/^To/, 'to')}${first.time ? ' at ' + first.time : ''}.` : ''].filter(Boolean).join(' ');
@@ -3384,8 +3312,9 @@
     const set = v => { if (x.a) x.a.done = v; if (x.todo) x.todo.done = v; paintMe(); };
     set(to);
     try {
-      if (x.todo) await api(ME_API, 'POST', { op: 'todo', id: x.todo.id, done: to });
-      if (x.a) await saveMeeting({ id: x.g.id, actions: x.g.actions }, to ? 'Done' : 'Back on your list'); else toast(to ? 'Done' : 'Back on your list');
+      if (x.a){ if (!await AeraTodos.set(x.g, x.a.id, to)){ set(!to); return renderToday(); } }   // clears any older copy too
+      else await api(ME_API, 'POST', { op: 'todo', id: x.todo.id, done: to });
+      toast(to ? 'Done' : 'Back on your list');
     } catch (e) { set(!to); toast(e.message || 'That didn’t save'); }
     renderToday();
   }
@@ -3713,6 +3642,7 @@
   else if (hashJob) showScreen('jobs');
   const plannerStart = loadPlanner().then(() => { if (screen === 'week') openWeek(); }), jobsStart = loadJobs(), meetingsStart = loadMeetings(),
     eventsStart = AeraEvents.start({ api, toast, T, Z, zoneSel, parseTime, parseDate, tzHint, pplOptions, removeSoon, isMine, firstName, split: splitPpl, today: todayIso, changed: () => renderWeek() });
+  AeraTodos.start({ root: $('mtdoc'), api, toast, parseDate, removeSoon, today: todayIso, iso, split: splitPpl, points: notePoints, members: () => members, me: ME, changed: () => { renderMtList(); renderToday(); } });
   AeraBudget.start({ api, toast, parseDate, removeSoon, today: todayIso, nameOf: id => firstName((members.find(m => m.id === id) || {}).name) });
   if (screen !== 'plan') loadPlan();   // Today lists the plan steps that are due
   loadLeads();
