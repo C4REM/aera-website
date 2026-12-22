@@ -21,18 +21,17 @@
 <meta name="theme-color" content="#060607">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans:wght@400;500;600&family=Sofia+Sans+Extra+Condensed:wght@600&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond&text=AER&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/portal/shell.css?v=20261222d">
-<link rel="stylesheet" href="/portal/portal.css?v=20261222d">
-<script src="/portal/shell.js?v=20261222d"></script>
-<link rel="stylesheet" href="/portal/resources.css?v=20261222d">
-<script defer src="/portal/resources.js?v=20261222d"></script>
-<link rel="stylesheet" href="/portal/calls.css?v=20261222d">
-<script defer src="/portal/calls.js?v=20261222d"></script>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/portal/shell.css?v=20261222e">
+<link rel="stylesheet" href="/portal/portal.css?v=20261222e">
+<script src="/portal/shell.js?v=20261222e"></script>
+<link rel="stylesheet" href="/portal/resources.css?v=20261222e">
+<script defer src="/portal/resources.js?v=20261222e"></script>
+<link rel="stylesheet" href="/portal/calls.css?v=20261222e">
+<script defer src="/portal/calls.js?v=20261222e"></script>
 </head>
 <body>
-<script src="/assets/js/backdrop.js?v=20261222d"></script>
+<script src="/assets/js/backdrop.js?v=20261222e"></script>
 <script>AeraShell.mount('week')</script>
 
 <main class="main">
@@ -814,8 +813,8 @@
     const days = weekDays();
     const last = days[6];
     // "21 – 27 December", or "28 Dec – 3 Jan" across two months. The year only when it's a long way off.
-    const split = anchor.getMonth() !== last.getMonth(), mon = d => d.toLocaleDateString('en-GB', { month: split ? 'short' : 'long' });
-    $('weeklabel').textContent = `${anchor.getDate()}${split ? ' ' + mon(anchor) : ''} – ${last.getDate()} ${mon(last)}${Math.abs(anchor - new Date()) < 150 * 864e5 ? '' : ' ' + last.getFullYear()}`;
+    const split = anchor.getMonth() !== last.getMonth(), far = Math.abs(anchor - new Date()) > 150 * 864e5, mon = d => d.toLocaleDateString('en-GB', { month: split || far ? 'short' : 'long' });
+    $('weeklabel').textContent = `${anchor.getDate()}${split ? ' ' + mon(anchor) : ''} – ${last.getDate()} ${mon(last)}${far ? ' ' + last.getFullYear() : ''}`;
 
     if (wkMode === 'week') $('thisweek').hidden = iso(anchor) === iso(startOfWeek(new Date()));
     renderDayPick(days);

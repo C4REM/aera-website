@@ -3,10 +3,9 @@
    /portal/assistant/. Screen styles live in portal.css.
 
    Near-black with the site's slow warm background (assets/js/backdrop.js) behind
-   every screen, so panels are see-through (--glass). Headings are Sofia Sans Extra
-   Condensed, the narrow letters of a film poster's credits; everything you read or
-   press is Sofia Sans. It moves off the public site's serif on purpose: Jack finds
-   that look too AI and plans to change it there as well.
+   every screen, so panels are see-through (--glass). Cream text, Cormorant
+   Garamond for headings, Inter for everything you read or press. Jack tried a
+   condensed sans with whiter text and turned it down: it looked less expensive.
 
    Five text sizes (--t1 to --t5) and no others. Three corners: --r2 for cards,
    --r for things you press or type in, --r3 for windows that open on top.
@@ -15,14 +14,14 @@
 :root{
   color-scheme:dark;
   --bg:#070605; --surface:#14110e; --glass:rgba(26,20,15,.72); --bar:rgba(9,7,6,.82); --surface2:#1f1a15; --surface3:#2c251d;
-  --rule:rgba(240,236,228,.12); --rule2:rgba(240,236,228,.26);
-  --text:#f0ece4; --dim:#cdc6ba; --mute:#a59d91;
+  --rule:rgba(234,223,205,.11); --rule2:rgba(234,223,205,.24);
+  --text:#EADFCD; --dim:#cbc0ad; --mute:#a0968a;
   --gold:#cdb083; --bad:#e8917c; --good:#a6bd9a; --blue:#a9bccf;
-  --key:#f0ece4; --key-text:#12100d;
+  --key:#EADFCD; --key-text:#12100d;
   /* stages and statuses, always with dark text when used as a fill */
   --s-plain:#d8ccb8; --s-yellow:#d9b36c; --s-blue:#9bb0c4; --s-violet:#b9a3c4; --s-green:#93ab87; --s-red:#d9705a; --s-ink:#14110e;
-  --sans:'Sofia Sans',-apple-system,'Segoe UI',sans-serif; --head:'Sofia Sans Extra Condensed','Arial Narrow',sans-serif;
-  --t1:14px; --t2:16px; --t3:19px; --t4:29px; --t5:60px;
+  --sans:'Inter',-apple-system,'Segoe UI',sans-serif; --head:'Cormorant Garamond',Georgia,serif;
+  --t1:13px; --t2:15px; --t3:18px; --t4:28px; --t5:60px;
   --r:6px; --r2:4px; --r3:10px; --gut:48px; --top:76px; --ease:cubic-bezier(.2,.8,.2,1);
   /* names the older scripts and inline styles still use */
   --obsidian:var(--bg); --panel:var(--surface); --panel2:var(--surface2); --panel3:var(--surface3);
@@ -39,7 +38,7 @@ button,input,select,textarea{font-family:inherit}
 ::selection{background:var(--s-yellow);color:var(--s-ink)}
 
 /* page heading: the name on the left, what you can do on the right */
-h1,h2{font-family:var(--head);font-size:var(--t5);line-height:1;font-weight:600;letter-spacing:-.005em}
+h1,h2{font-family:var(--head);font-size:var(--t5);line-height:1;font-weight:400;letter-spacing:-.015em;font-feature-settings:"lnum"}
 .pagehead{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px 28px;margin:18px 0 24px}
 .pagehead>div:first-child{min-width:0}
 .lede{color:var(--dim);max-width:68ch}
@@ -96,7 +95,7 @@ nav.tabs i:empty{display:none}
 body.menu-open .more{visibility:visible;opacity:1;transform:none;transition:opacity .2s,transform .25s var(--ease)}
 .more-l{display:grid;grid-template-columns:repeat(3,1fr);gap:0 44px;align-content:start}
 .more-l :is(button,a){display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--rule);color:var(--text);padding:16px 0 18px;text-decoration:none;cursor:pointer}
-.more-l b{display:block;font:600 var(--t4)/1.1 var(--head);transition:color .15s}
+.more-l b{display:block;font:500 var(--t4)/1.1 var(--head);font-feature-settings:"lnum";transition:color .15s}
 .more-l :is(button,a):hover b,.more-l [aria-current=page] b{color:var(--gold)}
 .more-l small{display:block;font-size:var(--t2);line-height:1.4;color:var(--mute);margin-top:6px}
 .more-l i,.more-l .ph{display:none}
@@ -119,7 +118,7 @@ dialog.finder::backdrop{background:rgba(0,0,0,.5)}
 
 @media(max-width:1180px){:root{--gut:28px;--t5:50px}nav.tabs .pri :is(button,a){padding-inline:10px;font-size:var(--t2)}nav.tabs .pri [aria-current=page]::after{left:10px;right:10px}.top .mk{letter-spacing:.24em;font-size:20px}}
 @media(max-width:900px){
-  :root{--gut:18px;--t4:26px;--t5:40px;--top:calc(58px + env(safe-area-inset-top,0px))}
+  :root{--gut:18px;--t4:26px;--t5:39px;--top:calc(58px + env(safe-area-inset-top,0px))}
   .top{display:flex;justify-content:space-between;padding-top:env(safe-area-inset-top,0px)}
   .pri,.top .acts #signout{display:none}
   .main{padding-top:calc(var(--top) + 6px);padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))}
@@ -137,7 +136,7 @@ dialog.finder::backdrop{background:rgba(0,0,0,.5)}
   .bottom [aria-current=page]{color:var(--text)}
   .bottom i{position:absolute;top:4px;left:calc(50% + 9px);width:7px;height:7px;border-radius:50%;background:var(--gold)}
   :is(.toast,.undo){bottom:calc(76px + env(safe-area-inset-bottom,0px))}body:has(.undo) .toast{bottom:calc(134px + env(safe-area-inset-bottom,0px))}
-  input,select,textarea{font-size:var(--t2)}
+  input,select,textarea{font-size:16px}   /* any smaller and an iPhone zooms in */
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media print{.top,.bottom{display:none}.main{padding-top:0}}
