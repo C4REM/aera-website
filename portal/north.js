@@ -30,8 +30,8 @@ window.AeraNorth = (() => {
   const badge = () => { const n = waiting(); btn.querySelector('i').textContent = n || ''; btn.setAttribute('aria-label', n ? `Ask North, ${n} ${ME.owner ? 'waiting for you' : 'new from Jack'}` : 'Ask North'); };
   const screen = () => { const s = [...document.querySelectorAll('section[data-screen]')].find(x => !x.hidden); return s ? s.id : 'leads'; };
   const START = { week: ['What should I do first?', 'How do I add work?'], me: ['What should I do first?', 'I’m stuck, what now?'], around: ['Who’s around right now?', 'What makes a good handover?'], jobs: ['What’s on a shoot sheet?', 'What jobs am I on?'],
-    meetings: ['When’s my next meeting?', 'How do I share minutes?'], gear: ['How do I book kit?'], leads: ['How do leads work?'], drafts: ['What can Drafts write?'] };
-  const NAMES = { week: 'the Week', me: 'your page', around: 'Team now', jobs: 'Jobs', leads: 'Leads', meetings: 'Meetings', calls: 'Calls', gear: 'Kit', drafts: 'Drafts', resources: 'Resources', kit: 'Brand kit' };
+    meetings: ['When’s my next meeting?', 'How do I share minutes?'], gear: ['How do I book kit?'], events: ['How do I add an event?', 'What events are coming up?'], leads: ['How do leads work?'], drafts: ['What can Drafts write?'] };
+  const NAMES = { week: 'the Week', me: 'your page', around: 'Team now', jobs: 'Jobs', events: 'Events', money: 'Money', leads: 'Leads', meetings: 'Meetings', calls: 'Calls', gear: 'Kit', drafts: 'Drafts', resources: 'Resources', kit: 'Brand kit' };
   const who = id => { const d = window.AeraNow && AeraNow.data(), p = d && d.people.find(x => x.id === id); return p ? String(p.name).split(/\s+/)[0] : id; };
   function paint(){
     if (!box.open) return;
