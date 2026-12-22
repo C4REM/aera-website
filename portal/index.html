@@ -22,20 +22,24 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/portal/shell.css?v=20261222q">
-<link rel="stylesheet" href="/portal/portal.css?v=20261222q">
-<script src="/portal/shell.js?v=20261222q"></script>
-<link rel="stylesheet" href="/portal/resources.css?v=20261222q">
-<script defer src="/portal/resources.js?v=20261222q"></script>
-<link rel="stylesheet" href="/portal/calls.css?v=20261222q">
-<script defer src="/portal/calls.js?v=20261222q"></script>
-<link rel="stylesheet" href="/portal/private.css?v=20261222q">
-<script defer src="/portal/private.js?v=20261222q"></script>
-<link rel="stylesheet" href="/portal/me.css?v=20261222q">
-<script defer src="/portal/me.js?v=20261222q"></script>
+<link rel="stylesheet" href="/portal/shell.css?v=20261222r">
+<link rel="stylesheet" href="/portal/portal.css?v=20261222r">
+<script src="/portal/shell.js?v=20261222r"></script>
+<link rel="stylesheet" href="/portal/resources.css?v=20261222r">
+<script defer src="/portal/resources.js?v=20261222r"></script>
+<link rel="stylesheet" href="/portal/calls.css?v=20261222r">
+<script defer src="/portal/calls.js?v=20261222r"></script>
+<link rel="stylesheet" href="/portal/private.css?v=20261222r">
+<script defer src="/portal/private.js?v=20261222r"></script>
+<link rel="stylesheet" href="/portal/me.css?v=20261222r">
+<script defer src="/portal/me.js?v=20261222r"></script>
+<link rel="stylesheet" href="/portal/now.css?v=20261222r">
+<script defer src="/portal/now.js?v=20261222r"></script>
+<link rel="stylesheet" href="/portal/north.css?v=20261222r">
+<script defer src="/portal/north.js?v=20261222r"></script>
 </head>
 <body>
-<script src="/assets/js/backdrop.js?v=20261222q"></script>
+<script src="/assets/js/backdrop.js?v=20261222r"></script>
 <script>AeraShell.mount(AeraShell.home)</script>
 
 <main class="main">
@@ -72,6 +76,13 @@
   <section id="private" data-screen hidden>
     <div class="pagehead"><h2>Private</h2><div class="seg" id="own-tabs" role="group" aria-label="Show" hidden></div></div>
     <div id="own-body"><p class="quiet">Loading…</p></div>
+  </section>
+
+  <!-- =============================== TEAM NOW ==============================
+       Where everyone is, their hours and handovers. Drawn by now.js. -->
+  <section id="around" data-screen hidden>
+    <div class="pagehead"><h2>Team now</h2></div>
+    <div id="around-body"><p class="quiet">Loading…</p></div>
   </section>
 
   <!-- ================================ TODAY ================================ -->
@@ -117,6 +128,7 @@
       </div>
       <span class="saving" id="saving">Saving&hellip;</span>
     </div>
+    <div id="now-week"></div>
     <div class="month" id="month" hidden></div>
     <div class="daypick" id="daypick" aria-label="Pick a day"></div>
 
@@ -3211,13 +3223,14 @@
     ((plan && plan.milestones) || []).filter(m => !m.done && m.due && m.due <= soon).sort((a, b) => a.due.localeCompare(b.due)).forEach(m =>
       rows.push([4, 'Plan', m.text, m.due < t ? 'Was due ' + shortDay(m.due) : m.due === t ? 'Due today' : 'Due ' + shortDay(m.due), '<button class="btn ghost sm" data-fuplan>Open</button>', m.owner]));
     leads.filter(l => l.status === 'Pursuing' && l.pitchUrl && !l.jobId).forEach(l => rows.push([6, 'Pitch', `The pitch for ${l.name} is ready to send`, '', '<a class="btn ghost sm" href="/portal/assistant/#lead=' + encodeURIComponent(l.id) + '">Open</a>']));
+    rows.push(...(window.AeraNow ? AeraNow.needs() : []), ...(window.AeraNorth ? AeraNorth.needs() : []));   // people who are stuck, and questions for Jack
     return rows.sort((a, b) => a[0] - b[0]);
   }
   const needRow = ([, k, w, s, a]) => `<div class="fu"><div class="k">${k}</div><div class="w">${esc(w)}${s ? `<small>${esc(s)}</small>` : ''}</div><div class="a">${a}</div></div>`;
   let tdQueued = false;
   function renderToday(){   // several loaders finish together, so paint once per frame
     if (tdQueued) return; tdQueued = true;
-    requestAnimationFrame(() => { tdQueued = false; paintToday(); paintMe(); });
+    requestAnimationFrame(() => { tdQueued = false; paintToday(); paintMe(); if (ready) window.dispatchEvent(new CustomEvent('aera:work', { detail: { tasks, meetings, away } })); });
   }
   const meetRow = (m, lead) => `<div class="dayrow"><span class="t">${lead}</span><div><button class="linkbtn" data-fumeet="${esc(m.id)}">${esc(m.title)}</button><small>${esc([m.kind === 'call' ? m.withName : '', m.attendees ? splitPpl(m.attendees).map(firstName).join(', ') : ''].filter(Boolean).join(', with '))}</small></div>${m.joinUrl ? `<a class="btn ghost sm" href="${esc(m.joinUrl)}" target="_blank" rel="noopener">Join</a>` : '<span></span>'}</div>`;
   const jobRow = (j, lead) => `<div class="dayrow"><span class="t">${lead}</span><div><button class="linkbtn" data-openjob="${esc(j.id)}" data-tab="sheet">Shoot: ${esc(j.client)}</button><small>${esc([j.type, j.assignee].filter(Boolean).join(', '))}</small></div><span></span></div>`;
@@ -3264,6 +3277,7 @@
     const m = e.target.closest('[data-fumeet]');
     if (m){ mtSel = m.dataset.fumeet; mtEditing = mtTodo = null; tabFor('meetings').click(); renderMeetings(); return; }
     if (e.target.closest('[data-fuplan]')){ tabFor('plan').click(); return; }
+    const g = e.target.closest('[data-fugo]'); if (g) return g.dataset.fugo === 'north' ? AeraNorth.open() : AeraShell.go(g.dataset.fugo);
     if (e.target.closest('[data-enqalerts]')){ try { await Notification.requestPermission(); } catch {} renderToday(); }
   };
   ['fu', 'me-needs'].forEach(id => $(id).addEventListener('click', onNeed));
@@ -3666,6 +3680,9 @@
         const n = new Notification('New enquiry: ' + j.client, { body: [j.type, j.call ? 'Wants a call ' + shortDay(j.call.slice(0, 10)) + ' ' + T(j.call.slice(0, 10), j.call.slice(11)) : ''].filter(Boolean).join(' · '), tag: 'enq-' + id });
         n.onclick = () => { window.focus(); openJob(id); n.close(); }; } } catch {} });
   }
+  // now.js and north.js: someone's place changed, or they moved a piece of work on.
+  ['aera:team', 'aera:north'].forEach(k => window.addEventListener(k, renderToday));
+  window.addEventListener('aera:task-status', e => { const { id, status } = e.detail; send({ op: 'task.update', id, status }, '', () => { const t = tasks.find(x => x.id === id); if (t) t.status = status; }); });
   setInterval(checkEnquiries, 45000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) checkEnquiries(); });
   // First screen: whatever the address asks for, otherwise Today. #job= opens once jobs are in.

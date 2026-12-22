@@ -7,7 +7,7 @@ window.AeraShell = (() => {
   // [id, name, one line for the More panel, address if it isn't part of /portal/]
   const MENU = {
     top: [['week', 'Week'], ['jobs', 'Jobs'], ['leads', 'Leads', '', '/portal/assistant/'], ['meetings', 'Meetings'], ['calls', 'Calls'], ['money', 'Money']],
-    more: [['today', 'To do', 'Everything waiting on someone'], ['plan', 'Business plan', 'Stages, steps and goals'], ['gear', 'Kit', 'What’s booked out, and who has it'],
+    more: [['today', 'To do', 'Everything waiting on someone'], ['around', 'Team now', 'Where everyone is and what they’re on'], ['plan', 'Business plan', 'Stages, steps and goals'], ['gear', 'Kit', 'What’s booked out, and who has it'],
       ['drafts', 'Drafts', 'Captions, replies and chasers'], ['resources', 'Resources', 'Free footage, sound, fonts and tools'], ['kit', 'Brand kit', 'Colours, type and logo']]
   };
   // Who's signed in (the gate puts this in the page). Nothing with the team password.
