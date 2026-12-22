@@ -38,15 +38,15 @@ PAGES = {
         og='og-home.jpg', kind='home'),
     'social-media': dict(
         title='Social Media Agency in Leeds | Content & Management | Aera',
-        desc='Social media content and management for Leeds and Yorkshire businesses: one shoot a month, reels and posts in one consistent style, posting handled. From £300.',
+        desc='Social media content and management for Leeds and Yorkshire businesses: one shoot a month, reels and posts in one consistent style, posting handled.',
         og='og-social.jpg', kind='service', service='Social media content and management', crumb='Social Media'),
     'brand-commercial': dict(
         title='Commercial, Product & Food Photography and Video in Leeds | Aera',
-        desc='Product, food, headshot and commercial photography plus promotional video for Leeds businesses: restaurants, shops, salons and start-ups. Full usage rights. From £150.',
+        desc='Product, food, headshot and commercial photography plus promotional video for Leeds businesses: restaurants, shops, salons and start-ups. Full usage rights included.',
         og='og-brand.jpg', kind='service', service='Commercial photography and video production', crumb='Brand & Commercial'),
     'events': dict(
         title='Event Photographer & Videographer in Leeds | Aera',
-        desc='Event photography and video across Leeds, Yorkshire and Dubai: launches, parties, shows and car meets, with photos and a recap film the same week. From £250.',
+        desc='Event photography and video across Leeds, Yorkshire and Dubai: launches, parties, shows and car meets, with photos and a recap film the same week.',
         og='og-events.jpg', kind='service', service='Event photography and videography', crumb='Events'),
     'work': dict(
         title='Portfolio | Photography, Film & Design Work | Aera, Leeds',
@@ -158,13 +158,13 @@ STUDIO = {
     '@type': 'ProfessionalService', '@id': SITE + '/#studio', 'name': 'Aera', 'alternateName': 'Aera Studios',
     'description': 'Media studio in Leeds and Dubai for photography, video and social media content: event coverage, brand and product shoots, and monthly social content.',
     'url': SITE + '/', 'email': 'bookings@aerastudios.org', 'logo': SITE + '/assets/img/icons/icon-512.png', 'image': OG + 'og-home.jpg',
-    'priceRange': '££', 'foundingDate': '2026',
+    'foundingDate': '2026',
     'address': {'@type': 'PostalAddress', 'addressLocality': 'Leeds', 'addressRegion': 'West Yorkshire', 'addressCountry': 'GB'},
     'areaServed': [{'@type': 'City', 'name': 'Leeds'}, {'@type': 'City', 'name': 'Bradford'}, {'@type': 'City', 'name': 'Wakefield'},
                    {'@type': 'City', 'name': 'York'}, {'@type': 'Place', 'name': 'Harrogate'}, {'@type': 'Place', 'name': 'Huddersfield'},
                    {'@type': 'AdministrativeArea', 'name': 'West Yorkshire'}, {'@type': 'AdministrativeArea', 'name': 'Yorkshire'},
                    {'@type': 'Country', 'name': 'United Kingdom'}, {'@type': 'City', 'name': 'Dubai'}],
-    'slogan': 'Looks expensive. Isn\u2019t.',
+    'slogan': 'Film-set craft on every project.',
     'currenciesAccepted': 'GBP', 'paymentAccepted': 'Bank transfer',
     'founder': person_ref('jack'), 'employee': [person_ref('jack'), person_ref('toosh'), person_ref('vance')],
     'sameAs': ['https://instagram.com/aeramediastudios'],
@@ -194,17 +194,9 @@ def faq_from(body):
         {'@type': 'Question', 'name': text(q), 'acceptedAnswer': {'@type': 'Answer', 'text': text(a)}} for q, a in qa]}
 
 def offers_from(body):
-    rows = re.findall(r'<li class="sv-rate"[^>]*>\s*<h3>(.*?)</h3>\s*<p>(.*?)</p>\s*<span class="sv-price">(.*?)</span>', body, re.S)
-    out = []
-    for n, d, p in rows:
-        o = {'@type': 'Offer', 'name': text(n), 'description': text(d), 'priceCurrency': 'GBP'}
-        m = re.search(r'(\d[\d,]*)', text(p))
-        if m:
-            o['price'] = m.group(1).replace(',', '')
-            if 'from' in text(p).lower():
-                o['priceSpecification'] = {'@type': 'PriceSpecification', 'minPrice': o['price'], 'priceCurrency': 'GBP'}
-        out.append(o)
-    return out
+    # No prices on the public site: every job is quoted, so an offer is a name and a description.
+    rows = re.findall(r'<li class="sv-rate"[^>]*>\s*<h3>(.*?)</h3>\s*<p>(.*?)</p>', body, re.S)
+    return [{'@type': 'Offer', 'name': text(n), 'description': text(d)} for n, d in rows]
 
 def first_image(body):
     m = re.search(r'<img[^>]+src="([^"]+)"', body)

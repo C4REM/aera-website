@@ -9,7 +9,7 @@ replaces everything from <body> to </html>.
 import re, pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-CSS_V = '20261208a'
+CSS_V = '20261222a'
 JS_V = '20261013b'
 
 SQ = 'https://images.squarespace-cdn.com/content/v1/67a046e3af281e412f15579a/'
@@ -127,7 +127,7 @@ def chrome_bottom():
 </footer>
 
 <script src="assets/js/lenis.min.js?v=20260803h"></script>
-<script src="assets/js/main.js?v=20261207b"></script>
+<script src="assets/js/main.js?v=20261222a"></script>
 <script src="assets/js/ed-home.js?v=20261012a"></script>
 <script src="assets/js/ed-services.js?v={JS_V}"></script>
 </body>
@@ -150,14 +150,13 @@ def rates(head_h2, head_body, rows, note=''):
     items = '\n'.join(f'''    <li class="sv-rate" data-ed="fade">
       <h3>{n}</h3>
       <p>{d}</p>
-      <span class="sv-price">{p}</span>
       <a class="ed-link" href="#contact">Enquire</a>
-    </li>''' for n, d, p in rows)
+    </li>''' for n, d in rows)
     note_html = f'\n  <p class="sv-note" data-ed="fade">{note}</p>' if note else ''
     return f'''
 <!-- rates -->
-<section class="ed sv-rates-sec" id="rates" aria-label="Rates">
-{label_row("Rates", "Early days pricing")}
+<section class="ed sv-rates-sec" id="rates" aria-label="Ways to work with us">
+{label_row("Ways to work with us", "Quoted to the job")}
   <div class="sv-rates-head">
     <h2 class="sv-h2" data-ed="rise">{head_h2}</h2>
     <p class="sv-body" data-ed="fade">{head_body}</p>
@@ -263,7 +262,7 @@ def social():
       <p class="sv-lede" data-ed="fade">Social media content, management and a bit of strategy for Leeds and Yorkshire brands that want a feed people stop scrolling for, instead of one that quietly dies every March.</p>
       <div class="sv-acts" data-ed="fade">
         <a class="ed-link" href="#contact">Start a conversation</a>
-        <a class="ed-link" href="#rates">See the rates</a>
+        <a class="ed-link" href="#rates">See what you can book</a>
       </div>
     </div>
     <div class="sv-phone-wrap" data-ed="fade">
@@ -337,17 +336,17 @@ def social():
   </div>
 </section>
 ''' + rates(
-        '<span class="ed-line"><span>Rates while</span></span><span class="ed-line"><span><em>we&rsquo;re new at this.</em></span></span>',
-        'Start with one shoot to see if it&rsquo;s useful, or go straight to a monthly arrangement if you already know it will be. No minimum contract either way.',
-        [('Starter content set', 'One shoot, no commitment. Hero stills and two or three reels.', 'from &pound;300'),
-         ('Monthly partner', 'A shoot day every month with the content calendar included. Pause or stop whenever.', '&pound;300 to &pound;500 a month'),
-         ('Full management', 'Content, posting and strategy, quoted to your platforms and what you want from them.', 'Quoted')]
+        '<span class="ed-line"><span>One shoot,</span></span><span class="ed-line"><span><em>or every month.</em></span></span>',
+        'Start with one shoot to see if it&rsquo;s useful, or go straight to a monthly arrangement if you already know it will be. No minimum contract either way. Tell us what you need and we&rsquo;ll send a fixed price within one working day.',
+        [('Starter content set', 'One shoot, no commitment. Hero stills and two or three reels.'),
+         ('Monthly partner', 'A shoot day every month with the content calendar included. Pause or stop whenever.'),
+         ('Full management', 'Content, posting and strategy, planned around your platforms and what you want from them.')]
     ) + faq('Good to know', 'before you email.', [
         ('Do you post on our behalf or just create content?', 'Either. Content-only hands everything back for you to post. Full management means we post and schedule it too, so you can stop thinking about it.'),
         ('What if we just want a one-off shoot?', 'That&rsquo;s what the starter content set is. One shoot, no ongoing commitment, and no follow-up call trying to upsell you.'),
         ('Which platforms do you create for?', 'Mostly Instagram and TikTok, cut to the right shape for each.'),
         ('Is there a minimum contract length?', 'No. Monthly means monthly. Pause or stop whenever it stops being useful to you.'),
-        ('Do you work with small local businesses in Leeds?', 'Mostly, yes. Restaurants, caf&eacute;s, barbers, salons, independent shops and gyms across Leeds and West Yorkshire: places that need a feed that looks as good as the real thing, without paying for an agency.'),
+        ('Do you work with small local businesses in Leeds?', 'Mostly, yes. Restaurants, caf&eacute;s, barbers, salons, independent shops and gyms across Leeds and West Yorkshire: places that need a feed that looks as good as the real thing.'),
     ]) + related([
         ('brand-commercial.html', 'Brand &amp; Commercial', 'Product &middot; portrait &middot; campaign', 'fm2'),
         ('events.html', 'Events', 'Launches &middot; nights &middot; shows', 'finale'),
@@ -452,12 +451,12 @@ def events():
   </div>
 </section>
 ''' + rates(
-        '<span class="ed-line"><span>Priced to</span></span><span class="ed-line"><span><em>the night.</em></span></span>',
-        'Priced to the size of the event, not a flat rate that punishes small ones. You&rsquo;ll get a final number once we know the brief.',
-        [('Half day', 'Up to four hours on site, an edited stills gallery, and a 48-hour turnaround if you need it.', 'from &pound;250'),
-         ('Full day', 'A full day on site, stills and a short recap edit, delivered the same week.', 'from &pound;450'),
-         ('Multi-day or festival', 'Coverage across several days, with the scope and team size built around it.', 'from &pound;600')],
-        'Running a uni society or charity event on basically no budget? Ask anyway. We were a uni society two minutes ago too.'
+        '<span class="ed-line"><span>Built around</span></span><span class="ed-line"><span><em>your event.</em></span></span>',
+        'Every event is different, so every one gets its own quote. Tell us the date, the venue and how long it runs, and we&rsquo;ll send a fixed price within one working day.',
+        [('Half day', 'Up to four hours on site, an edited stills gallery, and a 48-hour turnaround if you need it.'),
+         ('Full day', 'A full day on site, stills and a short recap edit, delivered the same week.'),
+         ('Multi-day or festival', 'Coverage across several days, with the scope and team size built around it.')],
+        'Running a charity or society event? Tell us about it and we&rsquo;ll see what we can do.'
     ) + faq('Good to know', 'before the night.', [
         ('How quickly do we get photos back?', 'Same week as standard. If it&rsquo;s time-sensitive, like press or a launch, say so and we&rsquo;ll move faster.'),
         ('Can you cover multi-day events?', 'Yes, quoted for the number of days you need covered.'),
@@ -536,7 +535,7 @@ def brand():
   <p class="sv-lede" data-ed="fade">Product, food, headshot and commercial photography, plus promotional video, that make a Leeds business look like it has a marketing department. It doesn&rsquo;t. It has us.</p>
   <div class="sv-acts" data-ed="fade">
     <a class="ed-link" href="#contact">Start a shoot</a>
-    <a class="ed-link" href="#rates">See the rates</a>
+    <a class="ed-link" href="#rates">See what you can book</a>
   </div>
   <figure class="sv-wide">
     {photo('ferrari_gold', 'The Ferrari script badge on a yellow Ferrari, shot close in low light', par='0.06')}
@@ -584,11 +583,11 @@ def brand():
   </div>
 </section>
 ''' + rates(
-        '<span class="ed-line"><span>Rates before</span></span><span class="ed-line"><span><em>we know better.</em></span></span>',
-        'Priced so trying us once doesn&rsquo;t feel like a commitment. Full usage rights come with every image, with no re-licensing later.',
-        [('Portrait or product session', 'One location, up to two hours, 10 to 15 edited images. Good for headshots or a small range.', 'from &pound;150'),
-         ('Content day', 'Half a day on site, 20 to 30 edited images, hero stills and a short reel.', 'from &pound;250'),
-         ('Ongoing commercial partner', 'Recurring product or campaign shoots, quoted to your catalogue and schedule.', 'Quoted')]
+        '<span class="ed-line"><span>From one session</span></span><span class="ed-line"><span><em>to a full campaign.</em></span></span>',
+        'Tell us what the images are for and we&rsquo;ll send a fixed price within one working day. Full usage rights come with every image, with no re-licensing later.',
+        [('Portrait or product session', 'One location, up to two hours, 10 to 15 edited images. Good for headshots or a small range.'),
+         ('Content day', 'Half a day on site, 20 to 30 edited images, hero stills and a short reel.'),
+         ('Ongoing commercial partner', 'Recurring product or campaign shoots, planned around your catalogue and schedule.')]
     ) + faq('Good to know', 'before the shoot.', [
         ('What&rsquo;s included in a content day?', 'Half a day on site covering hero stills, product or interior shots and a short reel. Usually 20 to 30 edited images, not two hundred near-duplicates.'),
         ('Do you shoot product photography for e-commerce?', 'Yes. Clean, consistent stills that match across the range, quoted per session or per range.'),

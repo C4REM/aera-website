@@ -1278,7 +1278,7 @@
       label: 'Event Coverage',
       blurb: 'Fast-moving, high-energy coverage — stills and a short recap edit from the same day.',
       note: 'Actual event coverage work — motorsport & national-day events.',
-      price: '£250 – £600', team: 'Founder & lead shooter, Leeds', link: 'events.html',
+      price: 'Quoted to the job', team: 'Founder & lead shooter, Leeds', link: 'events.html',
       images: [
         'https://images.squarespace-cdn.com/content/v1/67a046e3af281e412f15579a/13f98449-a6da-4ea8-b125-01a7d5fc40b4/IMG_1199.jpg',
         'https://images.squarespace-cdn.com/content/v1/67a046e3af281e412f15579a/d68650ca-1652-44b5-823e-c43abab0b7e2/Lando+Photo.png',
@@ -1290,7 +1290,7 @@
       label: 'Brand & Social Content',
       blurb: 'A rolling set of stills, reels and design — enough to keep the feed looking considered every week.',
       note: 'Actual design & content work — social posts, matchday graphics, campaign design.',
-      price: '£300 – £500 / month', team: 'Founder & lead creator, Leeds', link: 'social-media.html',
+      price: 'Quoted to the job', team: 'Founder & lead creator, Leeds', link: 'social-media.html',
       images: [
         'https://images.squarespace-cdn.com/content/v1/67a046e3af281e412f15579a/f5c5d3ac-57b1-4757-ab6c-6ac16ca6e090/Hauntfest++Poster.png',
         'https://images.squarespace-cdn.com/content/v1/67a046e3af281e412f15579a/ebc2d86a-43dc-45da-8c9a-9c069df080d2/Insta-Post-Dubai-23-24-_01.jpg',
@@ -1302,7 +1302,7 @@
       label: 'Portrait & Personal',
       blurb: 'A relaxed, considered session — headshots, portraits or a personal shoot done properly.',
       note: 'Actual photography work from Jack’s portfolio.',
-      price: '£120 – £250', team: 'Founder & lead shooter, Leeds', link: 'brand-commercial.html',
+      price: 'Quoted to the job', team: 'Founder & lead shooter, Leeds', link: 'brand-commercial.html',
       images: [
         'https://images.squarespace-cdn.com/content/v1/67a046e3af281e412f15579a/717cb03f-faa2-4ff3-bb24-2a59f2af0aad/IMG_6821.jpg',
         'https://images.squarespace-cdn.com/content/v1/67a046e3af281e412f15579a/db5c3ac4-da30-40e7-84a7-28a43271390b/IMG_0831.jpg',
