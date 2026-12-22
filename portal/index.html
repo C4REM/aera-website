@@ -753,7 +753,7 @@
     if (k === 'add'){ history.replaceState(null, '', jp ? '#job=' + encodeURIComponent(jp.id) : '#' + screen); return openQuick(); }
     if (k === 'job'){ if (!jp || jp.id !== v) openJob(v); return; }
     if (jp && !closeJob()){ history.replaceState(null, '', '#job=' + encodeURIComponent(jp.id)); return; }
-    if (k === 'meeting') return void window.dispatchEvent(new CustomEvent('aera:open-meeting', { detail: v }));
+    if (k === 'meeting') return history.replaceState(null, '', '#meetings'), void window.dispatchEvent(new CustomEvent('aera:open-meeting', { detail: v }));
     if (k === 'new-job'){ tabFor('jobs').click(); if (!form.classList.contains('open')) nj.click(); return; }
     if (k === 'new-meeting'){ tabFor('meetings').click(); $('newmeetingbtn').click(); return; }
     const t = tabFor(h || AeraShell.home); if (t && screen !== t.dataset.tab) t.click();
