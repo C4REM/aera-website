@@ -7,8 +7,12 @@
    Garamond for headings, Inter for everything you read or press. Jack tried a
    condensed sans with whiter text and turned it down: it looked less expensive.
 
-   Five text sizes (--t1 to --t5) and no others. Three corners: --r2 for cards,
-   --r for things you press or type in, --r3 for windows that open on top.
+   Five text sizes (--t1 to --t5) and no others. Corners are soft and grow with
+   the thing: --r1 ticks and tiny controls, --r what you press or type in, --r2
+   cards, --r3 day columns and panels that hold cards, --r4 windows on top.
+   Jack found sharp corners boxy and short of luxury. Surfaces are lit from above
+   with a hairline (--lit), never a hard outline. Headings come into focus the way
+   the public site's do (@keyframes focus).
    Gold means today, where you are, or starred. The only photos are the team's
    faces on the Week: Jack asked for film stills to stay out. */
 :root{
@@ -21,8 +25,9 @@
   /* stages and statuses, always with dark text when used as a fill */
   --s-plain:#d8ccb8; --s-yellow:#d9b36c; --s-blue:#9bb0c4; --s-violet:#b9a3c4; --s-green:#93ab87; --s-red:#d9705a; --s-ink:#14110e;
   --sans:'Inter',-apple-system,'Segoe UI',sans-serif; --head:'Cormorant Garamond',Georgia,serif;
-  --t1:13px; --t2:15px; --t3:18px; --t4:28px; --t5:60px;
-  --r:6px; --r2:4px; --r3:10px; --gut:48px; --top:76px; --ease:cubic-bezier(.2,.8,.2,1);
+  --t1:13px; --t2:15px; --t3:18px; --t4:28px; --t5:68px;
+  --r1:6px; --r:12px; --r2:14px; --r3:19px; --r4:26px;
+  --lit:inset 0 1px 0 rgba(234,223,205,.09),inset 0 0 0 1px rgba(234,223,205,.035); --gut:48px; --top:76px; --ease:cubic-bezier(.2,.8,.2,1);
   /* names the older scripts and inline styles still use */
   --obsidian:var(--bg); --panel:var(--surface); --panel2:var(--surface2); --panel3:var(--surface3);
   --line:var(--rule); --line2:var(--rule2); --cream:var(--text); --ivory:var(--text); --stone:var(--mute); --faint:var(--mute);
@@ -39,7 +44,7 @@ button,input,select,textarea{font-family:inherit}
 
 /* page heading: the name on the left, what you can do on the right */
 h1,h2{font-family:var(--head);font-size:var(--t5);line-height:1;font-weight:400;letter-spacing:-.015em;font-feature-settings:"lnum"}
-.pagehead{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px 28px;margin:18px 0 24px}
+.pagehead{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px 28px;margin:34px 0 30px}
 .pagehead>div:first-child{min-width:0}
 .lede{color:var(--dim);max-width:68ch}
 h3{font-size:var(--t2);font-weight:600;line-height:1.3}
@@ -62,6 +67,11 @@ input:focus,select:focus,textarea:focus{border-color:var(--gold)}
 input::placeholder,textarea::placeholder{color:var(--mute);opacity:1}
 textarea{resize:vertical;min-height:70px;line-height:1.55}
 select option{background:var(--surface);color:var(--text)}
+/* the site's focus pull: headings sharpen as a screen opens, windows ease up */
+@keyframes focus{from{opacity:0;filter:blur(14px);letter-spacing:.03em}}
+@keyframes rise{from{opacity:0;transform:translateY(14px) scale(.985)}}
+@keyframes soft{from{opacity:0}}
+:is(h1,h2){animation:focus .9s cubic-bezier(.16,1,.3,1)}
 .empty{color:var(--mute);padding:26px 0}
 .toast{position:fixed;bottom:24px;left:50%;transform:translate(-50%,12px);background:var(--key);color:var(--key-text);padding:9px 16px;border-radius:var(--r);font-weight:500;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s var(--ease);z-index:400}
 .toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
@@ -91,8 +101,8 @@ nav.tabs i:empty{display:none}
 .tl:hover{color:var(--text)}
 .tl.add{color:var(--text);border:1px solid var(--rule2);border-radius:var(--r);padding:7px 17px;margin-right:4px;line-height:1.3}
 .tl.add:hover{background:var(--key);color:var(--key-text)}
-.more{position:absolute;inset:var(--top) 0 auto;padding:18px var(--gut) 34px;background:#0c0907;border-bottom:1px solid var(--rule2);visibility:hidden;opacity:0;transform:translateY(-6px);transition:opacity .2s,transform .25s var(--ease),visibility 0s .25s}
-body.menu-open .more{visibility:visible;opacity:1;transform:none;transition:opacity .2s,transform .25s var(--ease)}
+.more{position:absolute;inset:var(--top) 0 auto;padding:18px var(--gut) 34px;background:#0c0907;border-bottom:1px solid var(--rule2);visibility:hidden;opacity:0;transform:translateY(-10px);transition:opacity .3s,transform .45s var(--ease),visibility 0s .45s}
+body.menu-open .more{visibility:visible;opacity:1;transform:none;transition:opacity .3s,transform .45s var(--ease)}
 .more-l{display:grid;grid-template-columns:repeat(3,1fr);gap:0 44px;align-content:start}
 .more-l :is(button,a){display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--rule);color:var(--text);padding:16px 0 18px;text-decoration:none;cursor:pointer}
 .more-l b{display:block;font:500 var(--t4)/1.1 var(--head);font-feature-settings:"lnum";transition:color .15s}
@@ -106,7 +116,7 @@ body.menu-open .more{visibility:visible;opacity:1;transform:none;transition:opac
 .bottom{display:none}
 
 /* find anything */
-dialog.finder{margin:12vh auto auto;width:min(560px,calc(100vw - 28px));border:1px solid var(--rule2);border-radius:var(--r2);background:var(--surface);color:var(--text);padding:0;overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.45)}
+dialog.finder{animation:rise .4s var(--ease);margin:12vh auto auto;width:min(560px,calc(100vw - 28px));border:1px solid var(--rule2);border-radius:var(--r4);background:var(--surface);color:var(--text);padding:0;overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.45)}
 dialog.finder::backdrop{background:rgba(0,0,0,.5)}
 .finder input{background:none;border:0;border-bottom:1px solid var(--rule);border-radius:0;padding:15px 18px;font-size:var(--t3)}
 .finder ul{list-style:none;max-height:52vh;overflow-y:auto;padding:6px}
@@ -116,7 +126,7 @@ dialog.finder::backdrop{background:rgba(0,0,0,.5)}
 .finder li[aria-selected=true]{background:var(--surface3)}
 .finder p{padding:16px 18px;color:var(--mute)}
 
-@media(max-width:1180px){:root{--gut:28px;--t5:50px}nav.tabs .pri :is(button,a){padding-inline:10px;font-size:var(--t2)}nav.tabs .pri [aria-current=page]::after{left:10px;right:10px}.top .mk{letter-spacing:.24em;font-size:20px}}
+@media(max-width:1180px){:root{--gut:28px;--t5:54px}nav.tabs .pri :is(button,a){padding-inline:10px;font-size:var(--t2)}nav.tabs .pri [aria-current=page]::after{left:10px;right:10px}.top .mk{letter-spacing:.24em;font-size:20px}}
 @media(max-width:900px){
   :root{--gut:18px;--t4:26px;--t5:39px;--top:calc(58px + env(safe-area-inset-top,0px))}
   .top{display:flex;justify-content:space-between;padding-top:env(safe-area-inset-top,0px)}

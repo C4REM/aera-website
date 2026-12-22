@@ -35,11 +35,52 @@
   /* ---------------- team ---------------- */
   const paidThis = (p, n) => add(p.payments.filter(x => x.paid && x.date.slice(0, n) === today().slice(0, n)), x => x.amount);
   const owed = p => add(p.payments.filter(x => !x.paid), x => x.amount);
+  // Aera's cream, golds and bronzes, one each. Neighbours on the ring step between light
+  // and dark, so they stay apart without borrowing colours from outside the brand.
+  const HUES = ['#EADFCD', '#C29A5B', '#8A5F38', '#D8C09A', '#A67843'], hue = p => HUES[S.people.filter(x => x.share > 0).indexOf(p)] || '#a0968a';
+  const count = (n, f) => `<span data-n="${n}" data-f="${f}">${f === 'gbp' ? gbp(n) : pc(n)}</span>`;
+  function ringHtml(given, agreed, rest){
+    const held = S.people.filter(p => p.share > 0), all = Math.max(100, given), left = Math.max(0, 100 - given), over = given > 100;
+    let at = 0;
+    const arcs = held.map(p => { const v = p.share / all * 100, gap = held.length > 1 || left ? Math.min(.6, v / 3) : 0, o = `<circle data-arc="${esc(p.id)}" class="${p.shareState === 'Agreed' ? '' : 'soon'}" cx="160" cy="160" r="132" pathLength="100" stroke="${hue(p)}" style="--v:${(v - gap).toFixed(3)};--o:${(-at - gap / 2).toFixed(3)};--d:${(at / 100).toFixed(3)}s"/>`; at += v; return o; }).join('');
+    const words = !given ? 'No shares written down yet. Open someone below to add theirs.' : over ? `<span class="late">These add up to ${pc(given)}, which is more than there is.</span>` : rest ? `${pc(agreed)} agreed, ${pc(rest)} still to agree. A thin line means not agreed yet.` : 'All of these are agreed.';
+    return `<section class="own-share" aria-label="Shares"><h3>Shares</h3><div class="own-pie"><div class="own-ring">
+        <svg viewBox="0 0 320 320" aria-hidden="true"><circle class="bed" cx="160" cy="160" r="132"/>${arcs}</svg>
+        <div class="own-mid" aria-live="polite" data-rest="${esc(over ? pc(given) : pc(left))}"><b>${count(over ? given : left, 'pc')}</b><span>${over ? 'written down' : 'not given out'}</span></div></div>
+      <div class="own-key">${held.map(p => `<button type="button" data-hold="${esc(p.id)}"><i style="--c:${hue(p)}"${p.shareState === 'Agreed' ? '' : ' class="soon"'}></i><span>${esc(p.name)}<small>${p.shareState || 'Not agreed'}</small></span><b>${count(p.share, 'pc')}</b></button>`).join('')}<p>${words}</p></div></div></section>`;
+  }
+  function paidHtml(due){
+    const now = today(), months = [5, 4, 3, 2, 1, 0].map(n => { const d = new Date(+now.slice(0, 4), +now.slice(5, 7) - 1 - n, 15); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; });
+    const cols = months.map(m => { const who = S.people.map(p => [p.name, add(p.payments.filter(x => x.paid && x.date.slice(0, 7) === m), x => x.amount)]).filter(x => x[1]); return { m, who, sum: add(who, x => x[1]) }; });
+    const top = Math.max(...cols.map(c => c.sum), 1), any = cols.some(c => c.sum), name = (m, o) => new Date(m + '-15T12:00:00').toLocaleDateString('en-GB', { month: o });
+    return `<section class="own-paid" aria-label="Paid out"><h3>Paid out</h3><p class="own-big"><b>${count(cols[5].sum, 'gbp')}</b> this month${due ? `, with ${gbp(due)} still owed` : ''}</p>
+      ${any ? `<div class="own-cols6">${cols.map((c, i) => `<div tabindex="0" style="--h:${(c.sum / top).toFixed(4)};--i:${i}" aria-label="${name(c.m, 'long')}: ${gbp(c.sum)}"><div class="bar">${c.sum ? `<em>${gbp(c.sum)}</em>` : ''}<i></i></div><small>${name(c.m, 'short')}</small>${c.who.length ? `<div class="tip"><b>${name(c.m, 'long')}</b>${c.who.map(x => `<span>${esc(x[0])}<em>${gbp(x[1])}</em></span>`).join('')}</div>` : ''}</div>`).join('')}</div>`
+        : '<p class="quiet">Payments you write down for people show here, month by month.</p>'}</section>`;
+  }
+  // Numbers count up once, when the page opens. Not on every save.
+  function play(){
+    body.classList.remove('play'); void body.offsetWidth; body.classList.add('play'); clearTimeout(play.t); play.t = setTimeout(() => body.classList.remove('play'), 3200);
+    if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+    const els = [...body.querySelectorAll('[data-n]')], t0 = performance.now();
+    (function tick(t){ const k = Math.min(1, Math.max(0, (t - t0) / 1500)), e = 1 - (1 - k) ** 4;
+      els.forEach(x => { const n = +x.dataset.n, v = k === 1 ? n : n % 1 ? Math.round(n * e * 10) / 10 : Math.round(n * e); x.textContent = x.dataset.f === 'gbp' ? gbp(v) : pc(v); });
+      if (k < 1) requestAnimationFrame(tick); })(t0);
+  }
+  // Point at someone, on the ring or beside it, and the middle shows theirs.
+  function hold(id){
+    const mid = body.querySelector('.own-mid'), box = body.querySelector('.own-share'); if (!mid) return;
+    const p = S.people.find(x => x.id === id); box.classList.toggle('held', !!p);
+    box.querySelectorAll('[data-arc],[data-hold]').forEach(x => x.classList.toggle('on', !!p && (x.dataset.arc || x.dataset.hold) === id));
+    const over = add(S.people, x => x.share) > 100;
+    mid.innerHTML = p ? `<b>${pc(p.share)}</b><span>${esc(first(p.name))}</span>` : `<b>${mid.dataset.rest}</b><span>${over ? 'written down' : 'not given out'}</span>`;
+  }
+  const over = e => { const x = e.target.closest && e.target.closest('[data-arc],[data-hold]'), id = x ? x.dataset.arc || x.dataset.hold : ''; if (id !== hold.id && view === 'team'){ hold.id = id; hold(id); } };
+  body.addEventListener('pointerover', over); body.addEventListener('focusin', over); body.addEventListener('pointerleave', () => { if (hold.id){ hold.id = ''; hold(''); } });
+
   function teamHtml(){
     const by = st => add(S.people.filter(p => p.shareState === st), p => p.share), given = add(S.people, p => p.share), agreed = by('Agreed'), rest = given - agreed;
-    const shares = !given ? 'No shares written down yet.' : `Shares: ${pc(agreed)} agreed${rest ? `, ${pc(rest)} not agreed yet` : ''}, ${given > 100 ? `<span class="late">which adds up to ${pc(given)}, more than there is</span>` : `${pc(100 - given)} left`}.`;
-    const month = add(S.people, p => paidThis(p, 7)), due = add(S.people, owed);
-    return `<p class="sum">${shares} Paid out this month: ${gbp(month)}${due ? `, with ${gbp(due)} still owed` : ''}.</p>
+    const due = add(S.people, owed);
+    return `<div class="own-top">${ringHtml(given, agreed, rest)}${paidHtml(due)}</div>
       <div class="own-line hd" aria-hidden="true"><span>Person</span><span>Role</span><span>Earning</span><span>Share</span><span>Working on</span><span style="visibility:hidden" class="btn ghost sm">Close</span></div>
       ${S.people.map(rowHtml).join('')}
       <form class="own-add" data-form="add"><input name="name" maxlength="60" placeholder="Someone who isn’t on the team" aria-label="Name" required><button class="btn ghost sm">Add person</button></form>`;
@@ -52,7 +93,7 @@
         <div class="own-who">${face(p)}<div><b>${esc(p.name)}</b><small>${p.onTeam ? esc(p.weekRole) : 'Not on the team'}</small></div></div>
         <div><span class="lab">Role</span>${p.role ? esc(p.role) : unset('Not set')}</div>
         <div><span class="lab">Earning</span>${p.pay ? `${esc(p.pay)}<small>${p.payState || 'Not agreed'}</small>` : unset('Not set')}${year || due ? `<small>${[year ? gbp(year) + ' paid this year' : '', due ? gbp(due) + ' owed' : ''].filter(Boolean).join(', ')}</small>` : ''}</div>
-        <div><span class="lab">Share</span>${p.share !== null ? `<span class="share">${pc(p.share)}</span><small>${p.shareState || 'Not agreed'}</small>` : unset('Not set')}</div>
+        <div><span class="lab">Share</span>${p.share !== null ? `<span class="share"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13"/><circle cx="16" cy="16" r="13" pathLength="100" stroke="${hue(p)}" stroke-dasharray="${Math.min(100, p.share)} 100"/></svg>${pc(p.share)}</span><small>${p.shareState || 'Not agreed'}</small>` : unset('Not set')}</div>
         <div class="now"><span class="lab">Working on</span>${now.slice(0, 3).join('') || unset(p.onTeam ? 'Nothing on the Week' : '')}${now.length > 3 ? `<small>and ${now.length - 3} more</small>` : ''}</div>
         <button type="button" class="btn ghost sm" data-open aria-expanded="${isOpen}" aria-label="${isOpen ? 'Close' : 'Open'} ${esc(p.name)}">${isOpen ? 'Close' : 'Open'}</button>
       </div>${isOpen ? openHtml(p) : ''}</div>`;
@@ -122,12 +163,13 @@
     const chat = document.getElementById('own-chat'); if (chat) chat.scrollTop = chat.scrollHeight;
     if (draft){ const t = body.querySelector('[data-form=ask] textarea'); if (t) t.value = draft; }
   }
-  const show = v => { view = v; paint(); if (v === 'north') loadNorth(); };
+  const show = v => { view = v; paint(); play(); if (v === 'north') loadNorth(); };
   tabs.addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) show(b.dataset.v); });
   const person = el => S.people.find(p => p.id === el.closest('[data-id]').dataset.id);
 
   body.addEventListener('click', async e => {
     const t = e.target, on = s => t.closest(s);
+    if (on('[data-hold]')){ open = on('[data-hold]').dataset.hold; paint(); body.querySelector(`[data-id="${CSS.escape(open)}"]`).scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); return; }
     if (on('[data-open]')){ const id = person(t).id; open = open === id ? '' : id; paint(); body.querySelector(`[data-id="${CSS.escape(id)}"] [data-open]`).focus(); return; }
     if (on('[data-delpay]')){
       const p = person(t), y = p.payments.find(x => x.id === t.closest('[data-pay]').dataset.pay), at = p.payments.indexOf(y);
@@ -180,4 +222,7 @@
   }
   document.querySelector('nav.tabs [data-tab="private"]').addEventListener('click', start);
   if (location.hash === '#private') start();
+  // Coming back to the screen plays it again.
+  const sec = document.getElementById('private');
+  new MutationObserver(() => { if (!sec.hidden && S) play(); }).observe(sec, { attributes: true, attributeFilter: ['hidden'] });
 })();

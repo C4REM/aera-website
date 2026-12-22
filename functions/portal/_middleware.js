@@ -143,9 +143,9 @@ function loginPage(error, form = 'team', links = []) {
   label{display:block;color:#cbc0ad;font-size:14px;margin:14px 0 6px}
   p{color:#cbc0ad;margin-bottom:12px}
   form+p,.err+p{margin-top:14px}
-  input{width:100%;background:#1f1a15;border:1px solid #3a332b;border-radius:6px;color:inherit;padding:10px 12px;font:inherit;font-size:16px;outline:none}
+  input{width:100%;background:#1f1a15;border:1px solid #3a332b;border-radius:12px;color:inherit;padding:10px 12px;font:inherit;font-size:16px;outline:none}
   input:focus{border-color:#cdb083}
-  button{width:100%;margin-top:18px;background:#EADFCD;color:#12100d;border:0;border-radius:6px;padding:11px;font:inherit;font-weight:500;cursor:pointer}
+  button{width:100%;margin-top:18px;background:#EADFCD;color:#12100d;border:0;border-radius:12px;padding:11px;font:inherit;font-weight:500;cursor:pointer}
   button:hover{opacity:.88}
   button:focus-visible,a:focus-visible{outline:2px solid #cdb083;outline-offset:2px}
   .err{color:#e8917c;font-size:14px;margin:12px 0 4px}
@@ -164,7 +164,7 @@ function loginPage(error, form = 'team', links = []) {
     </svg>
     ${inner}
   </div>
-<script src="/assets/js/backdrop.js?v=20261222g"></script>
+<script src="/assets/js/backdrop.js?v=20261222q"></script>
 </body>
 </html>`;
 }
