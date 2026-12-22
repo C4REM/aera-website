@@ -55,13 +55,13 @@
 .own-ring circle{fill:none;stroke-width:24;transition:opacity .35s,stroke-width .45s var(--ease)}
 .own-ring .bed{stroke:rgba(234,223,205,.08)}
 .own-ring [data-arc]{stroke-dasharray:var(--v) 100;stroke-dashoffset:var(--o);cursor:pointer}
-.own-ring .soon{opacity:.6}
-.held [data-arc]:not(.on){opacity:.22}.held [data-arc].on{stroke-width:32;opacity:1}
+.own-ring .soon{stroke-width:7}
+.held [data-arc]:not(.on){opacity:.22}.held [data-arc].on{stroke-width:32}.held [data-arc].soon.on{stroke-width:13}
 .own-mid{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;pointer-events:none}
 .own-mid b{font:400 56px/1 var(--head);letter-spacing:-.02em;font-feature-settings:"lnum"}
 .own-mid span{color:var(--dim)}.own-mid b span{color:inherit}
 .own-key button{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:13px;align-items:center;width:100%;background:none;border:0;border-bottom:1px solid var(--rule);color:var(--text);font-size:var(--t2);text-align:left;padding:11px 0;cursor:pointer;transition:opacity .35s}
-.own-key i{width:12px;height:12px;border-radius:50%}.own-key i.soon{opacity:.6}
+.own-key i{width:12px;height:12px;border-radius:50%;background:var(--c)}.own-key i.soon{background:none;border:2px solid var(--c)}
 .own-key small{display:block;color:var(--mute);font-size:var(--t2)}
 .own-key b{font:500 var(--t4)/1 var(--head);font-feature-settings:"lnum"}
 .held .own-key button:not(.on){opacity:.45}

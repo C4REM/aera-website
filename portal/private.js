@@ -35,19 +35,19 @@
   /* ---------------- team ---------------- */
   const paidThis = (p, n) => add(p.payments.filter(x => x.paid && x.date.slice(0, n) === today().slice(0, n)), x => x.amount);
   const owed = p => add(p.payments.filter(x => !x.paid), x => x.amount);
-  // One colour each, in team order, so nobody's changes when shares do. Checked for
-  // colour-blind separation side by side, first against last included.
-  const HUES = ['#c4932f', '#c25a6e', '#5a88cf', '#4f9e62', '#a873c0'], hue = p => HUES[S.people.filter(x => x.share > 0).indexOf(p)] || '#a0968a';
+  // Aera's cream, golds and bronzes, one each. Neighbours on the ring step between light
+  // and dark, so they stay apart without borrowing colours from outside the brand.
+  const HUES = ['#EADFCD', '#C29A5B', '#8A5F38', '#D8C09A', '#A67843'], hue = p => HUES[S.people.filter(x => x.share > 0).indexOf(p)] || '#a0968a';
   const count = (n, f) => `<span data-n="${n}" data-f="${f}">${f === 'gbp' ? gbp(n) : pc(n)}</span>`;
   function ringHtml(given, agreed, rest){
     const held = S.people.filter(p => p.share > 0), all = Math.max(100, given), left = Math.max(0, 100 - given), over = given > 100;
     let at = 0;
     const arcs = held.map(p => { const v = p.share / all * 100, gap = held.length > 1 || left ? Math.min(.6, v / 3) : 0, o = `<circle data-arc="${esc(p.id)}" class="${p.shareState === 'Agreed' ? '' : 'soon'}" cx="160" cy="160" r="132" pathLength="100" stroke="${hue(p)}" style="--v:${(v - gap).toFixed(3)};--o:${(-at - gap / 2).toFixed(3)};--d:${(at / 100).toFixed(3)}s"/>`; at += v; return o; }).join('');
-    const words = !given ? 'No shares written down yet. Open someone below to add theirs.' : over ? `<span class="late">These add up to ${pc(given)}, which is more than there is.</span>` : rest ? `${pc(agreed)} agreed, ${pc(rest)} still to agree. Fainter means not agreed yet.` : 'All of these are agreed.';
+    const words = !given ? 'No shares written down yet. Open someone below to add theirs.' : over ? `<span class="late">These add up to ${pc(given)}, which is more than there is.</span>` : rest ? `${pc(agreed)} agreed, ${pc(rest)} still to agree. A thin line means not agreed yet.` : 'All of these are agreed.';
     return `<section class="own-share" aria-label="Shares"><h3>Shares</h3><div class="own-pie"><div class="own-ring">
         <svg viewBox="0 0 320 320" aria-hidden="true"><circle class="bed" cx="160" cy="160" r="132"/>${arcs}</svg>
         <div class="own-mid" aria-live="polite" data-rest="${esc(over ? pc(given) : pc(left))}"><b>${count(over ? given : left, 'pc')}</b><span>${over ? 'written down' : 'not given out'}</span></div></div>
-      <div class="own-key">${held.map(p => `<button type="button" data-hold="${esc(p.id)}"><i style="background:${hue(p)}"${p.shareState === 'Agreed' ? '' : ' class="soon"'}></i><span>${esc(p.name)}<small>${p.shareState || 'Not agreed'}</small></span><b>${count(p.share, 'pc')}</b></button>`).join('')}<p>${words}</p></div></div></section>`;
+      <div class="own-key">${held.map(p => `<button type="button" data-hold="${esc(p.id)}"><i style="--c:${hue(p)}"${p.shareState === 'Agreed' ? '' : ' class="soon"'}></i><span>${esc(p.name)}<small>${p.shareState || 'Not agreed'}</small></span><b>${count(p.share, 'pc')}</b></button>`).join('')}<p>${words}</p></div></div></section>`;
   }
   function paidHtml(due){
     const now = today(), months = [5, 4, 3, 2, 1, 0].map(n => { const d = new Date(+now.slice(0, 4), +now.slice(5, 7) - 1 - n, 15); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; });
