@@ -10,18 +10,27 @@ window.AeraShell = (() => {
     more: [['today', 'To do', 'Everything waiting on someone'], ['plan', 'Business plan', 'Stages, steps and goals'], ['gear', 'Kit', 'What’s booked out, and who has it'],
       ['drafts', 'Drafts', 'Captions, replies and chasers'], ['resources', 'Resources', 'Free footage, sound, fonts and tools'], ['kit', 'Brand kit', 'Colours, type and logo']]
   };
+  // Who's signed in (the gate puts this in the page). Nothing with the team password.
+  // This only decides what the menu shows: the server decides what you can open.
+  const ME = window.AERA_ME || null, HOME = ME ? 'me' : 'week';
+  if (ME) MENU.top.unshift(['me', String(ME.name).trim().split(/\s+/)[0]]);
+  if (ME && (ME.owner || ME.unconfirmed)) MENU.more.push(['private', 'Private', 'Team, pay, shares and North. Only you']);
+  // Back from Compass with a North connection: keep it out of the address bar and history.
+  let northToken = '';
+  if (location.hash.startsWith('#north-link=')){ northToken = location.hash.slice(12); history.replaceState(null, '', '#private'); }
   const ALL = [...MENU.top, ...MENU.more];
   const ICON = {
     today: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.2 2"/>',
     week: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8.5 3v4M15.5 3v4"/>',
     jobs: '<path d="M4 6.5h16M4 12h16M4 17.5h10"/>',
     meetings: '<circle cx="9" cy="8.5" r="3.2"/><path d="M3 19c.6-3.6 3-5.2 6-5.2s5.4 1.600 6 5.200M15.500 5.600a3.200 3.200 0 0 1 0 5.800M17.500 14.200c2 .7 3.200 2.300 3.500 4.800"/>',
+    me: '<circle cx="12" cy="8.5" r="3.8"/><path d="M4.500 20c.8-4.200 3.700-6.200 7.500-6.200s6.700 2 7.500 6.200"/>',
     more: '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>'
   };
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const isPortal = () => /^\/portal\/?(index\.html)?$/.test(location.pathname);
 
-  const BAR = ['week', 'jobs', 'meetings', 'today'];   // phone bar, before More
+  const BAR = ME ? ['me', 'week', 'jobs', 'meetings'] : ['week', 'jobs', 'meetings', 'today'];   // phone bar, before More
   const SHORT = { leads: 'Businesses worth contacting', calls: 'Recordings, transcripts and notes', money: 'Booked, paid and owed' };
 
   function mount(current){
@@ -31,11 +40,11 @@ window.AeraShell = (() => {
       return href || !here ? `<a href="${href || '/portal/#' + id}" ${attr}>${inner}</a>` : `<button type="button" data-tab="${id}" ${attr}>${inner}</button>`;
     };
     const html = `<header class="top">
-      <a class="mk" href="/portal/#week" aria-label="Aera portal"><svg viewBox="61 51 78 98" fill="none" aria-hidden="true"><path d="M100,60 L70,100 L130,100 Z M100,140 L70,100 M130,100 L100,140 M82,85 L118,85 M82,115 L118,115" stroke="#C2A878" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>AERA</a>
+      <a class="mk" href="/portal/#${HOME}" aria-label="Aera portal"><svg viewBox="61 51 78 98" fill="none" aria-hidden="true"><path d="M100,60 L70,100 L130,100 Z M100,140 L70,100 M130,100 L100,140 M82,85 L118,85 M82,115 L118,115" stroke="#C2A878" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>AERA</a>
       <nav class="tabs" aria-label="Portal"><div class="pri">${MENU.top.map(x => item(x)).join('')}<button type="button" class="morebtn" id="morebtn" aria-expanded="false" aria-controls="more">More</button></div>
         <div class="more" id="more"><div class="more-l">${[...MENU.top.filter(x => SHORT[x[0]]).map(x => item([x[0], x[1], SHORT[x[0]], x[3]], 'ph')), ...MENU.more.map(x => item(x, BAR.includes(x[0]) ? 'wide' : ''))].join('')}</div>
-          <div class="more-foot"><a class="tl" href="/" target="_blank" rel="noopener">Live website</a><button type="button" class="tl" id="bgswitch" hidden></button><button type="button" class="tl" data-signout>Sign out</button></div></div></nav>
-      <div class="acts"><button type="button" class="tl add" data-quick title="N">Add</button><button type="button" class="tl" data-find title="${/Mac|iP(hone|ad)/.test(navigator.platform || '') ? '⌘' : 'Ctrl '}K">Find</button><button type="button" class="tl" id="signout" data-signout>Sign out</button></div></header>
+          <div class="more-foot"><a class="tl" href="/" target="_blank" rel="noopener">Live website</a><button type="button" class="tl" id="bgswitch" hidden></button>${ME ? '' : '<a class="tl" href="/portal/signin">Sign in as you</a>'}<button type="button" class="tl" data-signout>Sign out</button></div></div></nav>
+      <div class="acts"><button type="button" class="tl add" data-quick title="N">Add</button><button type="button" class="tl" data-find title="${/Mac|iP(hone|ad)/.test(navigator.platform || '') ? '⌘' : 'Ctrl '}K">Find</button>${!ME ? '<a class="tl" id="signout" href="/portal/signin">Sign in as you</a>' : ME.owner || ME.unconfirmed ? `<a class="tl" id="signout" href="/portal/#private">Private</a>` : ''}</div></header>
     <div class="bottom" role="navigation" aria-label="Main screens">${[...BAR, 'more'].map(id =>
       `<button type="button" data-go="${id}"${id === current ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[id]}</svg>${id === 'more' ? 'More' : ALL.find(x => x[0] === id)[1]}</button>`).join('')}</div>
     <dialog class="finder" id="finder" aria-label="Find"><input id="finder-q" type="search" placeholder="Find a job, meeting, lead or screen" autocomplete="off" aria-controls="finder-list"><ul id="finder-list" role="listbox"></ul></dialog>`;
@@ -43,15 +52,16 @@ window.AeraShell = (() => {
     try { ['today', 'leads', 'jobs'].forEach(id => badge(id, sessionStorage.getItem(COUNT + id))); } catch {}
 
     document.querySelectorAll('[data-signout]').forEach(b => b.onclick = () => {
-      document.cookie = 'aera_portal=; Path=/portal; Max-Age=0; SameSite=Lax; Secure';
-      location.reload();
+      try { sessionStorage.clear(); } catch {}
+      // The cookies are HttpOnly, so only the server can clear them.
+      fetch('/portal/signout', { method: 'POST', redirect: 'manual' }).then(() => { location.href = '/portal/signin'; }, () => { b.textContent = 'Couldn’t sign out, try again'; });
     });
     const bg = document.getElementById('bgswitch'), paintBg = () => {
       const b = window.AeraBackdrop; bg.hidden = !b || !b.moves; if (b) bg.textContent = b.still ? 'Start the moving background' : 'Pause the moving background';
     };
     bg.onclick = () => { window.AeraBackdrop.pause(!window.AeraBackdrop.still); paintBg(); };
     paintBg();
-    document.querySelector('.top .mk').onclick = e => { if (here){ e.preventDefault(); go('week'); } };
+    document.querySelector('.top .mk').onclick = e => { if (here){ e.preventDefault(); go(HOME); } };
     document.getElementById('morebtn').onclick = () => menu(!document.body.classList.contains('menu-open'));
     document.addEventListener('click', e => { if (innerWidth > 900 && !e.target.closest('nav.tabs')) menu(false); });
     document.querySelector('nav.tabs').addEventListener('click', e => { if (e.target.closest('[data-nav]')) menu(false); });
@@ -166,5 +176,5 @@ window.AeraShell = (() => {
     // Keep the page's own shortcuts (Escape closes a job, arrows move the week) out of here.
     d.addEventListener('keydown', e => e.stopPropagation());
   }
-  return { mount, go, current, badge, note, remove, gone };
+  return { me: ME, home: HOME, takeNorth: () => { const t = northToken; northToken = ''; return t; }, mount, go, current, badge, note, remove, gone };
 })();

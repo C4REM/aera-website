@@ -1,9 +1,9 @@
 /* ==========================================================================
    AERA — PORTAL CALL NOTES API
    Everything under /portal/api/calls. It sits behind the portal password
-   (_middleware.js), and on top of that every route except /auth needs a Call
-   Notes sign-in: each team member gets their own passcode, and each call is
-   only visible to the people it's shared with (plus admins).
+   (_middleware.js), and on top of that every route needs you to be signed in as
+   yourself (functions/_lib/people.js), not with the shared team password. Each
+   call is only visible to the people it's shared with (plus admins).
 
    The repo is PUBLIC. No recordings, transcripts, names or notes are ever
    committed: they live in KV (or R2 if a CALLS_BUCKET is bound).
@@ -11,7 +11,7 @@
    Routes
      GET    /calls                    -> who you are, the team, your calls
      POST   /calls                    -> new call
-     POST   /calls/auth               -> { op: setup | login | logout | grant | revoke }
+     POST   /calls/auth               -> { op: admin, memberId, admin } (admins only)
      GET    /calls/search?q=          -> matching calls with transcript snippets
      GET    /calls/:id                -> one call (access is logged)
      PUT    /calls/:id                -> edit details, speakers, notes, actions, email, transcript
@@ -38,9 +38,8 @@
 
 import { status as gptStatus, addSpend, cost, VOICE } from '../gpt.js';
 import { onRequest as rosterApi } from '../roster.js';
+import { readAccess, saveAccess, team, ownerId } from '../../../_lib/people.js';
 
-const COOKIE = 'aera_calls';
-const SESSION_HOURS = 12;
 const PART_MAX = 20 * 1024 * 1024;   // per stored piece (KV values cap at 25 MiB)
 const PARTS_MAX = 15;                // so 300 MB per recording at most
 const CHUNK_MAX = 25 * 1024 * 1024;  // OpenAI's per-file limit
@@ -57,65 +56,6 @@ const low = s => String(s || '').trim().toLowerCase();
 const first = s => low(s).split(/\s+/)[0] || '';
 
 async function getJSON(kv, k, fb) { const r = await kv.get(k); if (!r) return fb; try { return JSON.parse(r); } catch { return fb; } }
-
-/* ---------------- crypto ---------------- */
-const enc = new TextEncoder();
-const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
-const unhex = h => new Uint8Array((h.match(/../g) || []).map(b => parseInt(b, 16)));
-const randHex = n => hex(crypto.getRandomValues(new Uint8Array(n)));
-
-async function hmac(key, msg) {
-  const k = await crypto.subtle.importKey('raw', enc.encode(key), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-  return hex(await crypto.subtle.sign('HMAC', k, enc.encode(msg)));
-}
-async function hashPass(pass, salt) {
-  const k = await crypto.subtle.importKey('raw', enc.encode(pass), 'PBKDF2', false, ['deriveBits']);
-  return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: unhex(salt), iterations: 100000 }, k, 256));
-}
-function safeEqual(a, b) {
-  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
-  let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return d === 0;
-}
-function readCookie(request, name) {
-  for (const part of (request.headers.get('Cookie') || '').split(';')) {
-    const [k, ...v] = part.trim().split('='); if (k === name) return v.join('=');
-  }
-  return null;
-}
-
-/* ---------------- who's who ---------------- */
-/* access = { secret, members: { id: { salt, hash, admin, ver, added } }, fails: { id: { n, until } } } */
-async function readAccess(kv) {
-  const a = await getJSON(kv, 'calls:access', null);
-  if (a && a.secret) { a.members = a.members || {}; a.fails = a.fails || {}; return a; }
-  return { secret: randHex(32), members: {}, fails: {} };
-}
-const saveAccess = (kv, a) => kv.put('calls:access', JSON.stringify(a));
-
-/* The team comes from the Week planner, so there's one list of people. */
-async function team(env) {
-  try {
-    const r = await rosterApi({ request: new Request('https://portal.local/portal/api/roster'), env });
-    const d = await r.json();
-    return (d.members || []).map(m => ({ id: m.id, name: m.name, role: m.role || '' }));
-  } catch { return []; }
-}
-
-async function whoAmI(request, access) {
-  const v = readCookie(request, COOKIE); if (!v) return null;
-  const [id, exp, ver, mac] = v.split('.');
-  if (!id || !/^\d+$/.test(exp || '') || +exp < Date.now()) return null;
-  const m = access.members[id]; if (!m || String(m.ver) !== ver) return null;
-  if (!safeEqual(mac || '', await hmac(access.secret, `${id}.${exp}.${ver}`))) return null;
-  return { id, admin: !!m.admin };
-}
-async function sessionCookie(access, id) {
-  const exp = Date.now() + SESSION_HOURS * 36e5, ver = access.members[id].ver;
-  const mac = await hmac(access.secret, `${id}.${exp}.${ver}`);
-  return `${COOKIE}=${id}.${exp}.${ver}.${mac}; Path=/portal/api/calls; HttpOnly; Secure; SameSite=Strict; Max-Age=${SESSION_HOURS * 3600}`;
-}
-const clearCookie = `${COOKIE}=; Path=/portal/api/calls; HttpOnly; Secure; SameSite=Strict; Max-Age=0`;
 
 const canSee = (call, me) => me.admin || call.createdBy === me.id || (call.team || []).includes(me.id);
 const canManage = (call, me) => me.admin || call.createdBy === me.id;
@@ -287,70 +227,17 @@ Plain text, short paragraphs, under 200 words, signed "Jack". No prices unless t
 
 /* ---------------- route handlers ---------------- */
 
-async function handleAuth(request, env, kv) {
+/* Sign-ins themselves are made in Private. Here an admin only says who else is one. */
+async function handleAuth(request, env, kv, me) {
   let b; try { b = await request.json(); } catch { return json({ error: 'Bad request' }, 400); }
-  const access = await readAccess(kv);
-  const people = await team(env);
-  const known = id => people.some(p => p.id === id);
-  const pass = str(b.passcode, 200);
-  const passOk = p => p.length >= 6;
-
-  if (b.op === 'logout') return json({ ok: true }, 200, { 'Set-Cookie': clearCookie });
-
-  if (b.op === 'setup') {
-    // Only while nobody has Call Notes access yet: the first person becomes the admin.
-    if (Object.keys(access.members).length) return json({ error: 'Call Notes is already set up. Ask an admin for access.' }, 409);
-    const id = str(b.memberId, 40);
-    if (!known(id)) return json({ error: 'Pick yourself from the team list.' }, 400);
-    if (env.CALLS_ADMIN && env.CALLS_ADMIN !== id) return json({ error: 'Only the studio admin can set up Call Notes.' }, 403);
-    if (!passOk(pass)) return json({ error: 'Use a passcode of at least 6 characters.' }, 400);
-    const salt = randHex(16);
-    access.members[id] = { salt, hash: await hashPass(pass, salt), admin: true, ver: 1, added: new Date().toISOString(), by: id };
-    await saveAccess(kv, access);
-    return json({ ok: true }, 200, { 'Set-Cookie': await sessionCookie(access, id) });
-  }
-
-  if (b.op === 'login') {
-    const id = str(b.memberId, 40), m = access.members[id];
-    const f = access.fails[id] || { n: 0, until: 0 };
-    if (f.until > Date.now()) return json({ error: 'Too many wrong tries. Wait 15 minutes and try again.' }, 429);
-    if (!m || !safeEqual(await hashPass(pass, m.salt), m.hash)) {
-      if (m) {
-        f.n += 1; if (f.n >= 5) { f.until = Date.now() + 15 * 6e4; f.n = 0; }
-        access.fails[id] = f; await saveAccess(kv, access);
-      }
-      return json({ error: 'That name and passcode don’t match.' }, 401);
-    }
-    if (access.fails[id]) { delete access.fails[id]; await saveAccess(kv, access); }
-    return json({ ok: true }, 200, { 'Set-Cookie': await sessionCookie(access, id) });
-  }
-
-  // Everything below is admin only.
-  const me = await whoAmI(request, access);
-  if (!me || !me.admin) return json({ error: 'Only a Call Notes admin can do that.' }, 403);
-  const id = str(b.memberId, 40);
-
-  if (b.op === 'grant') {
-    if (!known(id)) return json({ error: 'Unknown team member.' }, 400);
-    const m = access.members[id];
-    if (!pass && !m) return json({ error: 'Give them a passcode.' }, 400);
-    if (pass && !passOk(pass)) return json({ error: 'Use a passcode of at least 6 characters.' }, 400);
-    const next = m || { ver: 0, added: new Date().toISOString(), by: me.id };
-    if (pass) { next.salt = randHex(16); next.hash = await hashPass(pass, next.salt); next.ver = (next.ver || 0) + 1; }  // new passcode signs them out elsewhere
-    if (b.admin !== undefined && id !== me.id) next.admin = !!b.admin;
-    if (next.admin === undefined) next.admin = false;
-    access.members[id] = next;
-    delete access.fails[id];
-    await saveAccess(kv, access);
-    return json({ ok: true });
-  }
-  if (b.op === 'revoke') {
-    if (id === me.id) return json({ error: 'You can’t remove your own access.' }, 400);
-    delete access.members[id];
-    await saveAccess(kv, access);
-    return json({ ok: true });
-  }
-  return json({ error: 'Unknown op' }, 400);
+  if (b.op !== 'admin') return json({ error: 'Unknown op' }, 400);
+  if (!me || !me.admin) return json({ error: 'Only a Calls admin can do that.' }, 403);
+  const access = await readAccess(kv), id = str(b.memberId, 40);
+  if (!Object.hasOwn(access.members, id)) return json({ error: 'They need their own sign-in first.' }, 400);
+  if (id === me.id || id === ownerId(env)) return json({ error: 'That one can’t be changed here.' }, 400);
+  access.members[id].admin = !!b.admin;
+  await saveAccess(kv, access);
+  return json({ ok: true });
 }
 
 async function handleTranscribe(request, env, c) {
@@ -419,30 +306,25 @@ async function handleTasks(request, env, kv, c, me) {
   return json({ made, skipped, call: c });
 }
 
-export async function onRequest({ request, env, params }) {
+export async function onRequest({ request, env, params, data }) {
   const kv = env.PORTAL_KV;
   if (!kv) return json({ error: 'no-kv', message: 'KV namespace PORTAL_KV is not bound.' }, 501);
   const path = Array.isArray(params.path) ? params.path : (params.path ? [params.path] : []);
   const method = request.method;
 
-  if (path[0] === 'auth' && method === 'POST') return handleAuth(request, env, kv);
-
+  const me = data.me ? { id: data.me.id, admin: data.me.admin } : null;
+  if (path[0] === 'auth' && method === 'POST') return handleAuth(request, env, kv, me);
+  if (!path.length && method === 'GET' && !me) return json({ locked: true });
   const access = await readAccess(kv);
-  const me = await whoAmI(request, access);
   const people = await team(env);
 
-  if (!path.length && method === 'GET' && !me) {
-    // Locked: just enough to show the sign-in (or first-time setup) form.
-    return json({ locked: true, setup: !Object.keys(access.members).length,
-      people: people.map(p => ({ id: p.id, name: p.name, hasAccess: !!access.members[p.id] })) });
-  }
-  if (!me) return json({ error: 'locked', message: 'Sign in to Call Notes first.' }, 401);
+  if (!me) return json({ error: 'locked', message: 'Sign in as yourself to open Calls.' }, 401);
 
   /* ---- list / create ---- */
   if (!path.length) {
     if (method === 'GET') {
       const idx = (await indexOf(kv)).filter(c => canSee(c, me));
-      return json({ me, people: people.map(p => ({ ...p, hasAccess: !!access.members[p.id], admin: !!(access.members[p.id] || {}).admin })),
+      return json({ me, people: people.map(p => ({ ...p, hasAccess: !!access.members[p.id], admin: !!(access.members[p.id] || {}).admin || p.id === ownerId(env) && !!access.members[p.id], owner: p.id === ownerId(env) })),
         calls: idx, ai: (await gptStatus(env)).configured, storage: audioStore(env).kind });
     }
     if (method === 'POST') {

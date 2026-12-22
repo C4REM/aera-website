@@ -100,7 +100,7 @@ body.menu-open .more{visibility:visible;opacity:1;transform:none;transition:opac
 .more-l small{display:block;font-size:var(--t2);line-height:1.4;color:var(--mute);margin-top:6px}
 .more-l i,.more-l .ph{display:none}
 .more-foot{display:flex;gap:26px;border-top:1px solid var(--rule);padding-top:10px;margin-top:2px}
-.more-foot :is([data-signout],a){display:none}
+.more-foot a{display:none}
 .more-foot .tl{padding-left:0}
 .main{padding:calc(var(--top) + 22px) var(--gut) 80px;min-width:0}
 .bottom{display:none}
@@ -129,7 +129,7 @@ dialog.finder::backdrop{background:rgba(0,0,0,.5)}
   .more-l :is(button,a){padding:12px 0 13px}.more-l b{font-size:var(--t4)}
   .more-l .ph{display:block}.more-l .wide{display:none}
   .more-foot{flex-wrap:wrap;gap:0 22px;padding-top:8px}
-  .more-foot :is([data-signout],a){display:block}
+  .more-foot a{display:block}
   .bottom{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;inset:auto 0 0;background:#0d0b09;border-top:1px solid var(--rule);padding:5px 4px calc(5px + env(safe-area-inset-bottom,0px));z-index:120}
   .bottom button{background:none;border:0;color:var(--mute);font-size:var(--t1);font-weight:500;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;cursor:pointer;position:relative}
   .bottom svg{width:21px;height:21px}
