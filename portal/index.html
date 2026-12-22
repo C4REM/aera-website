@@ -22,20 +22,56 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/portal/shell.css?v=20261222f">
-<link rel="stylesheet" href="/portal/portal.css?v=20261222f">
-<script src="/portal/shell.js?v=20261222f"></script>
-<link rel="stylesheet" href="/portal/resources.css?v=20261222f">
-<script defer src="/portal/resources.js?v=20261222f"></script>
-<link rel="stylesheet" href="/portal/calls.css?v=20261222f">
-<script defer src="/portal/calls.js?v=20261222f"></script>
+<link rel="stylesheet" href="/portal/shell.css?v=20261222h">
+<link rel="stylesheet" href="/portal/portal.css?v=20261222h">
+<script src="/portal/shell.js?v=20261222h"></script>
+<link rel="stylesheet" href="/portal/resources.css?v=20261222h">
+<script defer src="/portal/resources.js?v=20261222h"></script>
+<link rel="stylesheet" href="/portal/calls.css?v=20261222h">
+<script defer src="/portal/calls.js?v=20261222h"></script>
+<link rel="stylesheet" href="/portal/private.css?v=20261222h">
+<script defer src="/portal/private.js?v=20261222h"></script>
 </head>
 <body>
-<script src="/assets/js/backdrop.js?v=20261222f"></script>
-<script>AeraShell.mount('week')</script>
+<script src="/assets/js/backdrop.js?v=20261222h"></script>
+<script>AeraShell.mount(AeraShell.home)</script>
 
 <main class="main">
   <div class="tzbar" id="tzbar" hidden></div>
+
+  <!-- ================================= YOU ================================= -->
+  <section id="me" data-screen hidden>
+    <div class="pagehead"><div><h2 id="me-title"></h2><p class="lede" id="me-line"></p></div>
+      <button type="button" class="btn sm" id="me-add">Add work</button></div>
+    <div class="td-grid">
+      <div>
+        <div id="me-late" hidden><h3>Late</h3><div class="mine"></div></div>
+        <h3>Today</h3><div id="me-now"><p class="quiet">Loading…</p></div>
+        <h3>Needs you <span id="me-count"></span></h3><div id="me-needs"></div>
+        <h3>Next seven days</h3><div id="me-week"></div>
+      </div>
+      <div class="td-side">
+        <section aria-label="To do from meetings" id="me-todos" hidden><h3>From meetings</h3><div></div></section>
+        <section aria-label="Shoots and meetings"><h3>Shoots and meetings</h3><div id="me-next"></div></section>
+        <section aria-label="Your jobs"><h3>Your jobs</h3><div id="me-jobs"></div></section>
+        <section aria-label="Your sign-in"><h3>Your sign-in</h3>
+          <details class="me-pass"><summary>Change your passcode</summary>
+            <form id="me-passform"><input type="text" autocomplete="username" id="me-user" hidden>
+              <label for="me-p0">Current passcode</label><input type="password" id="me-p0" autocomplete="current-password" required>
+              <label for="me-p1">New passcode, at least 8 characters</label><input type="password" id="me-p1" minlength="8" autocomplete="new-password" required>
+              <p class="quiet">Your other devices will be signed out.</p><button class="btn sm" type="submit">Change it</button></form></details>
+          <button type="button" class="linkbtn" id="me-everywhere">Sign out on every device</button></section>
+      </div>
+    </div>
+  </section>
+
+  <!-- =============================== PRIVATE ===============================
+       Only the frame. What goes in it comes from /portal/api/private, which
+       answers nobody but the owner. See private.js. -->
+  <section id="private" data-screen hidden>
+    <div class="pagehead"><h2>Private</h2><div class="seg" id="own-tabs" role="group" aria-label="Show" hidden></div></div>
+    <div id="own-body"><p class="quiet">Loading…</p></div>
+  </section>
 
   <!-- ================================ TODAY ================================ -->
   <section id="today" data-screen hidden>
@@ -720,7 +756,7 @@
     if (k === 'meeting') return void window.dispatchEvent(new CustomEvent('aera:open-meeting', { detail: v }));
     if (k === 'new-job'){ tabFor('jobs').click(); if (!form.classList.contains('open')) nj.click(); return; }
     if (k === 'new-meeting'){ tabFor('meetings').click(); $('newmeetingbtn').click(); return; }
-    const t = tabFor(h || 'week'); if (t && screen !== t.dataset.tab) t.click();
+    const t = tabFor(h || AeraShell.home); if (t && screen !== t.dataset.tab) t.click();
   }
   const tabFor = id => [...tabs].find(t => t.dataset.tab === id);
   window.addEventListener('hashchange', route);
@@ -730,6 +766,7 @@
      ================================================================ */
   const PLANNER = '/portal/api/roster';
   let members = [], tasks = [], on = [], away = [], ready = false;
+  const meMember = () => AeraShell.me && members.find(m => m.id === AeraShell.me.id);
   let anchor = startOfWeek(new Date());     // Monday of the shown week
   let editing = null;                        // {memberId, date, taskId?}
 
@@ -1239,7 +1276,7 @@
     take(/\b(?:for\s+)?(\d+h\d{2}|\d+(?:\.\d+)?\s*(?:hours?|hrs?|h|mins?|minutes?|m))\b/, m => { const h = parseHours(m[1]); if (!h) return false; got.hours = h; });
     const first = members.map(m => [m, flat(firstName(m.name))]).filter(([, n]) => n).sort((a, b) => b[1].length - a[1].length);
     for (const [m, n] of first){ if (got.memberId) break; take(new RegExp(`(?:\\b(?:for|with)\\s+)?\\b${safe(n)}\\b`), () => { got.memberId = m.id; }); }
-    got.memberId = got.memberId || (shownPeople().length === 1 ? shownPeople()[0].id : (members[0] || {}).id);
+    got.memberId = got.memberId || (shownPeople().length === 1 ? shownPeople()[0].id : (meMember() || members[0] || {}).id);
     got.date = got.date || todayIso();
     s = s.replace(/\s+/g, ' ').replace(/\s+([,.])/g, '$1').trim().replace(/^[\s,.:-]+|[\s,.:-]+$/g, '').replace(/\s+(?:for|on|at|by|to|with)$/i, '').replace(/^(?:for|on|at)\s+/i, '').trim();
     got.task = (s.charAt(0).toUpperCase() + s.slice(1)).slice(0, 60);
@@ -3149,33 +3186,37 @@
     renderToday();
   }
   function needsYou(){
+    // each row: how urgent, kind, what, detail, buttons, whose it is
     const rows = [], t = todayIso(), soon = addDays(3);
     const live = jobs.filter(j => j.active !== false);
     const open = (j, tab = 'overview') => `<button class="btn ghost sm" data-openjob="${esc(j.id)}" data-tab="${tab}">Open</button>`;
     const chase = j => j.email ? `<button class="btn ghost sm" data-fuchase="${esc(j.id)}">Draft chase</button>` : open(j);
     const snooze = j => `<button class="linkbtn" data-fusnooze="${esc(j.id)}">Snooze</button>`;
     live.filter(j => j.unread).forEach(j => rows.push([0, 'New enquiry', j.client,
-      [j.type, j.call ? 'wants a call ' + shortDay(j.call.slice(0, 10)) + ' at ' + T(j.call.slice(0, 10), j.call.slice(11)) : ''].filter(Boolean).join(', '), open(j)]));
-    live.forEach(j => { const r = (jsum[j.id] || {}).review; if (r && r.changes) rows.push([1, 'Changes', `${j.client} asked for ${r.changes} change${r.changes > 1 ? 's' : ''}`, `${r.approved} of ${r.total} approved so far`, open(j, 'review')]); });
+      [j.type, j.call ? 'wants a call ' + shortDay(j.call.slice(0, 10)) + ' at ' + T(j.call.slice(0, 10), j.call.slice(11)) : ''].filter(Boolean).join(', '), open(j), j.assignee]));
+    live.forEach(j => { const r = (jsum[j.id] || {}).review; if (r && r.changes) rows.push([1, 'Changes', `${j.client} asked for ${r.changes} change${r.changes > 1 ? 's' : ''}`, `${r.approved} of ${r.total} approved so far`, open(j, 'review'), j.assignee]); });
     live.filter(j => !snoozed(j)).forEach(j => {
       const p = (jsum[j.id] || {}).proposal, q = daysSince(lastTouch(j));
-      if (p && p.status === 'accepted' && !p.depositPaid) rows.push([2, 'Money', `${j.client} hasn’t paid the deposit`, gbp(p.deposit) + (p.acceptedAt ? `, accepted ${daysSince(p.acceptedAt)} days ago` : ''), chase(j) + snooze(j)]);
-      else if (p && p.depositPaid && !p.balancePaid && j.status === 'Delivered') rows.push([2, 'Money', `${j.client} owes the balance`, gbp(p.total - p.deposit) + ', job delivered', chase(j) + snooze(j)]);
-      else if (p && (p.status === 'sent' || p.status === 'viewed') && q >= 4 && q < 999) rows.push([5, 'Chase', `${j.client} ${p.status === 'viewed' ? 'opened the proposal but hasn’t accepted' : 'hasn’t opened the proposal'}`, `Quiet for ${q} days`, chase(j) + snooze(j)]);
-      else if (j.status === 'Enquiry' && !j.unread && q >= 7 && q < 999) rows.push([5, 'Chase', `${j.client} has gone quiet`, `Enquiry, last touched ${q} days ago`, chase(j) + snooze(j)]);
+      if (p && p.status === 'accepted' && !p.depositPaid) rows.push([2, 'Money', `${j.client} hasn’t paid the deposit`, gbp(p.deposit) + (p.acceptedAt ? `, accepted ${daysSince(p.acceptedAt)} days ago` : ''), chase(j) + snooze(j), j.assignee]);
+      else if (p && p.depositPaid && !p.balancePaid && j.status === 'Delivered') rows.push([2, 'Money', `${j.client} owes the balance`, gbp(p.total - p.deposit) + ', job delivered', chase(j) + snooze(j), j.assignee]);
+      else if (p && (p.status === 'sent' || p.status === 'viewed') && q >= 4 && q < 999) rows.push([5, 'Chase', `${j.client} ${p.status === 'viewed' ? 'opened the proposal but hasn’t accepted' : 'hasn’t opened the proposal'}`, `Quiet for ${q} days`, chase(j) + snooze(j), j.assignee]);
+      else if (j.status === 'Enquiry' && !j.unread && q >= 7 && q < 999) rows.push([5, 'Chase', `${j.client} has gone quiet`, `Enquiry, last touched ${q} days ago`, chase(j) + snooze(j), j.assignee]);
     });
     meetings.forEach(m => (m.actions || []).filter(a => !a.done && a.due && a.due <= t).forEach(a =>
-      rows.push([3, 'Action', a.text, `${a.owner ? a.owner + ', ' : ''}${a.due < t ? 'was due ' + shortDay(a.due) : 'due today'}`, `<button class="btn ghost sm" data-fumeet="${esc(m.id)}">Open</button>`])));
+      rows.push([3, 'Action', a.text, `${a.owner ? a.owner + ', ' : ''}${a.due < t ? 'was due ' + shortDay(a.due) : 'due today'}`, `<button class="btn ghost sm" data-fumeet="${esc(m.id)}">Open</button>`, a.owner])));
     ((plan && plan.milestones) || []).filter(m => !m.done && m.due && m.due <= soon).sort((a, b) => a.due.localeCompare(b.due)).forEach(m =>
-      rows.push([4, 'Plan', m.text, m.due < t ? 'Was due ' + shortDay(m.due) : m.due === t ? 'Due today' : 'Due ' + shortDay(m.due), '<button class="btn ghost sm" data-fuplan>Open</button>']));
+      rows.push([4, 'Plan', m.text, m.due < t ? 'Was due ' + shortDay(m.due) : m.due === t ? 'Due today' : 'Due ' + shortDay(m.due), '<button class="btn ghost sm" data-fuplan>Open</button>', m.owner]));
     leads.filter(l => l.status === 'Pursuing' && l.pitchUrl && !l.jobId).forEach(l => rows.push([6, 'Pitch', `The pitch for ${l.name} is ready to send`, '', '<a class="btn ghost sm" href="/portal/assistant/#lead=' + encodeURIComponent(l.id) + '">Open</a>']));
     return rows.sort((a, b) => a[0] - b[0]);
   }
+  const needRow = ([, k, w, s, a]) => `<div class="fu"><div class="k">${k}</div><div class="w">${esc(w)}${s ? `<small>${esc(s)}</small>` : ''}</div><div class="a">${a}</div></div>`;
   let tdQueued = false;
   function renderToday(){   // several loaders finish together, so paint once per frame
     if (tdQueued) return; tdQueued = true;
-    requestAnimationFrame(() => { tdQueued = false; paintToday(); });
+    requestAnimationFrame(() => { tdQueued = false; paintToday(); paintMe(); });
   }
+  const meetRow = (m, lead) => `<div class="dayrow"><span class="t">${lead}</span><div><button class="linkbtn" data-fumeet="${esc(m.id)}">${esc(m.title)}</button><small>${esc([m.kind === 'call' ? m.withName : '', m.attendees ? splitPpl(m.attendees).map(firstName).join(', ') : ''].filter(Boolean).join(', with '))}</small></div>${m.joinUrl ? `<a class="btn ghost sm" href="${esc(m.joinUrl)}" target="_blank" rel="noopener">Join</a>` : '<span></span>'}</div>`;
+  const jobRow = (j, lead) => `<div class="dayrow"><span class="t">${lead}</span><div><button class="linkbtn" data-openjob="${esc(j.id)}" data-tab="sheet">Shoot: ${esc(j.client)}</button><small>${esc([j.type, j.assignee].filter(Boolean).join(', '))}</small></div><span></span></div>`;
   function paintToday(){
     const t = todayIso(), end = addDays(14), rows = needsYou();
     $('td-title').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -3186,12 +3227,10 @@
     $('wk-needs').textContent = `${rows.length} thing${rows.length > 1 ? 's' : ''} need${rows.length > 1 ? '' : 's'} you`;
     const nextStep = ((plan && plan.milestones) || []).filter(m => !m.done && m.due).sort((a, b) => a.due.localeCompare(b.due))[0];
     AeraShell.note('plan', nextStep && `Next, by ${shortDay(nextStep.due)}: ${nextStep.text}`);
-    $('fu').innerHTML = (rows.map(([, k, w, s, a]) => `<div class="fu"><div class="k">${k}</div><div class="w">${esc(w)}${s ? `<small>${esc(s)}</small>` : ''}</div><div class="a">${a}</div></div>`).join('')
+    $('fu').innerHTML = (rows.map(needRow).join('')
         || '<p class="quiet">Nothing is waiting on you.</p>')
       + ('Notification' in window && Notification.permission === 'default' ? '<button class="linkbtn" data-enqalerts style="margin-top:14px">Get a desktop alert when an enquiry comes in</button>' : '');
 
-    const meetRow = (m, lead) => `<div class="dayrow"><span class="t">${lead}</span><div><button class="linkbtn" data-fumeet="${esc(m.id)}">${esc(m.title)}</button><small>${esc([m.kind === 'call' ? m.withName : '', m.attendees ? splitPpl(m.attendees).map(firstName).join(', ') : ''].filter(Boolean).join(', with '))}</small></div>${m.joinUrl ? `<a class="btn ghost sm" href="${esc(m.joinUrl)}" target="_blank" rel="noopener">Join</a>` : '<span></span>'}</div>`;
-    const jobRow = (j, lead) => `<div class="dayrow"><span class="t">${lead}</span><div><button class="linkbtn" data-openjob="${esc(j.id)}" data-tab="sheet">Shoot: ${esc(j.client)}</button><small>${esc([j.type, j.assignee].filter(Boolean).join(', '))}</small></div><span></span></div>`;
     const shoots = jobs.filter(j => j.active !== false && j.date && !['Shot', 'Editing', 'Delivered'].includes(j.status));
     const nowMeet = meetings.filter(m => m.date === t).sort((a, b) => (a.time || '').localeCompare(b.time || ''));
     const people = members.map(m => [m, tasksFor(t, m.id).filter(x => !x.meetingId)]).filter(([, l]) => l.length);
@@ -3205,14 +3244,15 @@
     $('td-next').innerHTML = next.map(x => x[1]).join('') || '<p class="quiet">No shoots or meetings booked.</p>';
   }
   // Strips on Today work like the ones on the Week: click the status to move it on, anywhere else to edit.
-  $('td-now').addEventListener('click', e => {
+  const onDay = e => {
     const c = e.target.closest('[data-cycle]'); if (c) return cycleStatus(c.dataset.cycle);
     const f = e.target.closest('[data-flag]'); if (f) return cycleFlag(f.dataset.flag);
     const k = e.target.closest('.task'); if (k) return openTask({ memberId: k.dataset.member, date: k.dataset.date, taskId: k.dataset.task });
     const m = e.target.closest('[data-fumeet]'); if (m) AeraShell.go('meeting=' + m.dataset.fumeet);
-  });
+  };
+  ['td-now', 'me-late', 'me-now', 'me-week', 'me-next'].forEach(id => $(id).addEventListener('click', onDay));
   $('td-next').addEventListener('click', e => { const m = e.target.closest('[data-fumeet]'); if (m) AeraShell.go('meeting=' + m.dataset.fumeet); });
-  $('fu').addEventListener('click', async e => {
+  const onNeed = async e => {
     const c = e.target.closest('[data-fuchase]');
     if (c){ const j = jobs.find(x => x.id === c.dataset.fuchase); location.href = chaseMail(j); saveJobFields(j.id, { lastContact: todayIso() }); return; }
     const s = e.target.closest('[data-fusnooze]');
@@ -3221,7 +3261,65 @@
     if (m){ mtSel = m.dataset.fumeet; mtEditing = mtTodo = null; tabFor('meetings').click(); renderMeetings(); return; }
     if (e.target.closest('[data-fuplan]')){ tabFor('plan').click(); return; }
     if (e.target.closest('[data-enqalerts]')){ try { await Notification.requestPermission(); } catch {} renderToday(); }
-  });
+  };
+  ['fu', 'me-needs'].forEach(id => $(id).addEventListener('click', onNeed));
+
+  /* ---------------- you ----------------
+     The first screen for anyone signed in as themselves: their late and coming
+     work, what's waiting on them, their shoots, meetings and jobs. The owner also
+     gets whatever is waiting on nobody in particular. */
+  const ME = AeraShell.me, ME_API = '/portal/api/me';
+  let meTodos = [];
+  function paintMe(){
+    const m = meMember(); if (!ME) return;
+    const t = todayIso(), week = addDays(7), end = addDays(14), name = firstName(m ? m.name : ME.name);
+    $('me-title').textContent = name;
+    if (!m || !ready){ if (ready) $('me-line').textContent = 'You’re not on the Week’s team list, so there’s no work to show.'; return; }
+    const isMe = names => isMine(names, [m]);
+    const work = tasks.filter(x => x.memberId === m.id && !x.meetingId);
+    const late = work.filter(x => x.status !== 'Done' && x.date < t && x.date >= addDays(-30)).sort((a, b) => a.date.localeCompare(b.date));
+    const now = tasksFor(t, m.id).filter(x => !x.meetingId), left = now.filter(x => x.status !== 'Done');
+    const live = jobs.filter(j => j.active !== false && isMe(j.assignee)), shoots = live.filter(j => j.date && !['Shot', 'Editing', 'Delivered'].includes(j.status));
+    const meets = meetings.filter(x => isMe(x.attendees)).sort((a, b) => ((a.date || '') + (a.time || '')).localeCompare((b.date || '') + (b.time || '')));
+    const needs = needsYou().filter(r => r[5] ? isMe(r[5]) : ME.owner);
+    const shoot = shoots.filter(j => j.date >= t).sort((a, b) => a.date.localeCompare(b.date))[0];
+    const say = [left.length ? `${left.length} ${left.length === 1 ? 'thing' : 'things'} to do today` : 'Nothing left to do today', late.length ? `${late.length} late` : '',
+      shoot ? (shoot.date === t ? `you’re shooting ${shoot.client} today` : `next shoot ${shoot.client}, ${shortDay(shoot.date)}`) : ''].filter(Boolean).join(', ');
+    $('me-line').textContent = say + '.';
+    AeraShell.badge('me', late.length + left.length);
+
+    $('me-late').hidden = !late.length;
+    $('me-late').lastElementChild.innerHTML = late.map(x => `<div class="me-day"><span>${esc(shortDay(x.date))}</span>${strip(x, m.id, x.date)}</div>`).join('');
+    $('me-now').innerHTML = (shoots.filter(j => j.date === t).map(j => jobRow(j, 'Shoot')).join('') + meets.filter(x => x.date === t).map(x => meetRow(x, esc(x.time ? T(x.date, x.time, x.tz) : 'Today'))).join('')
+      + (now.length ? `<div class="mine">${now.map(x => strip(x, m.id, t)).join('')}</div>` : '')) || '<p class="quiet">Nothing booked for today.</p>';
+    $('me-count').textContent = needs.length || '';
+    $('me-needs').innerHTML = needs.map(needRow).join('') || '<p class="quiet">Nothing is waiting on you.</p>';
+    const soon = work.filter(x => x.date > t && x.date <= week).sort((a, b) => a.date.localeCompare(b.date) || (a.time || '~').localeCompare(b.time || '~'));
+    $('me-week').innerHTML = soon.length ? `<div class="mine">${soon.map((x, i) => `<div class="me-day"><span>${i && soon[i - 1].date === x.date ? '' : esc(shortDay(x.date))}</span>${strip(x, m.id, x.date)}</div>`).join('')}</div>` : '<p class="quiet">Nothing planned yet.</p>';
+    $('me-next').innerHTML = [...shoots.filter(j => j.date > t && j.date <= end).map(j => [j.date, jobRow(j, esc(shortDay(j.date)))]),
+      ...meets.filter(x => x.date > t && x.date <= end).map(x => [x.date + (x.time || ''), meetRow(x, esc(shortDay(x.date)) + (x.time ? `<br>${esc(T(x.date, x.time, x.tz))}` : ''))])]
+      .sort((a, b) => a[0].localeCompare(b[0])).map(x => x[1]).join('') || '<p class="quiet">None in the next two weeks.</p>';
+    $('me-jobs').innerHTML = live.map(j => `<div class="me-job"><button class="linkbtn" data-openjob="${esc(j.id)}">${esc(j.client)}</button><span>${esc(j.status)}</span></div>`).join('') || '<p class="quiet">You’re not on any jobs.</p>';
+    const open = meTodos.filter(i => !i.done || i.just);
+    $('me-todos').hidden = !open.length;
+    $('me-todos').lastElementChild.innerHTML = open.map(i => `<label class="me-todo"><input type="checkbox" data-metodo="${esc(i.id)}"${i.done ? ' checked' : ''}><span>${esc(i.text)}${i.meetingTitle ? `<small>${esc(i.meetingTitle)}</small>` : ''}</span></label>`).join('');
+  }
+  if (ME){
+    api(ME_API, 'GET').then(d => { meTodos = d.todos || []; renderToday(); }).catch(() => {});
+    $('me-user').value = firstName(ME.name);
+    $('me-add').addEventListener('click', openQuick);
+    $('me-todos').addEventListener('change', async e => {
+      const i = meTodos.find(x => x.id === e.target.dataset.metodo); if (!i) return;
+      i.done = e.target.checked; i.just = true;   // ticked ones stay until you leave, in case it was a slip
+      try { await api(ME_API, 'POST', { op: 'todo', id: i.id, done: i.done }); } catch (x) { i.done = !i.done; paintMe(); toast(x.message); }
+    });
+    $('me-passform').addEventListener('submit', async e => {
+      e.preventDefault();
+      try { await api(ME_API, 'POST', { op: 'passcode', now: $('me-p0').value, next: $('me-p1').value }); e.target.reset(); $('me-user').value = firstName(ME.name); e.target.closest('details').open = false; toast('Passcode changed'); }
+      catch (x) { toast(x.message); }
+    });
+    $('me-everywhere').addEventListener('click', async () => { try { await api(ME_API, 'POST', { op: 'everywhere' }); location.href = '/portal/signin'; } catch (x) { toast(x.message); } });
+  }
 
   /* ---------------- business plan ----------------
      Lives in KV 'plan' (never in this public repo). Goals with auto set read
@@ -3461,7 +3559,7 @@
     if (tab === 'plan') return loadPlan();
     if (tab === 'drafts') return loadDrafts();
     if (tab === 'gear') return loadGear();
-    if (tab === 'today') return renderToday();
+    if (tab === 'today' || tab === 'me') return renderToday();
   }
   tabs.forEach(t => t.addEventListener('click', () => loadTabContent(t.dataset.tab)));
   const hashJob = decodeURIComponent((location.hash.match(/^#job=(.+)$/) || [])[1] || '');
@@ -3520,11 +3618,12 @@
   const startHash = location.hash.slice(1), directTab = tabFor(startHash);
   if (directTab) showScreen(startHash);
   else if (hashJob) showScreen('jobs');
+  else if (AeraShell.me) showScreen('me');
   const plannerStart = loadPlanner(), jobsStart = loadJobs(), meetingsStart = loadMeetings();
   if (screen !== 'plan') loadPlan();   // Today lists the plan steps that are due
   loadLeads();
   if (!directTab && !hashJob && startHash) meetingsStart.then(route);   // #meeting=, #new-job
-  const firstLoad = screen === 'today' ? Promise.all([plannerStart, jobsStart, meetingsStart]) : screen === 'week' ? plannerStart : screen === 'jobs' ? jobsStart
+  const firstLoad = screen === 'today' || screen === 'me' ? Promise.all([plannerStart, jobsStart, meetingsStart]) : screen === 'week' ? plannerStart : screen === 'jobs' ? jobsStart
     : screen === 'meetings' ? meetingsStart : screen === 'money' ? jobsStart.then(() => loadTabContent('money')) : Promise.resolve().then(() => loadTabContent(screen));
   Promise.resolve(firstLoad).finally(() => { if (window.aeraStartDone) window.aeraStartDone(); });
 })();

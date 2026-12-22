@@ -68,7 +68,7 @@
 
 /* team access */
 #calls .cn-people{display:flex;flex-direction:column;gap:8px;margin-top:16px}
-#calls .cn-person{display:grid;grid-template-columns:minmax(0,1fr) 200px 90px auto 70px;gap:10px;align-items:center;background:var(--panel2);border-radius:var(--r);padding:10px 14px}
+#calls .cn-person{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--panel2);border-radius:var(--r);padding:10px 14px}
 #calls .cn-person b{display:block;font-weight:500;font-size:var(--t2)}
 #calls .cn-person .cn-small{margin:0}
 #calls .cn-check{display:flex;align-items:center;gap:6px;margin:0;font-size:var(--t2)}
@@ -78,7 +78,6 @@
 @media (max-width:860px){
   #calls .cn-act{grid-template-columns:26px minmax(0,1fr) 24px}
   #calls .cn-act select,#calls .cn-act input[type=date],#calls .cn-act .linkbtn,#calls .cn-act .cn-task{grid-column:2}
-  #calls .cn-person{grid-template-columns:1fr}
   #calls .cn-form .grid2,#calls .cn-cols{grid-template-columns:1fr}
 }
 

@@ -15,7 +15,16 @@
    can read the cookie but cannot forge one, because it never learns the key.
    Keying on the password also means changing PORTAL_PASSWORD instantly signs
    everyone out — which is exactly what you want the moment someone leaves.
+
+   That's the shared team password. On top of it each person can have their own
+   sign-in (functions/_lib/people.js), remembered on their device for 180 days.
+   Whoever it is goes to the API routes as context.data.me; with the team
+   password there is no `me`. /portal/api/private needs me.owner. Compass signs
+   its own 5-minute team cookie, so that keeps working when Jack turns the team
+   password off for people (access.ownOnly).
    ========================================================================== */
+
+import { readAccess, whoAmI, sessionCookie, clearCookie, signIn, useLink, emailOwnerLink, team, ownerId, PASS_MIN } from '../_lib/people.js';
 
 const COOKIE_NAME  = 'aera_portal';
 const SESSION_DAYS = 14;
@@ -46,13 +55,14 @@ async function makeCookie(password) {
   return `${expires}.${await sign(password, String(expires))}`;
 }
 
-async function cookieValid(value, password) {
+async function cookieValid(value, password, ownOnly) {
   if (!value) return false;
   const dot = value.lastIndexOf('.');
   if (dot < 1) return false;
   const expires = value.slice(0, dot);
   const mac     = value.slice(dot + 1);
   if (!/^\d+$/.test(expires) || Number(expires) < Date.now()) return false;
+  if (ownOnly && Number(expires) > Date.now() + 10 * 6e4) return false;   // only Compass's short ones
   return safeEqual(mac, await sign(password, expires));
 }
 
@@ -69,7 +79,39 @@ function readCookie(request, name) {
 /* Served inline rather than as a file in /portal/ so that it is reachable
    without authentication while everything genuinely private stays gated. */
 
-function loginPage(error) {
+const FORMS = {
+  me: `<h1>Studio portal</h1>
+    <form method="POST" action="/portal/signin"><input type="hidden" name="how" value="me">
+      <label for="who">Your name</label><input id="who" name="name" autocomplete="username" autocapitalize="words" autofocus required>
+      <label for="pc">Passcode</label><input type="password" id="pc" name="passcode" autocomplete="current-password" required>
+      <button type="submit">Sign in</button></form>{err}
+    <p>You stay signed in on this device.</p>{links}`,
+  team: `<h1>Studio portal</h1>
+    <form method="POST" action="/portal/signin"><input type="hidden" name="how" value="team">
+      <label for="pw">Team password</label><input type="password" id="pw" name="password" autocomplete="off" autofocus required>
+      <button type="submit">Sign in</button></form>{err}{links}`,
+  help: `<h1>New passcode</h1>
+    <p>Ask Jack for a sign-in link. It lets you choose a passcode, whether you’re new or you’ve forgotten yours.</p>
+    <p>If you’re Jack, your link goes to your email.</p>
+    <form method="POST" action="/portal/signin"><input type="hidden" name="how" value="email"><button type="submit">Email Jack’s link</button></form>{err}{links}`,
+  join: `<h1>Choose a passcode</h1>
+    <p>You’ll use it with your name to sign in, and this device will remember you.</p>
+    <form method="POST" action="/portal/join" id="join"><input type="hidden" name="token" id="token">
+      <label for="p1">Passcode, at least ${PASS_MIN} characters</label><input type="password" id="p1" name="passcode" minlength="${PASS_MIN}" autocomplete="new-password" autofocus required>
+      <label for="p2">Same again</label><input type="password" id="p2" minlength="${PASS_MIN}" autocomplete="new-password" required>
+      <button type="submit">Save and open the portal</button></form>{err}{links}
+    <script>(function(){var t=document.getElementById('token'),e=document.querySelector('.err'),b=document.getElementById('p2');
+      try{t.value=location.hash.slice(1)||sessionStorage.getItem('aera-join')||'';sessionStorage.setItem('aera-join',t.value)}catch(x){t.value=location.hash.slice(1)}
+      history.replaceState(null,'','/portal/join');
+      if(!t.value&&!e.textContent)e.textContent='Open the whole link you were sent.';
+      document.getElementById('join').onsubmit=function(v){if(document.getElementById('p1').value!==b.value){v.preventDefault();e.textContent='Those two don\u2019t match.'}}})()</script>`
+};
+const LINKS = { me: ['signin', 'Sign in as yourself'], team: ['signin?with=team', 'Use the team password'], help: ['signin?with=help', 'New here, or forgotten your passcode?'] };
+const html = (body, status = 200, headers = {}) => new Response(body, { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY', ...headers } });
+
+function loginPage(error, form = 'team', links = []) {
+  const inner = FORMS[form].replace('{err}', () => `<div class="err" role="alert">${error || ''}</div>`)
+    .replace('{links}', () => `<div class="links">${links.filter(l => l !== form).map(l => `<a href="/portal/${LINKS[l][0]}">${LINKS[l][1]}</a>`).join('')}<a href="/">Back to aerastudios.org</a></div>`);
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -98,15 +140,19 @@ function loginPage(error) {
   .box{width:100%;max-width:300px}
   svg{display:block;width:44px;height:44px;margin:0 0 22px -7px}
   h1{font:400 50px/1 "Cormorant Garamond",Georgia,serif;letter-spacing:-.015em;margin-bottom:20px}
-  label{display:block;color:#cbc0ad;font-size:14px;margin-bottom:6px}
+  label{display:block;color:#cbc0ad;font-size:14px;margin:14px 0 6px}
+  p{color:#cbc0ad;margin-bottom:12px}
+  form+p,.err+p{margin-top:14px}
   input{width:100%;background:#1f1a15;border:1px solid #3a332b;border-radius:12px;color:inherit;padding:10px 12px;font:inherit;font-size:16px;outline:none}
   input:focus{border-color:#cdb083}
-  button{width:100%;margin-top:12px;background:#EADFCD;color:#12100d;border:0;border-radius:12px;padding:11px;font:inherit;font-weight:500;cursor:pointer}
+  button{width:100%;margin-top:18px;background:#EADFCD;color:#12100d;border:0;border-radius:12px;padding:11px;font:inherit;font-weight:500;cursor:pointer}
   button:hover{opacity:.88}
   button:focus-visible,a:focus-visible{outline:2px solid #cdb083;outline-offset:2px}
-  .err{color:#e8917c;font-size:14px;margin-top:12px;min-height:21px}
-  a.back{display:inline-block;margin-top:20px;font-size:14px;color:#a0968a;text-underline-offset:3px}
-  a.back:hover{color:#EADFCD}
+  .err{color:#e8917c;font-size:14px;margin:12px 0 4px}
+  .err:empty{display:none}
+  .links{margin-top:10px;display:flex;flex-direction:column;align-items:flex-start}
+  .links a{padding:5px 0;font-size:14px;color:#a0968a;text-underline-offset:3px}
+  .links a:hover{color:#EADFCD}
 </style>
 </head>
 <body>
@@ -116,16 +162,9 @@ function loginPage(error) {
       <path d="M100,60 L70,100 L130,100 Z M100,140 L70,100 M130,100 L100,140 M82,85 L118,85 M82,115 L118,115"
             stroke="#C2A878" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
     </svg>
-    <h1>Studio portal</h1>
-    <form method="POST" autocomplete="off">
-      <label for="pw">Team password</label>
-      <input type="password" id="pw" name="password" autofocus required>
-      <button type="submit">Sign in</button>
-    </form>
-    <div class="err">${error || ''}</div>
-    <a class="back" href="/">Back to aerastudios.org</a>
+    ${inner}
   </div>
-<script src="/assets/js/backdrop.js?v=20261222f"></script>
+<script src="/assets/js/backdrop.js?v=20261222h"></script>
 </body>
 </html>`;
 }
@@ -137,9 +176,10 @@ function introPage(path) {
   const p = path.replace(/\/index\.html$/, '/').replace(/\/+$/, '');
   return p === '/portal' || p === '/portal/assistant' || p === '/portal/prepro';
 }
-function withPortalIntro(response) {
+function withPortalIntro(response, me) {
+  const who = `<script>window.AERA_ME=${JSON.stringify(me).replace(/</g, '\\u003c')}</script>`;   // so the menu is right from the first paint
   const transformed = new HTMLRewriter()
-    .on('head', { element(el) { el.prepend('<link rel="stylesheet" href="/client/aera-intro-v2.css"><script src="/client/aera-intro-v2.js"></script>', {html:true}); } })
+    .on('head', { element(el) { el.prepend(who + '<link rel="stylesheet" href="/client/aera-intro-v2.css"><script src="/client/aera-intro-v2.js"></script>', {html:true}); } })
     .on('body', { element(el) { el.prepend('<div id="aera-opening" role="status" aria-label="Opening Aera Studio Portal"><div class="aera-opening-lockup"><svg viewBox="61 51 78 98" class="aera-opening-mark" fill="none" aria-hidden="true"><path d="M100,60 L70,100 L130,100 Z M100,140 L70,100 M130,100 L100,140 M82,85 L118,85 M82,115 L118,115" stroke="#C2A878" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="aera-opening-name">AERA</div><p class="aera-opening-label">STUDIO PORTAL</p></div></div>', {html:true}); } })
     .on('#aera-start', { element(el) { el.remove(); } })
     .transform(response);
@@ -171,47 +211,60 @@ export async function onRequest(context) {
     );
   }
 
+  const kv = env.PORTAL_KV;
+  const access = kv ? await readAccess(kv) : { members: {} };
+  const anyone = Object.keys(access.members).length > 0;   // until someone has a sign-in, it's just the team password
+  const ways = [...(anyone ? ['me'] : []), ...(access.ownOnly ? [] : ['team']), ...(kv ? ['help'] : [])];
+  const page = (error, form, status) => html(loginPage(error, form, ways), status);
+  const go = (to, ...cookies) => { const r = new Response(null, { status: 303, headers: { Location: to, 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store' } }); cookies.forEach(c => r.headers.append('Set-Cookie', c)); return r; };
+  const teamCookie = (value, age) => `${COOKIE_NAME}=${value}; Path=/portal; HttpOnly; Secure; SameSite=Lax; Max-Age=${age}`;
+  const path = url.pathname.replace(/\/+$/, '');
+
+  // Signing in, out, and one-time links. These work whether or not you're signed in.
+  if (path === '/portal/signout' && request.method === 'POST') return go('/portal/signin', clearCookie, teamCookie('', 0));
+  if (path === '/portal/join' && kv) {
+    if (request.method !== 'POST') return page('', 'join', 200);
+    const f = await request.formData(), r = await useLink(env, f.get('token'), f.get('passcode'));
+    return r.error ? page(r.error, 'join', 400) : go('/portal/', r.cookie, teamCookie('', 0));
+  }
+  if (path === '/portal/signin' && request.method !== 'POST') {
+    const w = url.searchParams.get('with');
+    return page('', ways.includes(w) ? w : ways[0], 200);
+  }
+  if (request.method === 'POST' && !isApi) {
+    const form = await request.formData(), how = String(form.get('how') || 'team');
+    if (how === 'me' && kv) {
+      const r = await signIn(request, env, form.get('name'), form.get('passcode'));
+      return r.error ? page(r.error, 'me', r.status || 401) : go('/portal/', r.cookie, teamCookie('', 0));
+    }
+    if (how === 'email' && kv) {
+      const sent = await emailOwnerLink(env, url.origin);
+      return page({ sent: 'Sent. Open it within 30 minutes. If it isn’t there, look in junk.', limit: 'Three links have gone out this hour. Use the newest, or wait an hour.' }[sent]
+        || 'The email didn’t send. Add a PORTAL_SETUP_CODE in Cloudflare instead (the notes are in AGENTS.md).', 'help', 200);
+    }
+    if (!access.ownOnly && safeEqual(String(form.get('password') || ''), password))
+      return go(path === '/portal/signin' ? '/portal/' : url.pathname, teamCookie(await makeCookie(password), SESSION_DAYS * 86400));
+    // Slow every wrong guess down. At ~1s a try, brute-forcing even a weak
+    // password over the network stops being practical.
+    await new Promise(r => setTimeout(r, 1000));
+    return access.ownOnly ? page('The team password is switched off. Sign in as yourself.', 'me', 401) : page('Incorrect password.', 'team', 401);
+  }
+
   // Already signed in → hand the request on to the real page (or API route).
-  if (await cookieValid(readCookie(request, COOKIE_NAME), password)) {
+  const me = kv ? await whoAmI(request, env, access) : null;
+  if (me || await cookieValid(readCookie(request, COOKIE_NAME), password, access.ownOnly)) {
+    context.data.me = me;
     const response = await next();
     // Belt and braces: even authenticated pages should never be indexed.
     const out = new Response(response.body, response);
     out.headers.set('X-Robots-Tag', 'noindex, nofollow');
+    if (me && me.renew && !out.headers.has('Set-Cookie')) out.headers.append('Set-Cookie', await sessionCookie(access, me.id));
     if (request.method === 'GET' && out.status === 200 && introPage(url.pathname) &&
-        (out.headers.get('Content-Type') || '').includes('text/html')) return withPortalIntro(out);
-    return out;
-  }
-
-  // A login attempt.
-  if (request.method === 'POST' && !isApi) {
-    const form = await request.formData();
-    const attempt = String(form.get('password') || '');
-
-    if (safeEqual(attempt, password)) {
-      return new Response(null, {
-        status: 303,
-        headers: {
-          Location: url.pathname,
-          'X-Robots-Tag': 'noindex, nofollow',
-          'Set-Cookie': [
-            `${COOKIE_NAME}=${await makeCookie(password)}`,
-            'Path=/portal',
-            'HttpOnly',                    // JavaScript can't read it, so XSS can't steal it
-            'Secure',
-            'SameSite=Lax',
-            `Max-Age=${SESSION_DAYS * 86400}`
-          ].join('; ')
-        }
-      });
+        (out.headers.get('Content-Type') || '').includes('text/html')) {
+      const p = me && (await team(env)).find(x => x.id === me.id);
+      return withPortalIntro(out, me && { id: me.id, name: p ? p.name : me.id, owner: me.owner, unconfirmed: me.id === ownerId(env) && !me.owner });
     }
-
-    // Slow every wrong guess down. At ~1s a try, brute-forcing even a weak
-    // password over the network stops being practical.
-    await new Promise(r => setTimeout(r, 1000));
-    return new Response(loginPage('Incorrect password.'), {
-      status: 401,
-      headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow' }
-    });
+    return out;
   }
 
   // Unauthenticated: API callers get JSON they can act on, humans get the form.
@@ -222,8 +275,5 @@ export async function onRequest(context) {
     });
   }
 
-  return new Response(loginPage(''), {
-    status: 401,
-    headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow' }
-  });
+  return page('', ways[0], 401);
 }
