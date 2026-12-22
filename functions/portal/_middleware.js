@@ -99,9 +99,9 @@ function loginPage(error) {
   svg{display:block;width:44px;height:44px;margin:0 0 22px -7px}
   h1{font:400 50px/1 "Cormorant Garamond",Georgia,serif;letter-spacing:-.015em;margin-bottom:20px}
   label{display:block;color:#cbc0ad;font-size:14px;margin-bottom:6px}
-  input{width:100%;background:#1f1a15;border:1px solid #3a332b;border-radius:6px;color:inherit;padding:10px 12px;font:inherit;font-size:16px;outline:none}
+  input{width:100%;background:#1f1a15;border:1px solid #3a332b;border-radius:12px;color:inherit;padding:10px 12px;font:inherit;font-size:16px;outline:none}
   input:focus{border-color:#cdb083}
-  button{width:100%;margin-top:12px;background:#EADFCD;color:#12100d;border:0;border-radius:6px;padding:11px;font:inherit;font-weight:500;cursor:pointer}
+  button{width:100%;margin-top:12px;background:#EADFCD;color:#12100d;border:0;border-radius:12px;padding:11px;font:inherit;font-weight:500;cursor:pointer}
   button:hover{opacity:.88}
   button:focus-visible,a:focus-visible{outline:2px solid #cdb083;outline-offset:2px}
   .err{color:#e8917c;font-size:14px;margin-top:12px;min-height:21px}
@@ -125,7 +125,7 @@ function loginPage(error) {
     <div class="err">${error || ''}</div>
     <a class="back" href="/">Back to aerastudios.org</a>
   </div>
-<script src="/assets/js/backdrop.js?v=20261222e"></script>
+<script src="/assets/js/backdrop.js?v=20261222f"></script>
 </body>
 </html>`;
 }

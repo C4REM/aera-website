@@ -22,16 +22,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/portal/shell.css?v=20261222e">
-<link rel="stylesheet" href="/portal/portal.css?v=20261222e">
-<script src="/portal/shell.js?v=20261222e"></script>
-<link rel="stylesheet" href="/portal/resources.css?v=20261222e">
-<script defer src="/portal/resources.js?v=20261222e"></script>
-<link rel="stylesheet" href="/portal/calls.css?v=20261222e">
-<script defer src="/portal/calls.js?v=20261222e"></script>
+<link rel="stylesheet" href="/portal/shell.css?v=20261222f">
+<link rel="stylesheet" href="/portal/portal.css?v=20261222f">
+<script src="/portal/shell.js?v=20261222f"></script>
+<link rel="stylesheet" href="/portal/resources.css?v=20261222f">
+<script defer src="/portal/resources.js?v=20261222f"></script>
+<link rel="stylesheet" href="/portal/calls.css?v=20261222f">
+<script defer src="/portal/calls.js?v=20261222f"></script>
 </head>
 <body>
-<script src="/assets/js/backdrop.js?v=20261222e"></script>
+<script src="/assets/js/backdrop.js?v=20261222f"></script>
 <script>AeraShell.mount('week')</script>
 
 <main class="main">
@@ -947,10 +947,12 @@
     wrap.classList.add('switching');
     setTimeout(() => {
       anchor.setDate(anchor.getDate() + n*7);
-      renderWeek(true);
+      renderWeek(true); refocus();
       requestAnimationFrame(() => wrap.classList.remove('switching'));
     }, 130);
   }
+  // The heading pulls into focus again when the week changes.
+  function refocus(){ const h = $('weeklabel'); h.classList.remove('in'); void h.offsetWidth; h.classList.add('in'); }
   $('prevweek').addEventListener('click', () => shiftWeek(-1));
   $('nextweek').addEventListener('click', () => shiftWeek(1));
   $('thisweek').addEventListener('click', () => {
