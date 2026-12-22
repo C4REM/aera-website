@@ -90,36 +90,22 @@ function loginPage(error) {
 <meta name="theme-color" content="#060607">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500&family=Inter:wght@300;400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   *{margin:0;padding:0;box-sizing:border-box}
-  body{
-    background:#060607;color:#EADFCD;font-family:'Inter',sans-serif;font-weight:300;
-    min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;
-  }
-  .box{width:100%;max-width:340px;text-align:center}
-  svg{width:52px;height:52px;margin:0 auto 28px}
-  h1{
-    font-family:'Playfair Display',Georgia,serif;font-weight:500;
-    font-size:1.6rem;letter-spacing:.02em;margin-bottom:6px;
-  }
-  p.sub{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:#8C887F;margin-bottom:32px}
-  input{
-    width:100%;background:transparent;border:1px solid #1C1C1F;color:#EADFCD;
-    padding:13px 15px;font-family:inherit;font-size:15px;font-weight:300;
-    outline:none;transition:border-color .3s ease;text-align:center;
-  }
-  input:focus{border-color:#C2A878}
-  button{
-    width:100%;margin-top:12px;background:#C2A878;color:#060607;border:0;
-    padding:13px;font-family:inherit;font-size:12px;font-weight:400;
-    letter-spacing:.2em;text-transform:uppercase;cursor:pointer;
-    transition:opacity .3s ease;
-  }
-  button:hover{opacity:.85}
-  .err{color:#C97B6E;font-size:13px;margin-top:16px;min-height:20px}
-  a.back{display:inline-block;margin-top:36px;font-size:11px;letter-spacing:.18em;
-    text-transform:uppercase;color:#8C887F;text-decoration:none;transition:color .3s}
+  body{background:#060607;color:#EADFCD;font-family:Inter,-apple-system,sans-serif;font-size:15px;line-height:1.5;
+    min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+  .box{width:100%;max-width:300px}
+  svg{display:block;width:44px;height:44px;margin:0 0 22px -7px}
+  h1{font:400 50px/1 "Cormorant Garamond",Georgia,serif;letter-spacing:-.015em;margin-bottom:20px}
+  label{display:block;color:#cbc0ad;font-size:14px;margin-bottom:6px}
+  input{width:100%;background:#1f1a15;border:1px solid #3a332b;border-radius:6px;color:inherit;padding:10px 12px;font:inherit;font-size:16px;outline:none}
+  input:focus{border-color:#cdb083}
+  button{width:100%;margin-top:12px;background:#EADFCD;color:#12100d;border:0;border-radius:6px;padding:11px;font:inherit;font-weight:500;cursor:pointer}
+  button:hover{opacity:.88}
+  button:focus-visible,a:focus-visible{outline:2px solid #cdb083;outline-offset:2px}
+  .err{color:#e8917c;font-size:14px;margin-top:12px;min-height:21px}
+  a.back{display:inline-block;margin-top:20px;font-size:14px;color:#a0968a;text-underline-offset:3px}
   a.back:hover{color:#EADFCD}
 </style>
 </head>
@@ -130,16 +116,16 @@ function loginPage(error) {
       <path d="M100,60 L70,100 L130,100 Z M100,140 L70,100 M130,100 L100,140 M82,85 L118,85 M82,115 L118,115"
             stroke="#C2A878" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
     </svg>
-    <h1>Studio Portal</h1>
-    <p class="sub">Team access only</p>
+    <h1>Studio portal</h1>
     <form method="POST" autocomplete="off">
-      <input type="password" name="password" placeholder="Password" autofocus required
-             aria-label="Portal password">
-      <button type="submit">Enter</button>
+      <label for="pw">Team password</label>
+      <input type="password" id="pw" name="password" autofocus required>
+      <button type="submit">Sign in</button>
     </form>
     <div class="err">${error || ''}</div>
-    <a class="back" href="/">← aerastudios.org</a>
+    <a class="back" href="/">Back to aerastudios.org</a>
   </div>
+<script src="/assets/js/backdrop.js?v=20261222e"></script>
 </body>
 </html>`;
 }
