@@ -159,7 +159,8 @@
     tabs.innerHTML = [['team', 'Team'], ['north', 'North'], ['signins', 'Sign-ins']].map(([k, n]) => `<button type="button" data-v="${k}" aria-pressed="${k === view}">${n}</button>`).join('');
     const typed = view === 'north' && body.querySelector('[data-form=ask] textarea');
     const draft = typed ? typed.value : '';
-    body.innerHTML = view === 'team' ? teamHtml() : view === 'north' ? northHtml() : signHtml();
+    body.innerHTML = view === 'team' ? '<div data-now></div>' + teamHtml() : view === 'north' ? northHtml() : signHtml();
+    if (view === 'team' && window.AeraNow) AeraNow.fill(body);   // what everyone's on, from now.js
     const chat = document.getElementById('own-chat'); if (chat) chat.scrollTop = chat.scrollHeight;
     if (draft){ const t = body.querySelector('[data-form=ask] textarea'); if (t) t.value = draft; }
   }
