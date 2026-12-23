@@ -186,7 +186,7 @@ P['on-stage'] = dict(
                 (S + 'jack-roses-dark.webp', 'A woman in a green dress with a basket of red roses, alone in a pool of light on a dark stage'),
                 (S + 'jack-hat-point.webp', 'The same performer in a mustard shirt, pointing skyward mid-song under blue light'),
                 (S + 'jack-roses.webp', 'The flower seller holding out a single red rose')],
-    at=['64% 40%', '50% 40%', '51% 38%', '52% 42%', '50% 38%'],
+    at=['64% 40%', '50% 35%', '51% 38%', '52% 42%', '50% 38%'],
     blocks=[('text', 'The job', [
                 'Toosh shoots theatre during real performances rather than a staged photocall, so what you see is the show itself: the lights, the costumes, and a cast clearly having the time of their lives.',
                 'She works from the stalls and the wings. Nothing is posed or restaged afterwards, and the cast and crew get pictures they can relive the night with.']),
