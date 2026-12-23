@@ -23,7 +23,7 @@ OG = SITE + '/assets/img/og/'
 PAGES_ORDER = ['index', 'social-media', 'brand-commercial', 'events', 'work', 'team',
                'jack-careem', 'toosh-alzaeem', 'vance-serania',
                'rolls-royce', 'kia-motors', 'headspace', 'warwick-application', 'never-felt-so-alone', 'i-feel-good', 'green-planet-dubai',
-               'photography', 'eid-al-etihad', 'on-stage', 'live-music', 'on-set', 'privacy', '404']
+               'photography', 'eid-al-etihad', 'on-stage', 'live-music', 'on-set', 'socotra', 'summer-wedding', 'privacy', '404']
 SLUGS = set(PAGES_ORDER)
 
 def url(slug):
@@ -125,6 +125,18 @@ PAGES = {
         title='On Set | Behind the Scenes Film Photography | Aera',
         desc='Lighting and behind-the-scenes photography by Toosh Alzaeem on independent film sets.',
         kind='project', creator='toosh', genre='Behind the scenes photography'),
+    'socotra': dict(
+        title='Socotra | Travel Film by Toosh Alzaeem | Aera',
+        desc='A short travel film from Socotra, Yemen by Toosh Alzaeem: dragon blood trees, white dunes, green wadi pools and dolphins, mostly from the air.',
+        kind='project', creator='toosh', genre='Travel film', type='VideoObject',
+        video=dict(thumbnailUrl=SITE + '/assets/img/work/socotra/lagoon.webp', uploadDate='2026-12-23', duration='PT29S',
+                   contentUrl=SITE + '/assets/video/socotra/index.m3u8')),
+    'summer-wedding': dict(
+        title='A Summer Wedding | Wedding Film by Toosh Alzaeem | Aera',
+        desc='A one-minute wedding highlight film by Toosh Alzaeem: the vows, the speeches, the cake and the dance floor.',
+        kind='project', creator='toosh', genre='Wedding film', type='VideoObject',
+        video=dict(thumbnailUrl=SITE + '/assets/img/work/summer-wedding/recessional.webp', uploadDate='2026-12-23', duration='PT1M6S',
+                   contentUrl=SITE + '/assets/video/summer-wedding/index.m3u8')),
     'privacy': dict(title='Privacy | Aera Media Studio, Leeds',
         desc='What Aera keeps when you get in touch, why, who else sees it, how long it is kept, and how to have it deleted. No tracking cookies.',
         og='og-home.jpg', kind='privacy'),

@@ -1,23 +1,34 @@
 /* Project pages (tools/gen_projects.py, assets/js/project.js).
-   Every project opens with its name on its own picture, then moves through its
-   pictures in a way taken from the work: Headspace splits in two, the theatre
-   is found by a spotlight, the car waits for the light. Without JavaScript, or
-   with reduced motion, each set is a plain grid of the same pictures. */
+   Every project opens with its name across the page and its picture clear
+   underneath; the picture grows to fill the screen as you scroll. Movement
+   stays quiet. Without JavaScript, or with reduced motion, nothing moves. */
 .px{--pad:clamp(20px,5vw,72px);--gap:clamp(10px,1.4vw,18px)}
 .px-small{font:400 14px/1.5 var(--sans);letter-spacing:0;color:var(--cream-dim)}
 
 /* opening */
-.px-open{position:relative;height:170vh;background:#000}
-.px-stick{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
-.px-open-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;will-change:transform}
-.px-stick::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.4),rgba(0,0,0,0) 24%,rgba(0,0,0,0) 45%,rgba(0,0,0,.78)),rgba(0,0,0,var(--dim,0))}
-.px-head{position:absolute;z-index:2;left:var(--pad);right:var(--pad);bottom:clamp(26px,5vh,54px);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 40px;align-items:end;will-change:transform,opacity}
-.px-h1{font-family:var(--display);font-weight:var(--display-wght);color:var(--cream);margin:0;font-size:clamp(3.1rem,min(11.5vw,21vh),12rem);line-height:.88;letter-spacing:-.012em;text-wrap:balance}
-.px-credit{grid-column:1;margin:0;color:var(--cream)}
-.px-watch{grid-column:2;grid-row:1/span 2;display:flex;align-items:center;gap:14px;background:none;border:0;color:var(--cream);font:400 16px/1.3 var(--sans);cursor:pointer;padding:8px 0;text-align:left}
-.px-watch i{width:58px;height:58px;border-radius:50%;background:var(--cream);position:relative;flex:none;transition:transform .5s cubic-bezier(.2,.8,.2,1)}
-.px-watch i::after{content:'';position:absolute;left:53%;top:50%;transform:translate(-50%,-50%);border-left:14px solid #0b0a09;border-top:9px solid transparent;border-bottom:9px solid transparent}
-.px-watch:hover i{transform:scale(1.1)}.px-watch small{display:block;font-size:14px;color:var(--cream-dim)}
+.px-open{position:relative}
+.px-stick{height:100vh;height:100svh;overflow:hidden;display:flex;flex-direction:column}
+.px-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:clamp(12px,2.2vh,22px) 30px;align-items:baseline;padding:clamp(88px,12.5vh,124px) var(--pad) clamp(16px,2.6vh,26px)}
+.px-h1{grid-column:1/-1;margin:0 0 0 -.03em;font-family:var(--display);font-weight:var(--display-wght);color:var(--cream);font-size:min((100vw - 2*var(--pad))/var(--em,5)*.985,21svh);line-height:.9;letter-spacing:-.012em;white-space:nowrap;overflow:hidden;padding:.06em 0 .2em .03em;margin-bottom:-.2em}
+.px-h1 span{display:block}
+.px-credit{margin:0;font:400 clamp(16px,1.3vw,19px)/1.4 var(--sans);color:var(--cream)}
+.px-watch{display:flex;align-items:baseline;gap:11px;background:none;border:0;padding:0;color:var(--cream);font:400 clamp(16px,1.3vw,19px)/1.4 var(--sans);cursor:pointer}
+.px-watch i{border-left:11px solid var(--champagne);border-top:6.5px solid transparent;border-bottom:6.5px solid transparent;transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.px-watch span{color:var(--stone)}.px-watch:hover i{transform:translateX(4px)}.px-watch:hover{color:var(--champagne)}
+.px-open-frame{position:relative;flex:1;min-height:0;margin:0 var(--pad) clamp(18px,3.2vh,32px);border-radius:var(--radius-img);overflow:hidden;background:#0b0b0c}
+.px-open-frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.px-on .px-open{height:175vh}.px-on .px-stick{position:sticky;top:0}
+.px-on .px-open-frame{position:absolute;margin:0;contain:strict;will-change:top,left,width,height}
+@media(prefers-reduced-motion:no-preference){
+  .px-h1 span{animation:pxRise 1.25s cubic-bezier(.16,1,.3,1) .45s backwards}
+  .px-credit,.px-watch{animation:pxIn 1s ease .95s backwards}
+  .px-open-frame{animation:pxOpen 1.5s cubic-bezier(.16,1,.3,1) .5s backwards}
+  .px-open-frame img{animation:pxSettle 2.2s cubic-bezier(.16,1,.3,1) .5s backwards}
+}
+@keyframes pxRise{from{transform:translateY(112%)}}
+@keyframes pxOpen{from{clip-path:inset(100% 0 0 0)}}
+@keyframes pxSettle{from{transform:scale(1.14)}}
+@keyframes pxIn{from{opacity:0}}
 
 /* facts */
 .px-facts{position:relative;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:40px clamp(30px,7vw,110px);padding:clamp(64px,12vh,130px) var(--pad);align-items:start}
@@ -41,33 +52,21 @@
 .px-f:focus-visible{outline:2px solid var(--champagne);outline-offset:4px}
 .px-set{position:relative;padding:var(--gap) var(--pad)}
 .px-frames{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:var(--gap);align-items:start}
-.px-count{display:none}
 
-/* pinned sets, once project.js has taken over */
-.px-on .px-pinned{padding:0;height:calc(100vh + var(--len,300) * 1vh)}
+/* sets that hold still while you scroll, once project.js has taken over */
+.px-on .px-pinned{padding:0}.px-on .px-grow{height:210vh}
 .px-on .px-pinned .px-pin{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;display:grid;place-items:center}
-.px-on .px-count{display:flex;justify-content:space-between;position:absolute;left:var(--pad);right:var(--pad);bottom:clamp(14px,2.6vh,28px);z-index:40}
-.px-count button{background:none;border:0;color:var(--cream);font:inherit;padding:6px 0;cursor:pointer;text-decoration:underline;text-decoration-color:rgba(234,223,205,.35);text-underline-offset:5px}
-.px-count button:hover{text-decoration-color:currentColor}
-.px-on .px-stackd .px-frames{position:relative;display:block;width:min(100vw - 2*var(--pad),(100svh - 190px)*var(--box,1.78));aspect-ratio:var(--box,1.78);margin-top:14px}
-.px-on .px-stackd .px-f{position:absolute;inset:0;aspect-ratio:auto}
 
-/* split: the picture comes apart and the next is behind it */
-.px-on .px-split .px-f{background:none}
-.px-half{position:absolute;inset:0;overflow:hidden;will-change:transform}
-.px-half:first-child{clip-path:inset(0 50% 0 0)}.px-half:last-child{clip-path:inset(0 0 0 calc(50% - .5px))}
-/* projector */
-.px-on .px-projector .px-frames{filter:drop-shadow(0 0 90px rgba(210,150,90,.13))}
-.px-on .px-projector .px-f{will-change:opacity,filter}
-/* spotlight */
-.px-on .px-spot{background:#000}
-.px-on .px-spot .px-pin,.px-on .px-light .px-pin{background:#000}
-.px-on .px-spot .px-frames{width:100%;height:100%;aspect-ratio:auto;margin:0}
-.px-on .px-spot .px-pin::after{content:'';position:absolute;inset:auto 0 0;height:22vh;z-index:30;pointer-events:none;background:linear-gradient(transparent,rgba(0,0,0,.7))}
-.px-on .px-spot .px-f{border-radius:0;background:none;will-change:clip-path}
-/* pile of prints */
-.px-on .px-pile .px-frames{position:absolute;inset:0;width:auto;aspect-ratio:auto;margin:0}
-.px-on .px-pile .px-f{inset:auto;left:50%;top:48%;width:min(var(--r)*70svh,82vw,860px);aspect-ratio:var(--r);box-shadow:0 24px 70px rgba(0,0,0,.6);will-change:transform}
+/* plates: large pictures set off against each other, like a printed spread */
+.px-plates .px-frames{grid-template-columns:repeat(12,minmax(0,1fr));gap:clamp(40px,10vh,110px) var(--gap)}
+.px-plates .px-f{grid-column:1/-1}
+.px-plates .px-f:nth-child(5n+2){grid-column:1/span 7}
+.px-plates .px-f:nth-child(5n+3){grid-column:9/-1;margin-top:clamp(60px,20vh,200px)}
+.px-plates .px-f:nth-child(5n+4){grid-column:4/-1}
+.px-plates .px-f:nth-child(5n){grid-column:1/span 8}
+.px-on .px-plates .px-f img{will-change:transform}
+.px-on .px-plates .px-f{clip-path:inset(18% 0 0 round var(--radius-img));opacity:0;transition:clip-path 1.4s cubic-bezier(.16,1,.3,1),opacity .9s ease}
+.px-on .px-plates .px-f.seen{clip-path:inset(0 round var(--radius-img));opacity:1}
 /* walk: a wall of pictures you pass sideways */
 .px-on .px-walk .px-pin{place-items:center start}
 .px-on .px-walk .px-frames{display:flex;align-items:center;gap:clamp(26px,5vw,84px);padding:0 14vw 0 var(--pad);width:max-content;height:100%;will-change:transform}
@@ -91,15 +90,10 @@
 .px-side.flip{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}.px-side.flip>.px-hold{order:2}
 .px-hold{position:sticky;top:clamp(100px,17vh,170px);align-self:start}.px-hold .px-copy{margin-top:26px}
 .px-side .px-frames{grid-template-columns:1fr;gap:clamp(18px,3vh,30px)}
-/* light: one car, waiting for the sun */
-.px-light{height:300vh}
-.px-light .px-open-img{will-change:transform,filter}
-
 /* look at one picture properly */
 .px-view{border:0;padding:0;margin:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;background:rgba(5,5,6,.97);color:var(--cream)}
 .px-view::backdrop{background:#000}
-.px-view[open]{animation:pxIn .35s ease}@keyframes pxIn{from{opacity:0}}
-.px-view img{position:absolute;inset:clamp(56px,8vh,80px) clamp(12px,6vw,96px);width:calc(100% - 2*clamp(12px,6vw,96px));height:calc(100% - 2*clamp(56px,8vh,80px));object-fit:contain}
+.px-view[open]{animation:pxIn .35s ease}.px-view img{position:absolute;inset:clamp(56px,8vh,80px) clamp(12px,6vw,96px);width:calc(100% - 2*clamp(12px,6vw,96px));height:calc(100% - 2*clamp(56px,8vh,80px));object-fit:contain}
 .px-view button{position:absolute;background:none;border:0;color:var(--cream);font:400 16px/1 var(--sans);padding:16px;cursor:pointer;border-radius:8px}.px-view button:hover{color:var(--champagne)}
 .px-view .x{right:clamp(4px,2vw,24px);top:10px}.px-view .p{left:clamp(4px,2vw,24px);bottom:8px}.px-view .n{right:clamp(4px,2vw,24px);bottom:8px}
 .px-view span{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);font:400 14px/1 var(--sans);color:var(--cream-dim)}
@@ -110,14 +104,14 @@
 .px .sc-next:hover img{opacity:.85}.px .sc-next-lbl{z-index:2;font-size:16px;letter-spacing:0;text-transform:none;color:var(--cream);margin-bottom:10px}.px .sc-next-ttl{z-index:2}
 
 @media(max-width:820px){
-  .px-open{height:145vh}.px-light{height:240vh}
-  .px-head{grid-template-columns:minmax(0,1fr)}.px-watch{grid-column:1;grid-row:auto;margin-top:6px}
+  .px-on .px-open{height:155vh}
+  .px-head{grid-template-columns:minmax(0,1fr);gap:10px;padding-top:92px}
+  .px-h1{white-space:normal;font-size:clamp(17.5vw,(100vw - 2*var(--pad))/var(--em,5)*.985,24vw);line-height:.92}
   .px-facts,.px-text,.px-side,.px-side.flip{grid-template-columns:minmax(0,1fr)}
   .px-side.flip>.px-hold{order:0}.px-hold{position:static}
-  .px-on .px-stackd .px-frames{width:calc(100vw - 2*var(--pad));aspect-ratio:var(--box-m,1)}
-  .px-on .px-spot .px-frames{width:100%;aspect-ratio:auto}.px-on .px-pile .px-frames{width:auto;aspect-ratio:auto}
+  .px-plates .px-frames{gap:clamp(24px,5vh,44px) var(--gap)}.px-plates .px-f:nth-child(n){grid-column:1/-1;margin-top:0}
   .px-on .px-walk .px-f{height:46svh}.px-on .px-walk .px-f:nth-child(3n+2){height:36svh}.px-on .px-walk .px-f:nth-child(3n){height:42svh}.px-on .px-walk.px-wide .px-f:nth-child(n){height:auto;width:84vw}
   .px-on .px-drift .px-frames{grid-template-columns:repeat(2,minmax(0,1fr))}
   .px-row .px-f{width:70vw}
 }
-@media(prefers-reduced-motion:reduce){.px-open,.px-light{height:100vh;height:100svh}.px-hold{position:static}}
+@media(prefers-reduced-motion:reduce){.px-hold{position:static}}
