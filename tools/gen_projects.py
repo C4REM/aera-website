@@ -180,12 +180,12 @@ P['on-stage'] = dict(
     blocks=[('text', 'The job', [
                 'Toosh shoots theatre during real performances rather than a staged photocall, so what you see is the show itself: the lights, the costumes, and a cast clearly having the time of their lives.',
                 'She works from the stalls and the wings. Nothing is posed or restaged afterwards, and the cast and crew get pictures they can relive the night with.']),
-            ('reel', 0, 3),
+            ('reel', 0, 5),
             ('text', 'Jack’s frames', [
                 'Jack shoots the same way, during the real show, but leans into the dark: one light, one performer, and everything else allowed to fall away to black.',
                 'It suits the quiet moments as much as the big numbers. A flower seller alone in a spotlight can carry a frame on her own.']),
-            ('reel', 3, 5),
             ('reel', 5, 7),
+            ('reel', 7, 9),
             ('note', 'Photographed by <a href="/toosh-alzaeem">Toosh Alzaeem</a> and <a href="/jack-careem">Jack Careem</a>. More of Toosh’s work at <a href="http://madebyzooshportfolio.com" target="_blank" rel="noopener">madebyzoosh</a>.')])
 
 h, g = imgs('on-set')
