@@ -24,7 +24,7 @@ def imgs(slug):
     return d['hero'], d['gal']
 
 ORDER = ['headspace', 'warwick-application', 'never-felt-so-alone', 'i-feel-good', 'rolls-royce', 'green-planet-dubai',
-         'photography', 'kia-motors', 'eid-al-etihad', 'on-stage', 'live-music', 'on-set']
+         'photography', 'kia-motors', 'eid-al-etihad', 'on-stage', 'live-music', 'on-set', 'socotra', 'summer-wedding']
 
 TOOSH_NOTE = ('Photographed by <a href="/toosh-alzaeem">Toosh Alzaeem</a>. More of her work at '
               '<a href="http://madebyzooshportfolio.com" target="_blank" rel="noopener">madebyzoosh</a>.')
@@ -250,6 +250,48 @@ P['warwick-application'] = dict(
                 'Each project gets its own look. The Head Boy section leans into being shot on a phone, with a retro 4:3 frame and a scrapbook feel. The rest mixes talking to camera with stick-figure animation, behind-the-scenes clips and recreated scenes.',
                 'Jack wrote, shot and cut all of it around his own narration, captions included.']),
             ('reel', 3, 7)])
+
+
+S = 'assets/img/work/socotra/'
+P['socotra'] = dict(
+    name='Socotra', credit='A travel film by Toosh Alzaeem',
+    hero=(S + 'hero.webp', 'Two people standing under a huge dragon blood tree on Socotra'), origin='35% 45%',
+    logline='Half a minute on an island off Yemen, where the trees look upside down and the dunes run into the sea.',
+    billing=[('Filmed & edited by', 'Toosh Alzaeem'), ('Location', 'Socotra, Yemen'), ('Format', 'Travel film')],
+    film=dict(src='assets/video/socotra/index.m3u8', poster=S + 'lagoon.webp', title='Socotra', runtime='0:29'),
+    frames=[(S + 'dolphins.webp', 'A pod of dolphins seen from above in clear green water'),
+            (S + 'dune-walk.webp', 'Someone walking up a white dune at sunset with the sea behind'),
+            (S + 'wadi.webp', 'A swimmer dropping off a rock into a deep green pool'),
+            (S + 'forest.webp', 'A plateau covered in dragon blood trees, seen from the air'),
+            (S + 'pool.webp', 'A rock pool high above the coast'),
+            (S + 'sunset.webp', 'Low sun over dunes and the sea')],
+    blocks=[('film',),
+            ('text', 'The film', [
+                'The film moves around the island one place at a time: the Arher dunes, the green pools at Wadi Kalisan, the dragon blood trees at Diksam, the lagoon at Qalansiya.',
+                'Most of it is shot from the air. The people in it are kept small, so you can tell how big everything else is.']),
+            ('reel', 0, 3),
+            ('reel', 3, 6),
+            ('note', 'Filmed by <a href="/toosh-alzaeem">Toosh Alzaeem</a>. More of her work at <a href="http://madebyzooshportfolio.com" target="_blank" rel="noopener">madebyzoosh</a>.')])
+
+D = 'assets/img/work/summer-wedding/'
+P['summer-wedding'] = dict(
+    name='A Summer Wedding', plain='A Summer Wedding', credit='A wedding film by Toosh Alzaeem',
+    hero=(D + 'altar.webp', 'A couple kissing at the altar under a wooden arch, guests either side'), origin='46% 55%',
+    logline='A whole wedding day, cut down to about a minute.',
+    billing=[('Filmed & edited by', 'Toosh Alzaeem'), ('Year', '2026'), ('Format', 'Highlight film')],
+    film=dict(src='assets/video/summer-wedding/index.m3u8', poster=D + 'recessional.webp', title='A Summer Wedding', runtime='1:06'),
+    frames=[(D + 'first-look.webp', 'The couple laughing together under the trees'),
+            (D + 'vows.webp', 'The groom reading his vows beside a wall of flowers'),
+            (D + 'toast.webp', 'The couple raising their glasses during a speech'),
+            (D + 'first-dance.webp', 'The first dance in front of a staircase hung with flowers'),
+            (D + 'cake.webp', 'The couple laughing as they cut the cake'),
+            (D + 'dance-floor.webp', 'The couple on the dance floor late in the evening, guests cheering')],
+    blocks=[('film',),
+            ('text', 'The day', [
+                'A highlight film has to feel like the whole day without showing all of it. This one starts at the altar, goes outside with the two of them, ends up on the dance floor, then comes back to the vows.']),
+            ('reel', 0, 3),
+            ('reel', 3, 6),
+            ('note', 'Filmed by <a href="/toosh-alzaeem">Toosh Alzaeem</a>. More of her work at <a href="http://madebyzooshportfolio.com" target="_blank" rel="noopener">madebyzoosh</a>.')])
 
 
 def fig(src, alt, cls=''):
