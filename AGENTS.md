@@ -14,7 +14,7 @@ This repo is the live site for Aera (aerastudios.org), a small photo and film st
 - `CLAUDE.md` and `AGENTS.md` are kept off the public site by `functions/CLAUDE.md.js` and `functions/AGENTS.md.js`. Add a matching file if you add another notes file at the root.
 
 ## Where things are
-- Public pages: `*.html` at the root, shared CSS and JS in `assets/css/style.css` and `assets/js/main.js`, images in `assets/img/` (Aera's own film stills are in `assets/img/work/`).
+- Public pages: `*.html` at the root, shared CSS and JS in `assets/css/style.css` and `assets/js/main.js` (project pages add `assets/css/project.css` and `assets/js/project.js`), images in `assets/img/` (Aera's own film stills are in `assets/img/work/`).
 - Generated pages: project pages come from `tools/gen_projects.py`, service pages from `tools/gen_services.py`, the team pages from `tools/gen_team.py`. Edit the generator, rerun it from the repo root, then rerun `python3 tools/seo_pass.py`. A hand edit to a generated page is lost the next time it runs.
 - Client pitches: `for/<slug>.html`, preview images in `for/img/`. Follow `CLAUDE.md`.
 - Portal: `portal/index.html` (one large file), `portal/assistant/`, `portal/prepro/`. Access is gated by `functions/portal/_middleware.js` (see Sign-ins below). Portal API routes are in `functions/portal/api/`, public API routes in `functions/api/`. Storage is Workers KV (`env.PORTAL_KV`).
