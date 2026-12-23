@@ -24,7 +24,7 @@ def imgs(slug):
     return d['hero'], d['gal']
 
 ORDER = ['headspace', 'warwick-application', 'never-felt-so-alone', 'i-feel-good', 'rolls-royce', 'green-planet-dubai',
-         'photography', 'kia-motors', 'eid-al-etihad', 'graphic-design', 'on-stage', 'live-music', 'on-set']
+         'photography', 'kia-motors', 'eid-al-etihad', 'on-stage', 'live-music', 'on-set']
 
 TOOSH_NOTE = ('Photographed by <a href="/toosh-alzaeem">Toosh Alzaeem</a>. More of her work at '
               '<a href="http://madebyzooshportfolio.com" target="_blank" rel="noopener">madebyzoosh</a>.')
@@ -166,20 +166,6 @@ P['eid-al-etihad'] = dict(
             ('text', 'Three days', [
                 'There was no room to try anything twice, so the thinking had to be done before anyone picked up a camera. It’s the job that taught him to plan a shoot properly.',
                 'It went out on time, which still feels like the real achievement.'])])
-
-h, g = imgs('graphic-design')
-P['graphic-design'] = dict(
-    name='Graphic Design', credit='Design by Jack Careem', hero=(h[0], 'A matchday graphic designed by Jack Careem'),
-    logline='Sometimes the photo isn’t enough, and something has to be built around it.',
-    billing=[('Designed by', 'Jack Careem'), ('Years', 'Ongoing'), ('Work', 'Matchday graphics, social, posters')],
-    frames=g, grid=True,
-    blocks=[('text', 'Matchday', [
-                'Fixtures, line-ups, results and goal graphics for school football and basketball. The set had to stay consistent across a whole season and still be quick to turn round between matches.']),
-            ('text', 'His own feed', [
-                'Most Instagram grids look the same. Jack treated his as a design project, with layouts and type made for the grid instead of photos posted as they came.']),
-            ('text', 'Senior year', [
-                'Posters, campaign graphics and announcements for his year group’s Instagram, all held to one look through a busy year.']),
-            ('grid', 0, None)])
 
 h, g = imgs('on-stage')
 S = 'assets/img/work/on-stage/'

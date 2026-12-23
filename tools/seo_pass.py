@@ -23,7 +23,7 @@ OG = SITE + '/assets/img/og/'
 PAGES_ORDER = ['index', 'social-media', 'brand-commercial', 'events', 'work', 'team',
                'jack-careem', 'toosh-alzaeem', 'vance-serania',
                'rolls-royce', 'kia-motors', 'headspace', 'warwick-application', 'never-felt-so-alone', 'i-feel-good', 'green-planet-dubai',
-               'photography', 'eid-al-etihad', 'graphic-design', 'on-stage', 'live-music', 'on-set', 'privacy', '404']
+               'photography', 'eid-al-etihad', 'on-stage', 'live-music', 'on-set', 'privacy', '404']
 SLUGS = set(PAGES_ORDER)
 
 def url(slug):
@@ -50,7 +50,7 @@ PAGES = {
         og='og-events.jpg', kind='service', service='Event photography and videography', crumb='Events'),
     'work': dict(
         title='Portfolio | Photography, Film & Design Work | Aera, Leeds',
-        desc='Selected work from Aera: brand films for Rolls-Royce and KIA, music videos, event and theatre photography, wildlife, street photography and graphic design.',
+        desc='Selected work from Aera: brand films for Rolls-Royce and KIA, music videos, event and theatre photography, wildlife and street photography.',
         og='og-work.jpg', kind='work'),
     'team': dict(
         title='Meet the Team | Aera, a Leeds & Dubai Media Studio',
@@ -113,10 +113,6 @@ PAGES = {
         kind='project', creator='jack', genre='Campaign', type='VideoObject',
         video=dict(thumbnailUrl=SITE + '/assets/img/work/eid-al-etihad/poster.webp', uploadDate='2026-11-24', duration='PT3M7S',
                    contentUrl=SITE + '/assets/video/eid-al-etihad/index.m3u8')),
-    'graphic-design': dict(
-        title='Graphic Design | Social Posts & Posters | Aera',
-        desc='Social media graphics, event posters and matchday designs by Jack Careem, built around the photography for school and sports clients.',
-        kind='project', creator='jack', genre='Graphic design'),
     'on-stage': dict(
         title='On Stage | Theatre Photography | Aera',
         desc='Live theatre photography by Toosh Alzaeem and Jack Careem, shot from the stalls and the wings during the real show.',

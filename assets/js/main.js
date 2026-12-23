@@ -1289,11 +1289,11 @@
     brand: {
       label: 'Brand & Social Content',
       blurb: 'A rolling set of stills, reels and design — enough to keep the feed looking considered every week.',
-      note: 'Actual design & content work — social posts, matchday graphics, campaign design.',
+      note: 'Actual content work for clients.',
       price: '£300 – £500 / month', team: 'Founder & lead creator, Leeds', link: 'social-media.html',
       images: [
-        'https://images.squarespace-cdn.com/content/v1/67a046e3af281e412f15579a/f5c5d3ac-57b1-4757-ab6c-6ac16ca6e090/Hauntfest++Poster.png',
-        'https://images.squarespace-cdn.com/content/v1/67a046e3af281e412f15579a/ebc2d86a-43dc-45da-8c9a-9c069df080d2/Insta-Post-Dubai-23-24-_01.jpg',
+        'https://cdn.myportfolio.com/306f0dec-b99e-4a9e-a71a-768e23a6c7b5/ed70cf90-e328-4776-89fd-46977ef3a5aa_rw_1920.jpg?h=162659f3d53d5c4ad79c5a90cb17ccff',
+        'https://cdn.myportfolio.com/306f0dec-b99e-4a9e-a71a-768e23a6c7b5/67247d16-4c5c-40cc-872b-a7f78d1ba2f0_rw_1920.png?h=48d6a1fd58afd8bc017287356cf60906',
         'https://images.squarespace-cdn.com/content/v1/67a046e3af281e412f15579a/956771b0-d277-4ee9-bde0-2c1b6d0a8d8c/Green+Planet+Photos-12.jpg'
       ],
       kw: ['brand','social','instagram','content','cafe','café','shop','boutique','gym','salon','business','marketing','reels','posts']

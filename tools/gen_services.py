@@ -50,13 +50,6 @@ IMG = {
     'clapper': 'assets/img/team/toosh/set-clapperboard.jpg',
     'chair2': sq('7a30cec9-bb01-4c11-83a4-5442ac014212/1J6A0215.JPG'),
     'ferrari': sq('a5c290e2-e3f5-4aed-81bd-9e8fa29d2e44/A7400277.jpg'),
-    'matchday': sq('b2cbb3f8-0cba-49bc-a84c-2d3257ea6781/Personal+Match-Day+Graphic.jpg', 1000),
-    'dubaipost': sq('ebc2d86a-43dc-45da-8c9a-9c069df080d2/Insta-Post-Dubai-23-24-_01.jpg', 1000),
-    'newyear': sq('b9c30616-8547-45ad-9575-93a6b0c68e50/New+Years+Post.png', 1000),
-    'shawarma': sq('42132dc5-16b0-4f8f-ae1f-00521c8662e3/Senior+Shawarma+Poster.png', 1000),
-    'football': sq('36620b16-0adc-419f-93ac-0d89016154b2/Football+Photo+Insta+V2+2.PNG', 1000),
-    'hauntfest': sq('f5c5d3ac-57b1-4757-ab6c-6ac16ca6e090/Hauntfest++Poster.png', 1000),
-    'prague': sq('f678cbf2-e3f8-4fa2-b79f-f14434d0cdfe/Insta+Post+Prague.PNG', 1000),
     # Toosh, school theatre
     'finale': 'assets/img/team/toosh/theatre-finale.jpg',
     'yellow': 'assets/img/team/toosh/theatre-yellow-suit.jpg',
@@ -231,20 +224,14 @@ def social():
     story_imgs = '\n'.join(f'          <img src="{IMG[k]}" alt="" {"" if i == 0 else "loading=\"lazy\""}>' for i, k in enumerate(stories))
 
     def tile(k, cap, alt):
-        crop = ' crop' if k.startswith(('sienna', 'mb')) else ''
+        crop = ' crop' if k.startswith(('sienna', 'mb', 'fm')) else ''
         return f'      <figure class="sv-tile{crop}" data-ed="fade"><img src="{IMG[k]}" loading="lazy" alt="{alt}"><figcaption>{cap}</figcaption></figure>'
     cols = [
         [('sienna2', 'Sienna &middot; drinks menu', 'A cocktail being poured from a copper shaker'),
-         ('matchday', 'Matchday graphic', 'A matchday graphic for a footballer'),
-         ('mb2', 'MyBrunchFit &middot; campaign', 'Two women in party dresses against a white wall'),
-         ('prague', 'Prague &middot; post', 'A street portrait in Prague laid out as an Instagram post')],
-        [('dubaipost', 'Dubai 23/24 &middot; carousel', 'A boat on open water laid out as an Instagram post'),
-         ('sienna4', 'Sienna &middot; reel still', 'A finished cocktail on the bar'),
-         ('newyear', 'New Year &middot; post', 'Two friends watching a sunset, with a Happy New Year title'),
-         ('shawarma', 'Event poster', 'A poster for a sixth form shawarma event')],
-        [('football', 'Season opener &middot; post', 'A football team in a huddle with an Instagram caption'),
-         ('mb3', 'MyBrunchFit &middot; launch', 'Two women carrying shopping bags in a white room'),
-         ('hauntfest', 'Hauntfest &middot; poster', 'A Halloween event poster with a bat'),
+         ('mb2', 'MyBrunchFit &middot; campaign', 'Two women in party dresses against a white wall')],
+        [('sienna4', 'Sienna &middot; reel still', 'A finished cocktail on the bar'),
+         ('fm2', 'F1rst Motors &middot; campaign', 'A white Porsche GT2 RS in a white studio')],
+        [('mb3', 'MyBrunchFit &middot; launch', 'Two women carrying shopping bags in a white room'),
          ('sienna3', 'Sienna &middot; reel still', 'A cocktail glass filling with a frothy pour')],
     ]
     pars = ['0.06', '-0.05', '0.1']
@@ -287,10 +274,10 @@ def social():
 
 <!-- 3 · the feed, three columns drifting at their own pace -->
 <section class="ed sv-feed" aria-label="Recent social work">
-{label_row("From the feed", "Posts, reels &amp; graphics")}
+{label_row("From the feed", "Posts &amp; reels")}
   <div class="sv-feed-head">
     <h2 class="sv-h2" data-ed="rise"><span class="ed-line"><span>Things we&rsquo;ve</span></span><span class="ed-line"><span><em>put on phones.</em></span></span></h2>
-    <p class="sv-body" data-ed="fade">Real posts, reels and graphics the team has made for clients, schools and events.</p>
+    <p class="sv-body" data-ed="fade">Real posts and reels the team has made for clients.</p>
   </div>
   <div class="sv-cols">
 {col_html}
