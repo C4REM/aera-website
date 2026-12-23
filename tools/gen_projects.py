@@ -1,21 +1,33 @@
-"""Generate every project page in the "screening" layout.
+"""Generate every project page.
 
 Run from the repo root:  python3 tools/gen_projects.py && python3 tools/seo_pass.py
 
 Each page keeps its own <head> and nav (seo_pass.py owns the SEO block) and gets
-a new body: the opening frame the camera pushes into as you scroll, a poster-
-style title and billing block, short passages, the frames as a reel or a
-contact grid, and a full-width link to the next project.
+a new body: the project's name on its own opening picture, the facts, then its
+words and pictures. How the pictures move is chosen per project with a
+('set', way, from, to) block, and each way comes from the work itself:
+  split      the picture comes apart down the middle (Headspace)
+  projector  one slide burns out into the next (Never Felt So Alone)
+  rows       two lines of frames stepping past each other (I Feel Good)
+  spot       a spotlight finds each performer (On Stage); aim it with `at`
+  pile       prints dropped one on another (Live Music)
+  walk       a wall of pictures you pass sideways (Photography, KIA)
+  drift      columns moving at different speeds (Green Planet)
+  grow       one picture opens to fill the screen
+('side', label, paras, from, to) holds the words still while pictures pass.
+The movement is in assets/js/project.js, the look in assets/css/project.css.
 
 All copy is third person: the studio talks about Jack, Vance and Toosh, never
-"I" or "me". Image lists for the older pages live in projects_images.json
-(extracted from the previous pages); Headspace's stills are self-hosted.
+"I" or "me". Image lists for the older pages live in projects_images.json;
+sizes of pictures hosted elsewhere are in SIZES.
 """
 import html, json, pathlib, re
+from PIL import Image
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 IMGS = json.loads((ROOT / 'tools/projects_images.json').read_text())
-JS_V = '20261019w1'
+JS_V = '20261223a'
+CSS_V = '20261223a'
 e = lambda s: html.escape(s, quote=True)
 H = 'assets/img/work/headspace/'
 
@@ -33,7 +45,7 @@ P = {}
 
 P['headspace'] = dict(
     name='Headspace', credit='A film by Jack Careem',
-    hero=(H + 'falling.webp', 'Nolan falling backwards through total darkness'), dark=True, origin='50% 45%',
+    hero=(H + 'falling.webp', 'Nolan falling backwards through total darkness'), zoom=1.9, origin='50% 45%',
     logline='Nolan isn’t the only version of himself in the room. A psychological thriller about the things people keep to themselves.',
     billing=[('Written, directed, edited & scored by', 'Jack Careem'), ('Starring', 'Andrija Jovanovic'), ('Year', '2025'),
              ('Next screening', 'HollyShorts MENA, Dubai<br>14–17 January 2027')],
@@ -56,12 +68,12 @@ P['headspace'] = dict(
     blocks=[('text', 'The film', [
                 'Nolan has spent years keeping his doubts to himself. In Headspace they take a body of their own: the Alter Ego, the physical form of every insecurity he has ever carried. It follows him through the library, waits in every doorway and pushes harder the further he runs, until Nolan finally snaps.',
                 'It’s built like a thriller, but it’s about men’s mental health, and what it takes to stop carrying something alone and open up to the people closest to you.']),
-            ('reel', 0, 5),
-            ('text', 'Making it', [
+            ('set', 'split', 0, 5),
+            ('side', 'Making it', [
                 'Headspace was Jack’s first script, written as his final BTEC project at Sunmarke School in Dubai. Andrija Jovanovic plays both Nolan and his alter ego, and Jack shot it with Vaino Ritari over eleven days across the UAE.',
                 'The shoot ran from late nights in the Mohammed Bin Rashid Library to a black void built in the school’s black box, where the mirror smash was captured in a single take, and wrapped in the scorching heat of the Al Madam ghost village.',
-                'Then six weeks in the edit. Jack taught himself rotoscoping to build more than 19 VFX shots, with three or four Nolans sharing a frame, and wrote the original score himself. Those sequences won Best Editing at Dune.']),
-            ('reel', 5, 11),
+                'Then six weeks in the edit. Jack taught himself rotoscoping to build more than 19 VFX shots, with three or four Nolans sharing a frame, and wrote the original score himself. Those sequences won Best Editing at Dune.'], 5, 10),
+            ('set', 'grow', 10, 11),
             ('ledger', 'Festival run', [('2026', 'The Black Sheep Film Festival, Dubai', 'UAE Student Film Award · Winner'),
                                         ('2025', 'Dune Creative Festival', 'Best Editing · Winner'),
                                         ('2025', 'Dune Creative Festival', 'Best Cinematography · Nominee'),
@@ -80,11 +92,10 @@ P['never-felt-so-alone'] = dict(
             ('text', 'The film', [
                 'The video follows one man through the end of a relationship. He moves through the memories first, then runs into the flat fact that she has gone for good.',
                 'Nothing is spelled out. The heartache, the regret and the slow letting go are all carried by the pictures.']),
-            ('reel', 0, 4),
+            ('set', 'projector', 0, None),
             ('text', 'Making it', [
                 'It was 2023, and the first time Jack had used a professional camera. Everything was new at once: real settings, real problems on set, and a schedule that didn’t wait for him to catch up.',
-                'It still ran like a proper production, with hired actors, paperwork and fixed deadlines. It’s also where he first pushed effects, grading and lighting, and learned how much of a film’s look is decided long after the shoot.']),
-            ('reel', 4, None)])
+                'It still ran like a proper production, with hired actors, paperwork and fixed deadlines. It’s also where he first pushed effects, grading and lighting, and learned how much of a film’s look is decided long after the shoot.'])])
 
 h, g = imgs('i-feel-good')
 P['i-feel-good'] = dict(
@@ -92,26 +103,24 @@ P['i-feel-good'] = dict(
     logline='A man dances round his flat getting ready for a date, and wrecks the planet a little on the way out.',
     billing=[('Directed, shot & edited by', 'Jack Careem'), ('Year', '2024'), ('Format', 'Short film'), ('Made for', 'World Ocean Day')],
     film=dict(src='assets/video/i-feel-good/index.m3u8', poster='assets/img/work/i-feel-good/poster.webp', title='I Feel Good', runtime='3:40'),
-    frames=g,
+    frames=[f for k, f in enumerate(g) if k != 4],  # 4 is the opening picture again
     blocks=[('film',),
             ('text', 'The idea', [
                 'He’s getting ready for a date and he’s thrilled about it, tearing round the flat without a second thought. Behind him he leaves the tap running, the hob on and rubbish everywhere.',
                 'It starts as a silly few minutes and turns into a film about the habits nobody thinks twice about.']),
-            ('reel', 0, 4),
+            ('set', 'rows', 0, None),
             ('text', 'Making it', [
                 'The environmental point was the reason for making it, but a film that lectures gets switched off. Wrapping it in something funny meant it reached people who would never sit through the serious version.',
-                'It was the most ambitious thing Jack had tried at that point. The choreography alone took more planning than everything he’d shot before it.']),
-            ('reel', 4, None)])
+                'It was the most ambitious thing Jack had tried at that point. The choreography alone took more planning than everything he’d shot before it.'])])
 
 h, g = imgs('rolls-royce')
 P['rolls-royce'] = dict(
-    name='Rolls&#8209;Royce', plain='Rolls-Royce', credit='A brand film by Vance Serania', hero=(h[0], 'A Rolls-Royce Spectre on a desert road at sunset'),
+    name='Rolls&#8209;Royce', plain='Rolls-Royce', credit='A brand film by Vance Serania', hero=(g[0][0], 'A Rolls-Royce Spectre on a desert road at sunset'), light=True, origin='57% 61%',
     logline='A Spectre, an empty stretch of road, and about forty minutes of usable light.',
     billing=[('Directed & shot by', 'Vance Serania'), ('Year', '2025'), ('Client', 'Rolls-Royce'), ('Location', 'Desert road outside Dubai')],
     frames=g,
     blocks=[('text', 'The job', [
                 'Vance shot this film for Rolls-Royce on a single stretch of road in the desert outside Dubai. The job came the way the good ones usually do: someone who had seen his work put his name forward.']),
-            ('reel', 0, None),
             ('text', 'The light', [
                 'Everything was built around sunset. A Spectre is a mirror on wheels, so the film depends on what it reflects. Too much sun and the paint blows out; too little and the car sinks into the road. The usable window was about forty minutes.',
                 'The road did the rest. One lane, no traffic, and nothing either side competing with the car.',
@@ -122,22 +131,22 @@ P['green-planet-dubai'] = dict(
     name='Green Planet Dubai', credit='Photographs by Jack Careem', hero=(h[0], 'A bird in the rainforest canopy at the Green Planet, Dubai'),
     logline='A day inside a biodome, photographing birds and animals that mostly didn’t want to be photographed.',
     billing=[('Photographed by', 'Jack Careem'), ('Year', '2024'), ('Location', 'The Green Planet, Dubai'), ('For', 'A photography competition')],
-    frames=g, grid=True,
+    frames=g,
     blocks=[('text', 'The shoot', [
                 'The Green Planet is an indoor rainforest in the middle of Dubai, and a strange place to shoot: humid, dim under the canopy, and full of animals moving at their own pace.',
                 'It was for a photography competition, so Jack set his own brief. He went for personality and movement over clean field-guide portraits, which mostly meant standing very still for a long time.']),
-            ('grid', 0, None)])
+            ('set', 'drift', 0, None)])
 
 h, g = imgs('photography')
 P['photography'] = dict(
     name='Photography', credit='Photographs by Jack Careem', hero=(h[0], 'A photograph by Jack Careem'),
     logline='No brief and no client. The running set of frames worth keeping.',
     billing=[('Photographed by', 'Jack Careem'), ('Years', 'Ongoing'), ('Places', 'Leeds, London, Prague, Dubai'), ('Subjects', 'Portraits, streets, cars, sport')],
-    frames=g, grid=True,
+    frames=g,
     blocks=[('text', 'The set', [
                 'This is what Jack shoots when nobody has asked for anything: portraits, nights out, cars, whatever was in front of him. Each frame is here because it worked, not because it fits a theme.',
                 'It’s the most honest answer to what his eye looks like without a brief.']),
-            ('grid', 0, None)])
+            ('set', 'walk', 0, None)])
 
 h, g = imgs('kia-motors')
 P['kia-motors'] = dict(
@@ -148,7 +157,7 @@ P['kia-motors'] = dict(
     blocks=[('text', 'The set', [
                 'A campaign for KIA Motors, and the first really big production Vance worked on: more than fifty crew, each with a job so specific you could go a whole day without working out what half of them did.',
                 'He was camera assistant. On a set that size you are not the one making decisions, which was exactly the point of being there.']),
-            ('reel', 0, None),
+            ('set', 'walk', 0, None, 'px-wide'),
             ('text', 'What stuck', [
                 'Not the cameras, though an Alexa on the ground and an Inspire 3 in the air are hard to forget. It was watching fifty people hold a schedule together, and seeing how much of a big shoot is really logistics.',
                 'Knowing how a proper set runs is worth more to a client than the credit is to us, which is why it’s on this page.'])])
@@ -177,15 +186,15 @@ P['on-stage'] = dict(
                 (S + 'jack-roses-dark.webp', 'A woman in a green dress with a basket of red roses, alone in a pool of light on a dark stage'),
                 (S + 'jack-hat-point.webp', 'The same performer in a mustard shirt, pointing skyward mid-song under blue light'),
                 (S + 'jack-roses.webp', 'The flower seller holding out a single red rose')],
+    at=['64% 40%', '50% 40%', '51% 38%', '52% 42%', '50% 38%'],
     blocks=[('text', 'The job', [
                 'Toosh shoots theatre during real performances rather than a staged photocall, so what you see is the show itself: the lights, the costumes, and a cast clearly having the time of their lives.',
                 'She works from the stalls and the wings. Nothing is posed or restaged afterwards, and the cast and crew get pictures they can relive the night with.']),
-            ('reel', 0, 5),
+            ('set', 'spot', 0, 5),
             ('text', 'Jack’s frames', [
                 'Jack shoots the same way, during the real show, but leans into the dark: one light, one performer, and everything else allowed to fall away to black.',
                 'It suits the quiet moments as much as the big numbers. A flower seller alone in a spotlight can carry a frame on her own.']),
-            ('reel', 5, 7),
-            ('reel', 7, 9),
+            ('set', 'drift', 5, 9, '', 4),
             ('note', 'Photographed by <a href="/toosh-alzaeem">Toosh Alzaeem</a> and <a href="/jack-careem">Jack Careem</a>. More of Toosh’s work at <a href="http://madebyzooshportfolio.com" target="_blank" rel="noopener">madebyzoosh</a>.')])
 
 h, g = imgs('on-set')
@@ -210,21 +219,20 @@ P['live-music'] = dict(
     blocks=[('text', 'The job', [
                 'Toosh gets as close to the stage as she can, then waits for the moment the band really goes for it: the held note, the chorus, the guitarist leaning into the mic.',
                 'She works with whatever the venue’s lights are doing rather than fighting them, so every set comes out looking like its own room, and you can almost hear it.']),
-            ('reel', 0, 3),
+            ('set', 'pile', 0, None),
             ('text', 'For bands and venues', [
                 'Nothing is staged and nobody is asked to stop. Bands and venues come away with pictures that look the way the night felt, ready for the next poster, post or press kit.']),
-            ('grid', 3, None),
             ('note', 'Photographed by <a href="/toosh-alzaeem">Toosh Alzaeem</a>. More of her live work at <a href="https://madebyzooshportfolio.com/photography.html#live-music" target="_blank" rel="noopener">madebyzoosh</a>.')])
 
 P['on-set'] = dict(
-    name='On Set', credit='Photographs by Toosh Alzaeem', hero=(h[0], h[1]),
+    name='On Set', credit='Photographs by Toosh Alzaeem', hero=g[0],  # not the clapperboard: it has its own words under the title
     logline='Lighting and behind-the-scenes photography on independent film sets.',
     billing=[('Gaffer & BTS photographer', 'Toosh Alzaeem'), ('Project', 'Short film teaser'), ('Work', 'Lighting · stills')],
-    frames=g,
+    frames=[h],
     blocks=[('text', 'The job', [
                 'Toosh has worked on independent film sets as head of gaffing and as the behind-the-scenes photographer. These are from a short film teaser, and she likes the moments between takes as much as the takes.',
                 'Gaffing has taught her a lot about light and about how a crew works together. The long-term plan is cinematography on big productions.']),
-            ('reel', 0, None),
+            ('set', 'grow', 0, None),
             ('note', TOOSH_NOTE)])
 
 W = 'assets/img/work/warwick/'
@@ -242,30 +250,52 @@ P['warwick-application'] = dict(
             (W + 'stick-figures.webp', 'Stick-figure animation of the three-person crew, each with a camera or clapperboard'),
             (W + 'editing-room.webp', 'A dark room at night, an edit open on the laptop by the window')],
     blocks=[('film',),
-            ('text', 'The brief', [
+            ('side', 'The brief', [
                 'Applicants were asked for a short video introducing themselves. Jack made a five-minute film instead: half confession, half showreel.',
-                'It opens on home videos of him as a kid, then comes back to the present to walk through how he learned to make things. A media diploma course in Dubai and his first music video. A campaign film for Head Boy, made in two weeks with nothing but a phone. A short for World Ocean Day.']),
-            ('reel', 0, 3),
-            ('text', 'Making it', [
+                'It opens on home videos of him as a kid, then comes back to the present to walk through how he learned to make things. A media diploma course in Dubai and his first music video. A campaign film for Head Boy, made in two weeks with nothing but a phone. A short for World Ocean Day.'], 0, 3),
+            ('side', 'Making it', [
                 'Each project gets its own look. The Head Boy section leans into being shot on a phone, with a retro 4:3 frame and a scrapbook feel. The rest mixes talking to camera with stick-figure animation, behind-the-scenes clips and recreated scenes.',
-                'Jack wrote, shot and cut all of it around his own narration, captions included.']),
-            ('reel', 3, 7)])
+                'Jack wrote, shot and cut all of it around his own narration, captions included.'], 3, 7)])
 
 
-def fig(src, alt, cls=''):
-    return f'<figure class="sc-f{cls} reveal"><img src="{e(src)}" loading="lazy" alt="{e(alt)}"></figure>'
+# width, height of pictures we don't host, by a piece of the file name
+SIZES = {'1J6A0134': (1353, 2048), '1J6A0186': (1500, 2296), '1J6A0215': (1500, 2250), 'A7400277': (1365, 2048), 'A7400282': (1365, 2048),
+         'A7400284': (1500, 1000), 'DSC00702': (1500, 2250), 'IMG_6821': (1500, 1200), 'IMG_': (1500, 2000),
+         'Photos-13': (1500, 2250), 'Photos-15': (1500, 974), 'Photos-22': (1500, 2250), 'Photos-16': (1500, 2250), 'Photos-23': (1500, 2250),
+         'Photos-27': (1500, 2250), 'Photos-28': (1500, 2250), 'Green+Planet': (1500, 1000), '2025-02-06': (1500, 938), 'I+Feel+Good': (1500, 938),
+         '2025-02-05': (1500, 844), 'b8be5e7b': (1920, 1080), '008b52cc': (1920, 1060), '0b3cbde8': (1920, 1060)}
 
-def reel(frames):
-    """Alternate a full-bleed frame with an inset pair; a lone leftover runs full."""
-    out, i, n = [], 0, len(frames)
-    if n == 2:  # two frames read better side by side than as two walls
-        return '<section class="sc-reel" aria-label="Frames">\n  <div class="sc-pair">' + fig(*frames[0]) + fig(*frames[1]) + '</div>\n</section>'
-    while i < n:
-        if (len(out) % 2 == 0) or i == n - 1:
-            out.append(fig(*frames[i], ' sc-full')); i += 1
-        else:
-            out.append('<div class="sc-pair">' + fig(*frames[i]) + fig(*frames[i + 1]) + '</div>'); i += 2
-    return '<section class="sc-reel" aria-label="Frames">\n  ' + '\n  '.join(out) + '\n</section>'
+def ratio(src):
+    if src.startswith('assets/'):
+        w, h = Image.open(ROOT / src.split('?')[0]).size
+    else:
+        w, h = next(v for k, v in SIZES.items() if k in src)
+    return round(w / h, 4)
+
+def fig(src, alt, at=None):
+    r = ratio(src)
+    aim = f' data-at="{at}"' if at else ''
+    return f'<figure class="px-f" style="--r:{r}" data-r="{r}"{aim}><img src="{e(src)}" loading="lazy" alt="{e(alt)}"></figure>'
+
+PINNED = {'split', 'projector', 'spot', 'pile', 'walk', 'grow'}
+STACKED = {'split', 'projector', 'spot', 'pile'}
+PACE = {'split': 85, 'projector': 60, 'spot': 105, 'pile': 48, 'grow': 110}   # screens of scroll per picture, in vh
+
+def pictures(way, frames, extra='', cols=3, at=()):
+    n = len(frames)
+    cls = ['px-set', f'px-{way}'] + (['px-pinned'] if way in PINNED else []) + (['px-stackd'] if way in STACKED else []) + ([extra] if extra else [])
+    figs = '\n      '.join(fig(s, a, at[i] if i < len(at) else None) for i, (s, a) in enumerate(frames))
+    length = PACE.get(way, 0) * (n if way in ('spot', 'grow') else n - 1)
+    style = f'--len:{length};--box:{ratio(frames[0][0])}' if way in STACKED else f'--len:{length}'
+    count = (f'\n    <div class="px-count px-small"><span><b>1</b> of {n}</span><button type="button">See them all</button></div>' if way in STACKED else '')
+    return (f'<section class="{" ".join(cls)}" data-way="{way}" data-cols="{cols}" style="{style}" aria-label="Pictures">\n  <div class="px-pin">\n'
+            f'    <div class="px-frames">\n      {figs}\n    </div>{count}\n  </div>\n</section>')
+
+def side(label, paras, frames, k):
+    ps = '\n        '.join(f'<p>{e(p)}</p>' for p in paras)
+    figs = '\n    '.join(fig(*f) for f in frames)
+    return (f'<section class="px-side{" flip" if k % 2 else ""}">\n  <div class="px-hold">\n    <h2 class="reveal">{e(label)}</h2>\n    <div class="px-copy">\n        {ps}\n    </div>\n  </div>\n'
+            f'  <div class="px-frames">\n    {figs}\n  </div>\n</section>')
 
 def film(f):
     """The full film, streamed as HLS from our own host (each segment stays under
@@ -278,21 +308,14 @@ def film(f):
             f'<span class="sc-play-lbl">Play film</span><span class="sc-play-rt">{e(f["runtime"])}</span></button>\n'
             f'  </div>\n</section>')
 
-def grid(frames):
-    items = '\n    '.join(f'<figure class="sc-g reveal"><img src="{e(s)}" loading="lazy" alt="{e(a)}"><figcaption>{i + 1:02d}</figcaption></figure>'
-                           for i, (s, a) in enumerate(frames))
-    return f'<section class="sc-grid" aria-label="Frames">\n    {items}\n</section>'
-
-def text(label, paras, k):
-    side = ' sc-text-alt' if k % 2 else ''
-    ps = '\n      '.join(f'<p>{e(p)}</p>' for p in paras)
-    return (f'<section class="sc-text{side}">\n  <div class="sc-row reveal">\n    <span class="sc-lbl">{e(label)}</span>\n'
-            f'    <div class="sc-copy">\n      {ps}\n    </div>\n  </div>\n</section>')
+def text(label, paras):
+    ps = '\n    '.join(f'<p>{e(p)}</p>' for p in paras)
+    return f'<section class="px-text">\n  <h2 class="reveal">{e(label)}</h2>\n  <div class="px-copy reveal">\n    {ps}\n  </div>\n</section>'
 
 def ledger(label, rows):
     li = '\n      '.join(f'<li><span class="y">{e(y)}</span><span class="f">{e(f)}</span><span class="a">{e(a)}</span></li>' for y, f, a in rows)
-    return (f'<section class="sc-text">\n  <div class="sc-row reveal">\n    <span class="sc-lbl">{e(label)}</span>\n'
-            f'    <ol class="sc-ledger">\n      {li}\n    </ol>\n  </div>\n</section>')
+    return (f'<section class="px-text">\n  <h2 class="reveal">{e(label)}</h2>\n'
+            f'  <ol class="sc-ledger reveal">\n      {li}\n  </ol>\n</section>')
 
 def body(slug):
     p = P[slug]
@@ -308,40 +331,37 @@ def body(slug):
     parts, k = [], 0
     for b in p['blocks']:
         if b[0] == 'text':
-            parts.append(text(b[1], b[2], k)); k += 1
-        elif b[0] == 'reel':
-            fr = p['frames'][b[1]:b[2]]
-            if fr: parts.append(reel(fr))
-        elif b[0] == 'grid':
-            fr = p['frames'][b[1]:b[2]]
-            if fr: parts.append(grid(fr))
+            parts.append(text(b[1], b[2]))
+        elif b[0] == 'side':
+            parts.append(side(b[1], b[2], p['frames'][b[3]:b[4]], k)); k += 1
+        elif b[0] == 'set':
+            fr = p['frames'][b[2]:b[3]]
+            if fr: parts.append(pictures(b[1], fr, *b[4:], at=p.get('at', ()) if b[1] == 'spot' else ()))
         elif b[0] == 'ledger':
             parts.append(ledger(b[1], b[2]))
         elif b[0] == 'film':
             parts.append(film(p['film']))
         elif b[0] == 'note':
             parts.append(f'<section class="sc-text sc-note-wrap"><p class="sc-note reveal">{b[1] if "<a " in b[1] else e(b[1])}</p></section>')
-    dark = ' sc-dark' if p.get('dark') else ''
+    light = ' px-light' if p.get('light') else ''
+    zoom = f' data-zoom="{p["zoom"]}"' if p.get('zoom') else ''
     origin = f' style="transform-origin:{p["origin"]}"' if p.get('origin') else ''
-    return f'''<!-- PROJECT ({slug}) — generated by tools/gen_projects.py; edit the data there, not here.
-     The opening frame is held in the dark and project.js pushes the camera
-     in as you scroll; then a poster-style title and billing block, short
-     passages between the frames, and the next project as one big link. -->
-<header class="sc-open{dark}">
-  <div class="sc-stick">
-    <img class="sc-open-img" src="{e(hero_src)}" alt="{e(hero_alt)}" fetchpriority="high"{origin}>
-    <div class="sc-meta">
-      <span>{e(p["credit"])}</span>
-      <span class="sc-crumb"><a href="/work">Work</a> / {e(plain)}</span>
+    watch = (f'\n      <button class="px-watch" type="button"><i aria-hidden="true"></i><span>Watch the film<small>{e(p["film"]["runtime"])}</small></span></button>'
+             if p.get('film') else '')
+    return f'''<!-- PROJECT ({slug}): generated by tools/gen_projects.py; edit the data there, not here. -->
+<header class="px-open{light}"{zoom}>
+  <div class="px-stick">
+    <img class="px-open-img" src="{e(hero_src)}" alt="{e(hero_alt)}" fetchpriority="high"{origin}>
+    <div class="px-head">
+      <h1 class="px-h1">{p["name"]}</h1>
+      <p class="px-credit px-small">{e(p["credit"])}</p>{watch}
     </div>
-    <div class="sc-cue" aria-hidden="true">Scroll</div>
   </div>
 </header>
 
-<section class="sc-title">
-  <h1 class="sc-h1 reveal">{p["name"]}</h1>
-  <p class="sc-logline reveal">{e(p["logline"])}</p>
-  <dl class="sc-billing reveal">
+<section class="px-facts">
+  <p class="px-logline reveal">{e(p["logline"])}</p>
+  <dl class="px-bill reveal">
     {bill}
   </dl>{laur}
 </section>
@@ -362,7 +382,9 @@ for slug in ORDER:
     a = min(i for i in [s.find('<header class="pj-hero'), s.find('<header class="sc-open'), s.find('<!-- HEADSPACE'), s.find('<!-- PROJECT (')] if i >= 0)
     b = s.index('<section id="contact"')
     s = s[:a] + body(slug) + s[b:]
-    s = re.sub(r'<body[^>]*>', '<body class="sc-page">', s, count=1)
+    s = re.sub(r'<body[^>]*>', '<body class="sc-page px">', s, count=1)
+    s = re.sub(r'\n<link rel="stylesheet" href="assets/css/project\.css[^>]*>', '', s)
+    s = s.replace('\n<noscript><style>', f'\n<link rel="stylesheet" href="assets/css/project.css?v={CSS_V}">\n<noscript><style>', 1)
     s = re.sub(r'\n<script src="assets/js/(hs|project)\.js[^"]*"( defer)?></script>', '', s)
     s = s.replace('<script src="assets/js/main.js', f'<script src="assets/js/project.js?v={JS_V}" defer></script>\n<script src="assets/js/main.js', 1)
     f.write_text(s)
