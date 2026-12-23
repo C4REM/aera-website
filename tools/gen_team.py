@@ -51,7 +51,7 @@ PEOPLE = [
        skills=['Theatre', 'Live music', 'Weddings', 'Reels', 'Gaffing', 'BTS photography', 'Social'],
        links=[('Full portfolio', 'http://madebyzooshportfolio.com'), ('Instagram', 'https://instagram.com/madebyzoosh')],
        credits=[('On Stage', 'Theatre', 'on-stage.html'), ('Live Music', 'Gig photography', 'live-music.html'), ('On Set', 'Behind the scenes', 'on-set.html')],
-       folio=[T+'theatre-finale.jpg', T+'theatre-yellow-suit.jpg', T+'set-clapperboard.jpg', T+'wedding-altar.jpg', T+'socotra-dragon-tree.jpg']),
+       folio=[T+'theatre-finale.jpg', T+'theatre-stole.jpg', T+'dog-sunset.jpg', T+'wedding-altar.jpg', T+'socotra-stars.jpg']),
   dict(slug='vance-serania', first='Vance', name='Vance Serania',
        role='Middle East Lead · Filmmaker & Photographer', short='Middle East Lead',
        loc='UAE', cut='assets/img/team/cast-vance.webp?v=3',

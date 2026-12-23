@@ -45,6 +45,8 @@ IMG = {
     'lando': sq('d68650ca-1652-44b5-823e-c43abab0b7e2/Lando+Photo.png'),
     'cockpit': sq('13f98449-a6da-4ea8-b125-01a7d5fc40b4/IMG_1199.jpg'),
     'flag': sq('50a7d34c-7a13-43f5-a5da-bc73d671fc8e/UAE+Flag.jpg'),
+    'curls': 'assets/img/team/toosh/team-curls.jpg',
+    'team4': 'assets/img/team/toosh/team-four.jpg',
     'chair': sq('db5c3ac4-da30-40e7-84a7-28a43271390b/IMG_0831.jpg'),
     'ferrari_gold': sq('162ffb5a-27c0-49a7-b03e-a0758c417bb9/A7400284.jpg', 2500),
     'clapper': 'assets/img/team/toosh/set-clapperboard.jpg',
@@ -460,7 +462,8 @@ def events():
 # =====================================================================
 def brand():
     shots = [('Product &amp; detail', 'F1rst Motors', 'fm3', 'The GT2 RS badge on a white Porsche'),
-             ('Portraits &amp; personal brand', 'Personal brand', 'chair', 'A man in white on a chair at the water&rsquo;s edge at sunset'),
+             ('Portraits &amp; personal brand', 'Bournemouth women&rsquo;s football', 'curls', 'A footballer in blue kit with a ball under her arm'),
+             ('Teams &amp; clubs', 'Bournemouth women&rsquo;s football', 'team4', 'Four footballers in blue kit leaning in together'),
              ('Campaign film', 'Rolls-Royce', 'rolls', 'A Rolls-Royce on a desert road outside Dubai'),
              ('Fashion &amp; lifestyle', 'MyBrunchFit', 'mb4', 'Two women in red dresses by a window'),
              ('On set, as crew', 'Independent film', 'clapper', 'An actor peeking over a clapperboard on a short film set')]
