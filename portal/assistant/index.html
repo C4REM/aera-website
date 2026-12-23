@@ -27,7 +27,7 @@
 /* Leads. Menu, buttons, fields and colours come from shell.css. */
 .lede{margin:-8px 0 20px}
 .bar{display:flex;justify-content:space-between;gap:10px 14px;flex-wrap:wrap;align-items:center;margin:0 0 8px}
-.filters{display:flex;gap:2px;margin-left:-11px}
+.filters{display:flex;flex-wrap:wrap;gap:2px;margin-left:-11px}
 .filters button{background:none;border:0;border-radius:var(--r);color:var(--dim);font:inherit;font-size:var(--t2);padding:5px 11px;cursor:pointer}
 .filters button:hover{color:var(--text)}
 .filters button[aria-pressed="true"]{color:var(--text);border-radius:0;box-shadow:inset 0 -1px 0 var(--gold)}
@@ -66,7 +66,14 @@ details.imp .row{display:flex;gap:10px;align-items:center;margin-top:10px}
 .olrow{font-size:var(--t2);margin:0 0 8px;color:var(--dim)}
 .olrow a{color:inherit}
 .pimg{display:block;border-radius:var(--r);overflow:hidden;margin:0 0 12px}.pimg img{display:block;width:100%}
+.where{color:var(--dim);max-width:72ch}.where.due{color:var(--gold)}
+.addform{margin:0 0 24px}.addform[hidden]{display:none}
+.addform label{display:block;font-size:var(--t2);color:var(--mute)}
+.addform input,.addform select{width:100%;margin:4px 0 0}
+.addform .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;margin-bottom:12px}
+.mail input[type=date],.mail .acts select{width:auto;margin:0}
 .toast a{color:inherit;margin-left:10px}
+@media(max-width:560px){.addform .grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:900px){.card{grid-template-columns:minmax(0,1fr);gap:8px}.card>*,.card>.head{grid-column:1;grid-row:auto}.head{display:flex;justify-content:space-between;gap:12px}.score{margin:0;align-self:flex-start}}
 </style>
 </head>
@@ -74,14 +81,31 @@ details.imp .row{display:flex;gap:10px;align-items:center;margin-top:10px}
 <script src="/assets/js/backdrop.js?v=20261223a"></script>
 <script>AeraShell.mount('leads')</script>
 <main class="main">
-  <div class="pagehead"><h1>Leads</h1></div>
-  <p class="lede">Businesses worth contacting, strongest first. Pursue one and it goes into Jobs as an enquiry.</p>
+  <div class="pagehead"><h1>Leads</h1><button class="btn" id="addlead" aria-expanded="false">Add a lead</button></div>
+  <p class="lede">Everyone you might work with, from first look to first reply. They move into Jobs when they want to go ahead.</p>
+
+  <form class="mail addform" id="addform" hidden>
+    <div class="pl">Add a lead</div>
+    <div class="grid">
+      <label>Name<input name="name" required maxlength="80"></label>
+      <label>What they do<input name="type" maxlength="40"></label>
+      <label>Where<input name="area" maxlength="60"></label>
+      <label>How you know them<select name="source"><option>Found online</option><option>Introduced to us</option><option>Met in person</option><option>Friend or family</option><option>Worked with before</option></select></label>
+      <label>Email<input name="email" type="email" maxlength="80"></label>
+      <label>Instagram or website<input name="link" maxlength="200"></label>
+    </div>
+    <label>Notes<input name="assessment" maxlength="700"></label>
+    <div class="acts"><button class="btn">Add</button><button class="btn ghost" type="button" id="addcancel">Cancel</button></div>
+  </form>
 
   <div class="bar">
     <div class="filters" id="filters">
       <button data-f="New" aria-pressed="true">New</button>
-      <button data-f="Pursuing" aria-pressed="false">Pursuing</button>
-      <button data-f="Dismissed" aria-pressed="false">Dismissed</button>
+      <button data-f="Pursuing" aria-pressed="false">To contact</button>
+      <button data-f="Sent" aria-pressed="false">Sent</button>
+      <button data-f="Replied" aria-pressed="false">Replied</button>
+      <button data-f="Won" aria-pressed="false">Now a job</button>
+      <button data-f="Dismissed" aria-pressed="false">Not now</button>
     </div>
     <div class="sum" id="sum"></div>
   </div>
@@ -153,42 +177,63 @@ details.imp .row{display:flex;gap:10px;align-items:center;margin-top:10px}
      address. Never pastes in the internal assessment (that's our notes, not
      theirs). A draft Claude wrote on import (l.draft) wins over the template. */
   const openMail = {};
-  function hookFor(l){
-    const t = ((l.type || '') + ' ' + (l.signals || []).join(' ')).toLowerCase();
-    if (/barber|hair|salon|beauty|nail|lash|brow|tattoo/.test(t)) return 'The work your team puts out deserves to be seen properly, and most of that happens on a phone screen before anyone walks through the door.';
-    if (/restaurant|caf|coffee|bar|pub|bakery|kitchen|food/.test(t)) return 'A room like yours is hard to get across on a phone, and the first few photos people see decide whether they book.';
-    if (/wedding|venue|barn|hall|hotel/.test(t)) return 'Couples choose a venue on what they see first, so the photos and film on your pages are doing a lot of the work.';
-    if (/event|ball|festival|gala|market|club|night/.test(t)) return 'With that many people involved, everyone wants something good to share the next day.';
-    if (/gym|fitness|pilates|yoga|studio/.test(t)) return 'Classes like yours sell on how they feel, and that is very hard to show with stock photos.';
-    if (/shop|boutique|brand|store|fashion|jewel/.test(t)) return 'Good products deserve photos that match them, and it shows when they do.';
-    return 'Good work deserves photos and film that match it, and it shows when it does.';
-  }
   function defaultMail(l){
-    const where = /leeds/i.test(l.area || '') ? 'here in Leeds' : 'based in Leeds';
-    const subject = 'Photo and film for ' + l.name;
-    const body = [
-      'Hi there,',
+    return { subject: 'Photos and film for ' + l.name, body: [
+      'Hi,',
       '',
-      `I'm Jack, I run Aera, a small photo and film studio ${where}. I came across ${l.name} and wanted to get in touch.`,
+      "I'm Jack, and I run Aera, a small photo and film studio in Leeds. [One thing you really like about them: a dish, a room, a post.]",
       '',
-      hookFor(l),
+      `I'd love to make [the one thing you'd shoot, such as a 30 second film of a Friday night] for ${l.name}. It would take one visit, and you'd get the photos and the film from it.`,
       '',
-      'We shoot photo and short video together in one visit, so you come away with a month of posts, images for your website and a couple of reels, at a price that makes sense for an independent business rather than an agency budget.',
+      'Would you be open to a quick chat?',
       '',
-      'No pressure at all. If it would be useful, I can send over a few examples, or pop in for ten minutes and show you what I would shoot.',
-      '',
-      'Thanks,',
       'Jack',
-      'Aera · aerastudios.org',
-      'bookings@aerastudios.org'
-    ].join('\n');
-    return { subject, body };
+      'Aera, aerastudios.org'
+    ].join('\n') };
+  }
+  /* One follow-up, a few days after the first message. */
+  const followText = l => [
+    'Hi,',
+    '',
+    `Just bringing this back to the top of your inbox. The idea for ${l.name} still stands${l.forSlug ? ', and it is all on one page here: https://aerastudios.org/for/' + l.forSlug : ''}.`,
+    '',
+    "If it's not for you, that's fine, just say and I won't chase. If it might be, would ten minutes this week or next work?",
+    '',
+    'Jack'
+  ].join('\n');
+
+  /* ---- Where each lead has got to ---- */
+  const FOLLOW_AFTER = 4, LET_GO_AFTER = 10;   // days
+  const LABEL = { New: 'New', Pursuing: 'To contact', Sent: 'Sent', Replied: 'Replied', Won: 'Now a job', Dismissed: 'Not now' };
+  const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
+  const ago = d => Math.round((new Date(today()) - new Date(d)) / 864e5);
+  const due = l => l.status === 'Sent' && !l.followedAt && l.sentAt && ago(l.sentAt) >= FOLLOW_AFTER;
+  const stale = l => l.status === 'Sent' && l.followedAt && ago(l.followedAt) >= LET_GO_AFTER;
+  const plusDays = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+  function progress(l){
+    if (l.status === 'Sent') return `${l.via && l.via !== 'Email' ? l.via === 'In person' ? 'Spoke to them' : 'Contacted by ' + (l.via === 'Phone' ? 'phone' : l.via) : 'Emailed'} ${niceDay(l.sentAt)}. ` + (stale(l) ? `Followed up ${niceDay(l.followedAt)}, still nothing. Probably time to let this one go.`
+      : l.followedAt ? `Followed up ${niceDay(l.followedAt)}. Nothing else to do but wait.`
+      : due(l) ? `No reply after ${ago(l.sentAt)} days. Send one follow-up.` : `Follow up on ${niceDay(plusDays(l.sentAt, FOLLOW_AFTER))} if they haven't replied.`);
+    if (l.status === 'Replied') return `Replied ${niceDay(l.repliedAt)}. Make it a job once they want to go ahead.`;
+    return '';
+  }
+  const openForm = {};   // id -> 'sent' | 'follow'
+  function stepForm(l){
+    const id = esc(l.id);
+    if (openForm[l.id] === 'sent') return `<div class="mail"><div class="pl">When did it go out?</div><div class="acts">
+      <input type="date" id="sd-${id}" value="${today()}" max="${today()}" aria-label="Date sent">
+      <select id="sv-${id}" aria-label="How you contacted them"><option>Email</option><option>Instagram</option><option>Phone</option><option>In person</option></select>
+      <button class="btn" data-a="sent-save" data-id="${id}">Save</button></div></div>`;
+    if (openForm[l.id] === 'follow') return `<div class="mail"><div class="pl">Follow-up</div><p class="olrow">Reply to your first message with this, so it stays in the same thread.</p>
+      <textarea id="fb-${id}" aria-label="Follow-up">${esc(followText(l))}</textarea>
+      <div class="acts"><button class="btn" data-a="follow-copy" data-id="${id}">Copy</button><button class="btn ghost" data-a="followed" data-id="${id}">I've sent it</button></div></div>`;
+    return '';
   }
   const outlineLink = l => l.outlineKey ? location.origin + '/o/#' + l.outlineKey : '';
   function withOutline(l, body){
     const link = outlineLink(l); if (!link || body.indexOf('/o/#') !== -1) return body;
     const para = `I've put together a short page on what we'd make for ${l.name}: ${link}`;
-    const at = body.search(/\n\n(No pressure|Thanks,)/);
+    const at = body.search(/\n\n(Would you|No pressure|Thanks,)/);
     return at === -1 ? body + '\n\n' + para : body.slice(0, at) + '\n\n' + para + body.slice(at);
   }
   function mailFor(l){
@@ -235,7 +280,7 @@ details.imp .row{display:flex;gap:10px;align-items:center;margin-top:10px}
         <a class="btn ghost" href="${esc(base)}" target="_blank" rel="noopener">Their page</a>
         <a class="btn ghost" href="${esc(base)}.pdf" target="_blank" rel="noopener">PDF</a>
       </div>
-      <p class="olrow" style="margin-top:8px">${l.draftAt ? 'The draft is in your Drafts (Mail and Gmail), sending from jack@aerastudios.org. Check it, then send.' : 'The page and PDF are live; the email draft hasn\'t been written yet.'}</p></div>`;
+      <p class="olrow" style="margin-top:8px">${l.draftAt ? 'The draft is in your Drafts (Mail and Gmail), sending from jack@aerastudios.org. Check it, send it, then press Mark as sent.' : 'The page and PDF are live; the email draft hasn\'t been written yet.'}</p></div>`;
   }
   const niceDay = d => /^\d{4}-\d\d-\d\d$/.test(d) ? new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : d;
   function card(l){
@@ -246,29 +291,38 @@ details.imp .row{display:flex;gap:10px;align-items:center;margin-top:10px}
       l.phone && `<a href="tel:${esc(String(l.phone).replace(/[^+0-9]/g,''))}">${esc(l.phone)}</a>`,
       l.email && `<a href="mailto:${esc(l.email)}">${esc(l.email)}</a>`
     ].filter(Boolean).join('');
-    const acts = l.status === 'New'
-      ? `<button class="btn" data-a="pursue" data-id="${esc(l.id)}">Pursue</button><button class="btn ghost" data-a="dismiss" data-id="${esc(l.id)}">Dismiss</button>`
-      : l.status === 'Pursuing'
-      ? `<span class="state">In Jobs as an enquiry</span><button class="btn ghost" data-a="restore" data-id="${esc(l.id)}">Back to New</button>`
-      : `<button class="btn ghost" data-a="restore" data-id="${esc(l.id)}">Restore</button>`;
-    return `<article class="card" data-card="${esc(l.id)}"><div class="head"><div><div class="name">${esc(l.name)}</div><div class="meta">${esc([l.type,l.area].filter(Boolean).join(', '))}</div>${l.added?`<div class="meta">Found ${esc(niceDay(l.added))}</div>`:''}</div>${l.score?`<span class="score ${esc(l.score)}">${esc(l.score[0].toUpperCase()+l.score.slice(1))}</span>`:''}</div>
+    // One clear next step first, then the quieter choices.
+    const id = esc(l.id), btn = (a, t, main) => `<button class="btn${main ? '' : ' ghost'}" data-a="${a}" data-id="${id}">${t}</button>`;
+    const pitch = main => btn('email-them', l.forSlug ? (openPitch[l.id] ? 'Hide pitch' : 'Pitch email') : l.pitchStatus === 'requested' && !l.pitchUrl ? 'Pitch being built' : 'Build a pitch', main);
+    const acts = {
+      New: () => btn('pursue', 'Pursue', 1) + btn('dismiss', 'Not now'),
+      Pursuing: () => (l.forSlug ? pitch(1) : btn('mail', openMail[l.id] ? 'Hide email' : 'Write an email', 1) + pitch()) + btn('sent', 'Mark as sent') + btn('dismiss', 'Not now'),
+      Sent: () => (due(l) ? btn('follow', 'Write the follow-up', 1) + btn('replied', 'They replied') : btn('replied', 'They replied', !stale(l))) + btn('dismiss', stale(l) ? 'Let it go' : 'Not now', stale(l)),
+      Replied: () => btn('won', 'Make it a job', 1) + btn('dismiss', 'Not now'),
+      Won: () => `<a class="btn ghost" href="/portal/#${l.jobId ? 'job=' + encodeURIComponent(l.jobId) : 'jobs'}">Open the job</a>`,
+      Dismissed: () => btn('restore', 'Bring back')
+    }[l.status]();
+    const where = progress(l);
+    return `<article class="card" data-card="${esc(l.id)}"><div class="head"><div><div class="name">${esc(l.name)}</div><div class="meta">${esc([l.type,l.area].filter(Boolean).join(', '))}</div>${l.added?`<div class="meta">${l.source && !/^https?:/.test(l.source) ? esc(l.source) + ', ' : 'Found '}${esc(niceDay(l.added))}</div>`:''}</div>${l.score?`<span class="score ${esc(l.score)}">${esc(l.score[0].toUpperCase()+l.score.slice(1))}</span>`:''}</div>
       ${(l.signals||[]).length?`<p class="signals">${l.signals.map(esc).join(', ')}</p>`:''}
       ${l.assessment?`<p class="text">${esc(l.assessment)}</p>`:''}
       ${links?`<div class="links">${links}</div>`:''}
-      <div class="acts">${acts}<button class="btn ghost" data-a="email-them" data-id="${esc(l.id)}">${l.forSlug ? (openPitch[l.id] ? 'Hide pitch' : 'Pitch email') : l.pitchStatus === 'requested' && !l.pitchUrl ? 'Pitch being built' : 'Build a pitch'}</button><button class="btn ghost" data-a="mail" data-id="${esc(l.id)}">${openMail[l.id] ? 'Hide email' : 'Write an email'}</button>${l.outlineSent ? `<span class="state">Page sent ${esc(l.outlineSent)}</span>` : ''}</div>${openPitch[l.id] ? pitchMail(l) : ''}${openMail[l.id] ? mailBlock(l) : ''}${l.status === 'Pursuing' ? pitchBlock(l) : ''}</article>`;
+      ${where?`<p class="where${due(l) ? ' due' : ''}">${esc(where)}</p>`:''}
+      <div class="acts">${acts}${l.outlineSent ? `<span class="state">Page sent ${esc(niceDay(l.outlineSent))}</span>` : ''}</div>${stepForm(l)}${openPitch[l.id] ? pitchMail(l) : ''}${openMail[l.id] ? mailBlock(l) : ''}${l.pitchUrl ? pitchBlock(l) : ''}</article>`;
   }
 
   function render(){
     document.querySelectorAll('#filters button').forEach(b => {
       const n = leads.filter(l => l.status === b.dataset.f).length;
-      b.textContent = b.dataset.f + (n ? ' ' + n : '');
+      b.textContent = LABEL[b.dataset.f] + (n ? ' ' + n : '');
       b.setAttribute('aria-pressed', String(b.dataset.f === filter));
     });
     const order = {strong:0, good:1, medium:2, low:3};
-    const rows = leads.filter(l => l.status === filter).sort((a,b) => (order[a.score] ?? 9) - (order[b.score] ?? 9));
-    $('list').innerHTML = rows.length ? rows.map(card).join('') : '<div class="empty">' + (filter === 'New' ? 'No new leads. Paste a batch under Import leads, or ask Claude for more.' : 'Nothing here.') + '</div>';
-    AeraShell.badge('leads', leads.filter(l => l.status === 'New').length);
-    $('sum').textContent = leads.length ? leads.length + ' leads in total' : '';
+    const rows = leads.filter(l => l.status === filter).sort((a,b) => due(b) - due(a) || (order[a.score] ?? 9) - (order[b.score] ?? 9));
+    $('list').innerHTML = rows.length ? rows.map(card).join('') : '<div class="empty">' + (filter === 'New' ? 'No new leads. Add one above, or paste a batch under Import leads.' : 'Nothing here.') + '</div>';
+    AeraShell.badge('leads', leads.filter(l => l.status === 'New' || due(l)).length);
+    const sent = leads.filter(l => l.sentAt).length, back = leads.filter(l => l.repliedAt).length, chase = leads.filter(due).length;
+    $('sum').textContent = sent ? `${sent} contacted, ${back} replied${chase ? `, ${chase} to follow up` : ''}` : leads.length ? 'Nobody contacted yet' : '';
   }
 
   // /portal/assistant/#lead=ID (from Find or Today) opens on that lead.
@@ -347,30 +401,74 @@ details.imp .row{display:flex;gap:10px;align-items:center;margin-top:10px}
         const text = a === 'pitch-request' ? promptFor(l) : editPromptFor(l);
         try { await navigator.clipboard.writeText(text); } catch(_){}
         shown[id] = { text }; if (openPitch[id]) { shown['req-' + id] = text; delete shown[id]; }
-        try { if (a === 'pitch-request' && !l.pitchStatus) await setStatus(id, 'Pursuing', { pitchStatus: 'requested' }); } catch(_){}
+        try { if (a === 'pitch-request' && !l.pitchStatus) await setStatus(id, l.status === 'New' ? 'Pursuing' : l.status, { pitchStatus: 'requested' }); } catch(_){}
         say('Prompt copied. Paste it into Claude.'); render();
       } else if (a === 'pitch-link'){ shown[id] = Object.assign({}, shown[id], { link: true }); render(); }
       else if (a === 'pitch-save'){
         const inp = document.getElementById('pl-' + id);
-        try { await setStatus(id, 'Pursuing', { pitchUrl: inp ? inp.value.trim() : '' }); const now = leads.find(x => x.id === id);
+        try { await setStatus(id, l.status === 'New' ? 'Pursuing' : l.status, { pitchUrl: inp ? inp.value.trim() : '' }); const now = leads.find(x => x.id === id);
           if (now && now.pitchUrl && now.jobId){ try { await api(JOBS, 'PUT', { id: now.jobId, pitchUrl: now.pitchUrl }); } catch(_){} } if (now && now.pitchUrl){ delete shown[id]; say('Pitch link saved'); } else say('That is not a Claude artifact link.'); render(); }
         catch(err){ say(err.message || 'Could not save'); }
       }
       return;
     }
+    if (b.dataset.a === 'sent' || b.dataset.a === 'follow'){ const f = b.dataset.a; openForm[id] = openForm[id] === f ? '' : f; render(); return; }
+    if (b.dataset.a === 'follow-copy'){
+      try { await navigator.clipboard.writeText(document.getElementById('fb-' + id).value); say('Follow-up copied'); } catch(_){ say('Select the text and copy it'); }
+      return;
+    }
+    const MOVES = {
+      pursue: () => ['Pursuing', {}, 'Moved to To contact'],
+      'sent-save': () => ['Sent', { sentAt: document.getElementById('sd-' + id).value || today(), via: document.getElementById('sv-' + id).value, followedAt: '', repliedAt: '' }, 'Marked as sent'],
+      followed: () => ['Sent', { followedAt: today() }, 'Followed up'],
+      replied: () => ['Replied', { repliedAt: today() }, 'Good. Moved to Replied'],
+      dismiss: () => ['Dismissed', {}, 'Moved to Not now'],
+      restore: () => [l.repliedAt ? 'Replied' : l.sentAt ? 'Sent' : 'New', {}, 'Brought back']
+    };
     b.disabled = true;
     const el = document.querySelector('[data-card="'+CSS.escape(id)+'"]');
     try {
-      if (b.dataset.a === 'pursue'){
-        const notes = ['Lead from Assistant.', l.assessment, [l.phone,l.email].filter(Boolean).join(' · ')].filter(Boolean).join(' ').slice(0,600);
-        const res = await api(JOBS,'POST',{ client:l.name, type:l.type||'Lead', status:'Enquiry', notes, pitchUrl: l.pitchUrl || '' });
-        const jobId = (res.jobs && res.jobs[0] && res.jobs[0].id) || '';
-        await setStatus(id,'Pursuing',{ jobId });
-        say('Added to Jobs as an enquiry', { href:'/portal/#jobs', text:'Open Jobs' });
-      } else if (b.dataset.a === 'dismiss'){ await setStatus(id,'Dismissed'); say('Dismissed'); }
-      else { await setStatus(id,'New'); say('Moved back to New'); }
-      if (el){ el.classList.add('out'); setTimeout(render, 330); } else render();
+      if (b.dataset.a === 'won'){
+        // Older leads already have a job waiting; only make one if there isn't.
+        let jobId = l.jobId;
+        const { jobs = [] } = await api(JOBS, 'GET');
+        const same = n => String(n || '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '');
+        const have = jobs.find(j => j.id === jobId) || (!jobId && jobs.find(j => same(j.client) === same(l.name)));
+        if (have) jobId = have.id;
+        else {
+          const notes = [l.assessment, l.phone].filter(Boolean).join(' ').slice(0,600);
+          const res = await api(JOBS,'POST',{ client:l.name, type:l.type||'', status:'Enquiry', notes, email: l.email, pitchUrl: l.pitchUrl || '', source: l.source || '' });
+          jobId = (res.jobs && res.jobs[0] && res.jobs[0].id) || '';
+        }
+        await setStatus(id, 'Won', { jobId });
+        say(l.name + ' is now a job', { href:'/portal/#jobs', text:'Open Jobs' });
+      } else {
+        const [status, extra, msg] = MOVES[b.dataset.a]();
+        await setStatus(id, status, extra); openForm[id] = ''; say(msg);
+      }
+      const now = leads.find(x => x.id === id);
+      if (el && now && now.status !== filter){ el.classList.add('out'); setTimeout(render, 330); } else render();
     } catch(err){ b.disabled = false; say(err.message || 'Something went wrong'); }
+  });
+  // An email with the bracketed prompts still in it never opens in Mail.
+  $('list').addEventListener('click', e => {
+    const a = e.target.closest('a[id^="mo-"]'); if (!a) return;
+    const t = document.getElementById('mb-' + a.id.slice(3));
+    if (t && /\[[^\]]{12,}\]/.test(t.value)){ e.preventDefault(); say('Fill in the parts in brackets first'); t.focus(); }
+  });
+  const addOpen = on => { $('addform').hidden = !on; $('addlead').setAttribute('aria-expanded', String(on)); if (on) $('addform').elements.name.focus(); };
+  $('addlead').addEventListener('click', () => addOpen($('addform').hidden));
+  $('addcancel').addEventListener('click', () => addOpen(false));
+  $('addform').addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.target)), link = f.link.trim(); delete f.link;
+    if (/instagram\.com/i.test(link)) f.instagram = link.replace(/^(?!https?:)/i, 'https://');
+    else if (/^@/.test(link)) f.instagram = 'https://instagram.com/' + link.slice(1);
+    else if (link) f.website = link.replace(/^(?!https?:)/i, 'https://');
+    try {
+      const res = await api(LEADS, 'POST', { ...f, status: 'Pursuing', score: f.source === 'Found online' ? 'medium' : 'strong' });
+      leads = res.leads; e.target.reset(); addOpen(false); filter = 'Pursuing'; render(); say(res.added ? f.name + ' added' : f.name + ' was already here, so I updated it');
+    } catch(err){ say(err.message || 'Could not add them'); }
   });
   // The email box grows to fit the whole draft, so nothing hides behind a scrollbar.
   function fitMail(t){ t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }

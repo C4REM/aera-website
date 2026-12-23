@@ -192,6 +192,7 @@
 
     <div class="jobbar"><div class="seg" id="jobfilter" aria-label="Show jobs by stage"></div></div>
     <div id="board"><div class="empty">Loading…</div></div>
+    <p class="inhint" id="leadnote" hidden><span id="leadnotetext"></span> <a href="/portal/assistant/">Open Leads</a></p>
     <details class="inactive" id="inactive" hidden>
       <summary>Finished jobs (<span id="inactivecount"></span>)</summary>
       <p class="inhint">Hidden from the week planner. Add one back if the client returns.</p>
@@ -1795,12 +1796,15 @@
     refreshClientList();
     renderEnqPop();
     renderInactive();
-    const live = jobs.filter(j => j.active !== false);
+    const live = jobs.filter(j => j.active !== false && !leadOnly(j));
+    const waiting = jobs.filter(j => j.active !== false && leadOnly(j)).length;
+    $('leadnote').hidden = !waiting;
+    $('leadnotetext').textContent = waiting === 1 ? '1 more is still a lead, not a job yet.' : `${waiting} more are still leads, not jobs yet.`;
     AeraShell.badge('jobs', live.filter(j => j.unread).length);
     renderToday();
     if (!live.length){
       $('jobfilter').innerHTML = '';
-      board.innerHTML = `<div class="empty">${jobs.length ? 'Nothing active. Every job is finished.' : 'No jobs yet. Use Add a job to start the list.'}</div>`;
+      board.innerHTML = `<div class="empty">${jobs.length ? waiting ? 'No jobs yet, only leads.' : 'Nothing active. Every job is finished.' : 'No jobs yet. Use Add a job to start the list.'}</div>`;
       return;
     }
     const n = s => live.filter(j => j.status === s).length;
@@ -3045,7 +3049,7 @@
   function renderMoney(){
     const list = jobs.filter(inRange);
     const booked = list.filter(j => j.status !== 'Enquiry');
-    const pipe = list.filter(j => j.status === 'Enquiry' && j.active !== false);
+    const pipe = list.filter(j => j.status === 'Enquiry' && j.active !== false && !leadOnly(j));
     const sum = (arr, f) => arr.reduce((s, j) => s + f(j), 0);
     const bookedT = sum(booked, j => money(j).total), paidT = sum(list, j => money(j).paid);
     const depDue = booked.filter(j => { const m = money(j); return m.p && m.p.status === 'accepted' && !m.p.depositPaid; });
@@ -3140,15 +3144,25 @@
      steps, then people to chase. On today and Coming up come from the week
      planner, meetings and shoot dates. */
   let leads = [];
+  // Leads count as jobs only once they've said yes. Older ones had a job made
+  // for them the moment they were pursued, so those stay out of Jobs, Money and
+  // the chase list until the lead is marked as a job. Anything with a date or a
+  // proposal is real work and always shows.
+  function leadOnly(j){
+    if (j.status !== 'Enquiry' || j.unread || j.date || (jsum[j.id] || {}).proposal) return false;
+    const l = leads.find(x => x.jobId === j.id) || leads.find(x => !x.jobId && normName(x.name) === normName(j.client));
+    return !!l && l.status !== 'Won';
+  }
+  const followDue = l => l.status === 'Sent' && l.sentAt && !l.followedAt && l.sentAt <= addDays(-4);
   async function loadLeads(){
     try { leads = (await api('/portal/api/leads', 'GET')).leads || []; } catch { leads = []; }
-    AeraShell.badge('leads', leads.filter(l => l.status === 'New').length);
-    renderToday();
+    AeraShell.badge('leads', leads.filter(l => l.status === 'New' || followDue(l)).length);
+    renderToday(); renderJobs();
   }
   function needsYou(){
     // each row: how urgent, kind, what, detail, buttons, whose it is
     const rows = [], t = todayIso(), soon = addDays(3);
-    const live = jobs.filter(j => j.active !== false);
+    const live = jobs.filter(j => j.active !== false && !leadOnly(j));
     const open = (j, tab = 'overview') => `<button class="btn ghost sm" data-openjob="${esc(j.id)}" data-tab="${tab}">Open</button>`;
     const chase = j => j.email ? `<button class="btn ghost sm" data-fuchase="${esc(j.id)}">Draft chase</button>` : open(j);
     const snooze = j => `<button class="linkbtn" data-fusnooze="${esc(j.id)}">Snooze</button>`;
@@ -3166,7 +3180,10 @@
       rows.push([3, 'To-do', a.text, `${a.owner ? a.owner + ', ' : ''}${a.due < t ? 'was due ' + shortDay(a.due) : 'due today'}`, `<button class="btn ghost sm" data-fumeet="${esc(m.id)}">Open</button>`, a.owner])));
     ((plan && plan.milestones) || []).filter(m => !m.done && m.due && m.due <= soon).sort((a, b) => a.due.localeCompare(b.due)).forEach(m =>
       rows.push([4, 'Plan', m.text, m.due < t ? 'Was due ' + shortDay(m.due) : m.due === t ? 'Due today' : 'Due ' + shortDay(m.due), '<button class="btn ghost sm" data-fuplan>Open</button>', m.owner]));
-    leads.filter(l => l.status === 'Pursuing' && l.pitchUrl && !l.jobId).forEach(l => rows.push([6, 'Pitch', `The pitch for ${l.name} is ready to send`, '', '<a class="btn ghost sm" href="/portal/assistant/#lead=' + encodeURIComponent(l.id) + '">Open</a>']));
+    const leadBtn = l => '<a class="btn ghost sm" href="/portal/assistant/#lead=' + encodeURIComponent(l.id) + '">Open</a>';
+    leads.filter(l => l.status === 'Replied').forEach(l => rows.push([0, 'Lead', `${l.name} replied`, l.repliedAt ? shortDay(l.repliedAt) : '', leadBtn(l)]));
+    leads.filter(followDue).forEach(l => rows.push([5, 'Follow up', `Follow up with ${l.name}`, `Contacted ${shortDay(l.sentAt)}, no reply yet`, leadBtn(l)]));
+    leads.filter(l => l.status === 'Pursuing' && l.pitchUrl).forEach(l => rows.push([6, 'Pitch', `The pitch for ${l.name} is ready to send`, '', '<a class="btn ghost sm" href="/portal/assistant/#lead=' + encodeURIComponent(l.id) + '">Open</a>']));
     rows.push(...(window.AeraNow ? AeraNow.needs() : []), ...(window.AeraNorth ? AeraNorth.needs() : []));   // people who are stuck, and questions for Jack
     return rows.sort((a, b) => a[0] - b[0]);
   }
