@@ -465,7 +465,7 @@ def brand():
     shots = [('Product &amp; detail', 'F1rst Motors', 'fm3', 'The GT2 RS badge on a white Porsche'),
              ('Portraits &amp; personal brand', 'Bournemouth women&rsquo;s football', 'curls', 'A footballer in blue kit with a ball under her arm'),
              ('Teams &amp; clubs', 'Bournemouth women&rsquo;s football', 'team4', 'Four footballers in blue kit leaning in together'),
-             ('Interviews &amp; talking heads', 'Filmed by Jack Careem', 'interview', 'Jack in headphones filming a man in a shirt and tie, who is also on the camera&rsquo;s monitor'),
+             ('Interviews &amp; talking heads', 'On a shoot', 'interview', 'Over the shoulder of someone in headphones filming a man in a shirt and tie, who is also on the camera&rsquo;s monitor'),
              ('Campaign film', 'Rolls-Royce', 'rolls', 'A Rolls-Royce on a desert road outside Dubai'),
              ('Fashion &amp; lifestyle', 'MyBrunchFit', 'mb4', 'Two women in red dresses by a window'),
              ('On set, as crew', 'Independent film', 'clapper', 'An actor peeking over a clapperboard on a short film set')]
