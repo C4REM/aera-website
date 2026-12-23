@@ -24,6 +24,7 @@
   .px-credit,.px-watch{animation:pxIn 1s ease .95s backwards}
   .px-open-frame{animation:pxOpen 1.5s cubic-bezier(.16,1,.3,1) .5s backwards}
   .px-open-frame img{animation:pxSettle 2.2s cubic-bezier(.16,1,.3,1) .5s backwards}
+  .preloading .px-stick *{animation-play-state:paused}  /* wait for the loading screen to lift */
 }
 @keyframes pxRise{from{transform:translateY(112%)}}
 @keyframes pxOpen{from{clip-path:inset(100% 0 0 0)}}

@@ -24,8 +24,8 @@ from PIL import Image
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 IMGS = json.loads((ROOT / 'tools/projects_images.json').read_text())
-JS_V = '20261223b'
-CSS_V = '20261223b'
+JS_V = '20261223c'
+CSS_V = '20261223c'
 e = lambda s: html.escape(s, quote=True)
 H = 'assets/img/work/headspace/'
 
