@@ -8,7 +8,10 @@
    ========================================================================== */
 
 const KEY = 'leads';
-const STATUSES = ['New', 'Pursuing', 'Dismissed'];
+/* New, Pursuing (shown as "To contact"), Sent, Replied, Won (now a job), Dismissed.
+   Only Won leads count as jobs: portal/index.html hides the rest from Jobs. */
+const STATUSES = ['New', 'Pursuing', 'Sent', 'Replied', 'Won', 'Dismissed'];
+const VIA = ['', 'Email', 'Instagram', 'Phone', 'In person'];
 const SCORES = ['strong', 'good', 'medium', 'low'];
 const PITCH = ['', 'requested', 'ready'];
 
@@ -38,6 +41,7 @@ function clean(body, existing = {}) {
   const signals = Array.isArray(body.signals ?? existing.signals)
     ? (body.signals ?? existing.signals).map(x => str(x, 40)).filter(Boolean).slice(0, 8)
     : [];
+  const day = k => { const v = body[k] ?? existing[k] ?? ''; return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : ''; };
   const name = str(body.name ?? existing.name, 80);
   const area = str(body.area ?? existing.area, 60);
   return {
@@ -58,6 +62,10 @@ function clean(body, existing = {}) {
     source:     str(body.source     ?? existing.source,     60),
     added:      existing.added || str(body.added, 10) || new Date().toISOString().slice(0, 10),
     status:     pick(body.status ?? existing.status, STATUSES, 'New'),
+    via:        pick(body.via ?? existing.via, VIA, ''),
+    sentAt:     day('sentAt'),       // first message went out
+    followedAt: day('followedAt'),   // the one follow-up went out
+    repliedAt:  day('repliedAt'),
     jobId:      str(body.jobId      ?? existing.jobId,      80),
     pitchUrl:   pitchLink(body.pitchUrl ?? existing.pitchUrl),
     pitchStatus: (() => {
@@ -115,7 +123,7 @@ export async function onRequest(context) {
       if (i === -1) { leads.unshift(clean(item)); added++; }
       else {
         // Re-importing refreshes the facts and assessment but never undoes a
-        // decision Jack has already made (Pursuing / Dismissed).
+        // decision Jack has already made (any status).
         const keep = leads[i];
         leads[i] = clean({ ...item, status: keep.status, jobId: keep.jobId }, keep);
         updated++;

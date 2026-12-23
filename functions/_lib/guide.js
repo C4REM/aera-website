@@ -16,7 +16,7 @@ export const GUIDE = [
   ['money budget spend spending cost paid owed expense', 'Money shows what’s booked, paid and owed, and the budget under it. Press Add spending next to a part of the budget when you’ve paid for something.', 'money'],
   ['recording transcript notes calls', 'Calls keeps recordings, transcripts and notes. You only see the ones shared with you.', 'calls'],
   ['kit gear camera lens borrow book equipment', 'Kit shows what’s booked out and who has it. Click a free day to book something.', 'gear'],
-  ['lead leads pitch business prospect', 'Leads lists businesses worth contacting and where each one has got to.', 'leads'],
+  ['lead leads pitch business prospect', 'Leads lists businesses worth contacting and where each one has got to: new, to contact, sent, replied. A lead moves into Jobs once they say yes to working together.', 'leads'],
   ['caption post reply email draft write chaser', 'Drafts writes captions, replies and chasers for you to check and change.', 'drafts'],
   ['footage music sound font tool free resource', 'Resources has free footage, sound, fonts and tools that are fine to use on client work.', 'resources'],
   ['logo colour brand type', 'Brand kit has the logo, colours and type.', 'kit'],
