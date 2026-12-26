@@ -24,7 +24,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/portal/shell.css?v=20261223a">
 <link rel="stylesheet" href="/portal/portal.css?v=20261226a">
-<script src="/portal/shell.js?v=20261223a"></script>
+<script src="/portal/shell.js?v=20261227a"></script>
 <script src="/portal/leadscore.js?v=20261226a"></script>
 <link rel="stylesheet" href="/portal/events.css?v=20261223a">
 <script src="/portal/events.js?v=20261223a"></script>
@@ -39,15 +39,19 @@
 <link rel="stylesheet" href="/portal/private.css?v=20261223a">
 <script defer src="/portal/private.js?v=20261223a"></script>
 <link rel="stylesheet" href="/portal/me.css?v=20261223a">
-<script defer src="/portal/me.js?v=20261223a"></script>
+<script defer src="/portal/me.js?v=20261227a"></script>
+<link rel="stylesheet" href="/portal/today.css?v=20261227a">
+<script defer src="/portal/today.js?v=20261227a"></script>
 <link rel="stylesheet" href="/portal/now.css?v=20261223a">
 <script defer src="/portal/now.js?v=20261223a"></script>
 <link rel="stylesheet" href="/portal/north.css?v=20261223a">
-<script defer src="/portal/north.js?v=20261223a"></script>
+<script defer src="/portal/north.js?v=20261227a"></script>
 </head>
 <body>
 <script src="/assets/js/backdrop.js?v=20261223a"></script>
-<script>AeraShell.mount(AeraShell.home)</script>
+<script>AeraShell.mount(AeraShell.home);
+/* The owner's own page opens on Today (today.js), and it's their first screen. */
+if (AeraShell.me && AeraShell.me.owner) document.documentElement.classList.add('own', ...(location.hash ? [] : ['own-home']));</script>
 
 <main class="main">
   <div class="tzbar" id="tzbar" hidden></div>
@@ -56,6 +60,12 @@
   <!-- What's ahead comes first and is drawn by paintMe() below. The portrait,
        best work and goals are drawn by me.js. #now-me is for "next for you". -->
   <section id="me" data-screen hidden>
+    <!-- Only the owner sees these three: Today and Progress are drawn by today.js,
+         which nobody else's browser gets anything for. -->
+    <div class="seg" id="dy-seg" role="group" aria-label="Show" hidden><button type="button" data-v="day" aria-pressed="true">Today</button><button type="button" data-v="progress" aria-pressed="false">Progress</button><button type="button" data-v="you" aria-pressed="false">You</button></div>
+    <div id="dy" hidden></div>
+    <div id="dy-prog" hidden></div>
+    <div id="me-you">
     <div class="me-hero" id="me-hero"></div>
     <div id="now-me"></div>
     <div class="ahead" id="me-work">
@@ -74,6 +84,7 @@
               <label for="me-p1">New passcode, at least 8 characters</label><input type="password" id="me-p1" minlength="8" autocomplete="new-password" required>
               <p class="quiet">Your other devices will be signed out.</p><button class="btn sm" type="submit">Change it</button></form></details>
           <button type="button" class="linkbtn" id="me-everywhere">Sign out on every device</button></section>
+    </div>
     </div>
   </section>
 
@@ -762,7 +773,7 @@
   const tabs = document.querySelectorAll('nav.tabs button[data-tab]');
   let screen = 'week';
   function showScreen(id){
-    screen = id;
+    screen = id; document.documentElement.classList.remove('own-home');
     document.querySelectorAll('section[data-screen]').forEach(x => { x.hidden = x.id !== id; });
     AeraShell.current(id);
     if (id === 'week' && ready) openWeek();
@@ -786,6 +797,7 @@
     if (k === 'job'){ if (!jp || jp.id !== v) openJob(v); return; }
     if (jp && !closeJob()){ history.replaceState(null, '', '#job=' + encodeURIComponent(jp.id)); return; }
     if (k === 'meeting') return history.replaceState(null, '', '#meetings'), void window.dispatchEvent(new CustomEvent('aera:open-meeting', { detail: v }));
+    if (k === 'me' && v){ if (screen !== 'me') showScreen('me'); return; }   // today.js picks the part
     if (k === 'new-job'){ tabFor('jobs').click(); if (!form.classList.contains('open')) nj.click(); return; }
     if (k === 'event' || k === 'new-event'){ history.replaceState(null, '', '#events'); if (screen !== 'events') tabFor('events').click(); return eventsStart.then(() => k === 'event' ? AeraEvents.show(v) : AeraEvents.isNew()); }
     if (k === 'new-meeting'){ tabFor('meetings').click(); $('newmeetingbtn').click(); return; }
@@ -3314,7 +3326,7 @@
     const first = coming[0], name = first && (first.job ? `${first.job.client} shoot` : first.event ? first.event.name : first.meet.title);
     say0.textContent = [`${left ? `${left} ${left === 1 ? 'thing' : 'things'} to do today` : 'Nothing left to do today'}${late ? `${left ? ' and' : ', but'} ${late}\u00a0late` : ''}.`,
       first ? `${name}, ${longDay(first.date).replace(/^To/, 'to')}${first.time ? ' at ' + first.time : ''}.` : ''].filter(Boolean).join(' ');
-    AeraShell.badge('me', late + left);
+    if (!ME.owner) AeraShell.badge('me', late + left);   // Today says it better, and without a number to feel bad about
     const held = document.activeElement && document.activeElement.closest('#me-do [data-key]'), wasOn = held && document.activeElement.className;   // keep your place when the list redraws
     $('me-do').innerHTML = doHtml(work);
     if (held){ const b = $('me-do').querySelector(`[data-key="${CSS.escape(held.dataset.key)}"] .${wasOn}`); if (b) b.focus({ preventScroll: true }); }
@@ -3805,11 +3817,13 @@
   // now.js and north.js: someone's place changed, or they moved a piece of work on.
   ['aera:team', 'aera:north'].forEach(k => window.addEventListener(k, renderToday));
   window.addEventListener('aera:task-status', e => { const { id, status } = e.detail; send({ op: 'task.update', id, status }, '', () => { const t = tasks.find(x => x.id === id); if (t) t.status = status; }); });
+  // today.js ticked something that also lives in the Week, a meeting, Leads or the plan.
+  window.addEventListener('aera:records', () => { loadPlanner(); loadMeetings(); loadJobs(); loadPlan(); loadLeads(); });
   setInterval(checkEnquiries, 45000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) checkEnquiries(); });
   // First screen: whatever the address asks for, otherwise Today. #job= opens once jobs are in.
-  const startHash = location.hash.slice(1), directTab = tabFor(startHash);
-  if (directTab) showScreen(startHash);
+  const startHash = location.hash.slice(1), directTab = tabFor(startHash.split('=')[0] || (AeraShell.home !== 'week' ? AeraShell.home : ''));
+  if (directTab) showScreen(directTab.dataset.tab);
   else if (hashJob) showScreen('jobs');
   const plannerStart = loadPlanner().then(() => { if (screen === 'week') openWeek(); }), jobsStart = loadJobs(), meetingsStart = loadMeetings(),
     eventsStart = AeraEvents.start({ api, toast, T, Z, zoneSel, parseTime, parseDate, tzHint, pplOptions, removeSoon, isMine, firstName, split: splitPpl, today: todayIso, changed: () => renderWeek() });

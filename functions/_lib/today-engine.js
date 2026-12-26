@@ -50,6 +50,8 @@ const up = s => s.charAt(0).toUpperCase() + s.slice(1);
 const hash = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
 const first = s => words(s)[0] || '';
 /* "Hafeez call 2: agenda and what's needed" is better said as "Hafeez call 2". */
+/* "Call with Sam" reads better inside a sentence as "the call with Sam". */
+const inLine = s => /^(call|meeting|chat|catch-?up|coffee|lunch|intro(?:duction)?|interview|review)\b/i.test(s) ? 'the ' + s.charAt(0).toLowerCase() + s.slice(1) : s;
 const short = s => String(s || '').split(/:\s/)[0].trim() || String(s || '');
 const mine = (names, me) => String(names || '').split(/,|&|\band\b/).some(n => first(n) && first(n) === me);
 
@@ -165,7 +167,7 @@ export function dayFacts(x) {
   else if (lw) { mode = 'longwave'; because = 'Longwave is in your calendar'; }
   else if (due) { mode = 'uni'; because = `${due.title} is due ${near(due.due, today)}`; }
   else if (busy >= 300) { mode = 'limited'; because = `Your calendar has ${Math.round(busy / 60)} hours in it`; }
-  else if (dow(today) === 3 && !cal.at && !inDubai) { mode = 'longwave'; because = 'It’s Wednesday, so this assumes Longwave'; }
+  else if (dow(today) === 3 && !cal.at && !inDubai) { mode = 'longwave'; because = 'Assumed, as it’s Wednesday'; }
   else if (inDubai) because = 'You’re in Dubai';
   return { mode, because, place: inDubai ? 'Dubai' : 'Leeds', nextDubai, week, busy, events };
 }
@@ -278,9 +280,9 @@ export function candidates(x) {
     if (isDay(m.date) && m.date >= today && between(today, m.date) <= 3 && goes && !(m.date === today && m.time && x.clock && mins(m.time) <= mins(x.clock))) {
       const need = ag.map(a => a.title || '').filter(t => /^needed\b/i.test(t)).map(t => up(t.replace(/^needed\s*:?\s*/i, ''))), close = between(today, m.date) <= 1;
       const basis = [`${m.title}, ${near(m.date, today)}${m.time ? ' at ' + m.time : ''}`, !ag.length ? 'Nothing written in its agenda' : need.length ? `${plural(need.length, 'line')} marked “needed” in the agenda` : plural(ag.length, 'agenda point')];
-      if (need.length) add({ key: `meeting:${m.id}:need:${m.date}`, sub: 'meeting:' + m.id, ref: id, kind: 'commit', plus: close ? 10 : 7, due: plusDays(m.date, m.date > today ? -1 : 0), title: `Get what you need for ${name}`, mins: 45, steps: need, basis, why: `It’s ${near(m.date, today)}${m.time ? ' at ' + m.time : ''}, and the agenda lists things to have ready.` });
+      if (need.length) add({ key: `meeting:${m.id}:need:${m.date}`, sub: 'meeting:' + m.id, ref: id, kind: 'commit', plus: close ? 10 : 7, due: plusDays(m.date, m.date > today ? -1 : 0), title: `Get what you need for ${inLine(name)}`, mins: 45, steps: need, basis, why: `It’s ${near(m.date, today)}${m.time ? ' at ' + m.time : ''}, and the agenda lists things to have ready.` });
       else if (!ag.length) add({ key: `meeting:${m.id}:prep:${m.date}`, sub: 'meeting:' + m.id, ref: id, kind: 'commit', plus: close ? 9 : 0, due: plusDays(m.date, m.date > today ? -1 : 0), title: `Prepare for ${name}`, mins: 20, steps: ['Write down what you want from it', 'Look over what you last said to each other', 'Decide the next step you’ll ask for'], basis, why: `It’s ${near(m.date, today)}${m.time ? ' at ' + m.time : ''} and nothing is written down for it yet.` });
-      else if (close) add({ key: `meeting:${m.id}:read:${m.date}`, sub: 'meeting:' + m.id, ref: id, kind: 'commit', plus: 2, due: m.date, title: `Read through the agenda for ${name}`, mins: 10, phone: true, basis, why: `It’s ${near(m.date, today)}${m.time ? ' at ' + m.time : ''}. Ten minutes now makes it a better conversation.` });
+      else if (close) add({ key: `meeting:${m.id}:read:${m.date}`, sub: 'meeting:' + m.id, ref: id, kind: 'commit', plus: 2, soft: true, due: m.date, title: `Read through the agenda for ${inLine(name)}`, mins: 10, phone: true, basis, why: `It’s ${near(m.date, today)}${m.time ? ' at ' + m.time : ''}. Ten minutes now makes it a better conversation.` });
     }
     if (isDay(m.date) && goes && m.date < today && between(m.date, today) <= 7 && m.status !== 'Agreed' && !m.decisions && !arr(m.actions).length && !ag.some(a => a.notes))
       add({ key: `meeting:${m.id}:notes`, sub: 'meeting:' + m.id, ref: id, kind: 'commit', plus: -4, title: `Write down what was agreed in ${name}`, mins: 10, phone: true, basis: [`Held ${say(m.date)}, no notes or to-dos saved`], why: 'Do it while you still remember. Your next steps come from here.' });
@@ -368,7 +370,7 @@ const room = m => m <= 15 ? 1 : m <= 45 ? 3 : m <= 120 ? 5 : m <= 240 ? 7 : 10;
    never reshuffles under Jack. New things only join if they're urgent, or if `fill`. */
 export function buildDay(all, { today, minutes, mode, place, keep = [], fill = true, pinned = [] }) {
   const ok = c => !c.blocked && !c.waits && (mode === 'off' ? must(c, today) && !(c.same && c.same.type === 'plan') : mode === 'travel' ? c.phone || must(c, today) : mode === 'work' ? true : c.mins <= 30 || must(c, today));
-  const pool = all.filter(c => ok(c) || pinned.includes(c.key)).sort((a, b) => b.score - a.score || a.mins - b.mins || a.key.localeCompare(b.key));
+  const pool = all.filter(c => ok(c) || (pinned.includes(c.key) && !c.blocked && !c.waits)).sort((a, b) => b.score - a.score || a.mins - b.mins || a.key.localeCompare(b.key));
   const get = k => pool.find(c => c.key === k), out = [], left = () => budget - out.reduce((n, c) => n + c.use, 0);
   const budget = minutes <= 15 ? minutes : Math.round(minutes * .88), n = room(minutes), big = minutes >= 180;
   const cap = { inside: big ? 2 : 1, show: big ? 2 : 1, research: big ? 2 : 1, intro: big ? 4 : 2, plan: 2, people: big ? 2 : 1 };
@@ -406,13 +408,14 @@ export function breaks(listed, minutes) {
 
 /* One plain sentence for the top of the page. */
 export function focusLine(l, { mode, today }) {
+  if (l.length === 1 && mode !== 'off') return '';
   if (!l.length) return mode === 'off' ? 'It’s your day off, and nothing needs you.' : '';
   if (mode === 'off') return `It’s your day off. ${l.length === 1 ? 'One thing' : plural(l.length, 'thing')} can’t wait, and the rest can.`;
   const names = f => [...new Set(l.filter(f).map(c => c.ref && c.ref.name).filter(Boolean))].slice(0, 2), bits = [];
   const cl = names(c => c.kind === 'client' && c.ref && c.ref.type === 'job'), cs = names(c => c.kind === 'close'), mt = l.find(c => c.ref && c.ref.type === 'meeting' && /:(need|prep|read):/.test(c.key));
   const fo = l.filter(c => c.kind === 'follow').length, ac = names(c => c.kind === 'acquire' && c.ref && c.ref.type === 'lead'), rs = l.some(c => c.group === 'research'), pa = l.some(c => c.kind === 'partner');
-  if (cl.length) bits.push(`look after ${list(cl)}`);
-  if (mt) bits.push(`be ready for ${short(mt.ref.name)}`);
+  if (cl.length && !(mt && mentions(mt.ref.name, cl[0]))) bits.push(`look after ${list(cl)}`);
+  if (mt) bits.push(`be ready for ${inLine(short(mt.ref.name))}`);
   if (cs.length) bits.push(`move ${list(cs)} closer to paid work`);
   if (fo) bits.push(fo === 1 ? `follow up with ${names(c => c.kind === 'follow')[0] || 'one lead'}` : `follow up with ${fo} people`);
   if (ac.length) bits.push(`${l.some(c => /:send:|:next:/.test(c.key) && c.kind === 'acquire') ? 'introduce Aera to' : 'get introductions ready for'} ${list(ac)}`);
@@ -466,6 +469,6 @@ export function weekly(x, from) {
   if (hand('proposals') >= 4 && !hand('clients')) notes.push(`${hand('proposals')} proposals and no bookings yet. Ask one of them what held them back.`);
   const small = all.length < 15 ? `Only ${plural(all.length, 'introduction')} in the last two months, so treat the reply numbers as a hint, not a pattern.` : '';
   const quiet = areas.filter(a => ['acquisition', 'partnerships', 'marketing'].includes(a.key) && !a.n && !(a.key === 'acquisition' && sent.length + fol.length)).map(a => a.label.toLowerCase());
-  return { from, to, sent: nm(sent), followed: nm(fol), replied: nm(rep), conversations: rep.length + o('met'), meetings: arr(x.meetings).filter(m => inW(m.date) && mine(m.attendees, x.me || 'jack')).map(m => m.title), booked: o('booked'), proposals: o('proposal'), won: o('won'), done: log.length, areas, markets: by(l => l.sector, true), sources: by(l => l.source), notes, small, quiet,
+  return { from, to, sent: nm(sent), followed: nm(fol), replied: nm(rep), conversations: rep.length + o('met'), meetings: arr(x.meetings).filter(m => inW(m.date) && m.date <= x.today && mine(m.attendees, x.me || 'jack')).map(m => m.title), booked: o('booked'), proposals: o('proposal'), won: o('won'), done: log.length, areas, markets: by(l => l.sector, true), sources: by(l => l.source), notes, small, quiet,
     open: ls.filter(l => l.status === 'Replied').map(l => l.name).slice(0, 6), review: arr(((x.plan || {}).growth || {}).reviews).find(r => r.week === from) || null };
 }
