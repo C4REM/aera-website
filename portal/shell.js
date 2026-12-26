@@ -12,8 +12,8 @@ window.AeraShell = (() => {
   };
   // Who's signed in (the gate puts this in the page). Nothing with the team password.
   // This only decides what the menu shows: the server decides what you can open.
-  const ME = window.AERA_ME || null, HOME = 'week';   // everyone starts on the Week; your own page is next to it
-  if (ME) MENU.top.splice(1, 0, ['me', String(ME.name).trim().split(/\s+/)[0]]);
+  const ME = window.AERA_ME || null, HOME = ME && ME.owner ? 'me' : 'week';   // everyone starts on the Week, and the owner on their own page, which opens on Today
+  if (ME) MENU.top.splice(HOME === 'me' ? 0 : 1, 0, ['me', String(ME.name).trim().split(/\s+/)[0]]);
   if (ME && (ME.owner || ME.unconfirmed)) MENU.more.push(['private', 'Private', 'Team, pay, shares and North. Only you']);
   // Back from Compass with a North connection: keep it out of the address bar and history.
   let northToken = '';
@@ -30,7 +30,7 @@ window.AeraShell = (() => {
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const isPortal = () => /^\/portal\/?(index\.html)?$/.test(location.pathname);
 
-  const BAR = ME ? ['week', 'me', 'jobs', 'meetings'] : ['week', 'jobs', 'meetings', 'today'];   // phone bar, before More
+  const BAR = HOME === 'me' ? ['me', 'week', 'jobs', 'meetings'] : ME ? ['week', 'me', 'jobs', 'meetings'] : ['week', 'jobs', 'meetings', 'today'];   // phone bar, before More
   const SHORT = { leads: 'Businesses worth contacting', calls: 'Recordings, transcripts and notes', money: 'Booked, paid and owed' };
 
   function mount(current){

@@ -105,8 +105,8 @@ window.AeraNorth = (() => {
     { on: 'week', el: () => $('gridwrap'), h: 'This is the Week', p: 'Everything the team is working on. Your row has your name on it. Press a day to add work, and the round mark as you move it along.' },
     { on: 'week', el: () => { const w = $('now-week'); return w && w.offsetHeight ? w : nav('week'); }, h: 'Who’s around', p: 'Each person’s local time and what they’ve said they’re on. Nobody is tracked: it only changes when someone presses a button.' },
     { on: 'me', el: () => nav('me'), h: 'Your own page', p: 'Your work, your meetings and the jobs you’re on, without everyone else’s. Your photo, best work and goals live here too.' },
-    { on: 'me', el: () => document.querySelector('#now-me .nx') || $('now-me'), h: 'Start here each day', p: 'This picks out what to do next. Press Start and the team can see you’re on it. If you’re stuck, say so here and Jack gets told.' },
-    { on: 'me', el: () => $('me-work'), h: 'What’s ahead', p: 'Everything given to you, your meetings and shoots, and anything waiting on your answer.' },
+    { on: 'me', part: 'you', el: () => document.querySelector('#now-me .nx') || $('now-me'), h: 'Start here each day', p: 'This picks out what to do next. Press Start and the team can see you’re on it. If you’re stuck, say so here and Jack gets told.' },
+    { on: 'me', part: 'you', el: () => $('me-work'), h: 'What’s ahead', p: 'Everything given to you, your meetings and shoots, and anything waiting on your answer.' },
     { on: 'around', el: () => document.querySelector('.tn') || $('around-body'), h: 'Everyone’s hours, in your time', p: 'The bars show when each person usually works, and the line is now. Use it to find a good time to talk.' },
     { on: 'around', el: () => document.querySelector('.ho') || $('around-body'), h: 'Pass it on', p: 'Finishing as someone else starts? Leave a handover. It’s waiting on their page when they sit down.' },
     { on: 'around', el: () => btn, h: 'And I’m always here', p: ME.owner ? 'Ask me how something works. When someone sends you a question, you answer it here.' : 'Ask me how something works, or for advice on a shoot or an edit. That chat is only yours. If I don’t know, you can send it to Jack.' },
@@ -136,6 +136,7 @@ window.AeraNorth = (() => {
     const mine = ++turn; at = i; const s = steps[i], card = stage.querySelector('.tr-card'), body = stage.querySelector('.tr-b');
     if (s.on && portal){
       const sec = $(s.on);
+      if (s.on === 'me' && window.AeraToday) AeraToday.show(s.part || 'day');   // the owner's page has three parts
       if (sec.hidden){ AeraShell.go(s.on); await wait(calm.matches ? 60 : 420); if (mine !== turn) return; }
       const el = s.el(), r = el && el.getBoundingClientRect();
       if (el && !el.closest('.top,.bottom')) scrollTo({ top: Math.max(0, scrollY + r.top - (phone() ? 90 : 130)), behavior: 'instant' }); else scrollTo({ top: 0, behavior: 'instant' });

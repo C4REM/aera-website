@@ -183,6 +183,7 @@
   const parts = ['me-reel', 'me-goals'].map($);
   const enter = () => { if (root.hidden) return; $('me-hero').classList.remove('in'); void $('me-hero').offsetWidth; $('me-hero').classList.add('in'); const a = $('me-work'); a.classList.remove('in'); void a.offsetWidth; a.classList.add('in'); clearTimeout(enter.t); enter.t = setTimeout(() => a.classList.remove('in'), 2600); parts.forEach(p => { p.classList.remove('in'); seen.unobserve(p); seen.observe(p); }); if (reel.fit) reel.fit(); };
   new MutationObserver(enter).observe(root, { attributes: true, attributeFilter: ['hidden'] });
+  window.addEventListener('aera:you', enter);   // the owner's page opens on Today, with this next to it
   if (matchMedia('(hover:hover)').matches) $('me-hero').addEventListener('pointermove', e => {
     const b = $('me-hero').getBoundingClientRect();
     $('me-hero').style.setProperty('--x', ((e.clientX - b.left) / b.width - .5).toFixed(3)); $('me-hero').style.setProperty('--y', ((e.clientY - b.top) / b.height - .5).toFixed(3));
