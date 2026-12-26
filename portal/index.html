@@ -23,8 +23,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/portal/shell.css?v=20261223a">
-<link rel="stylesheet" href="/portal/portal.css?v=20261223a">
+<link rel="stylesheet" href="/portal/portal.css?v=20261226a">
 <script src="/portal/shell.js?v=20261223a"></script>
+<script src="/portal/leadscore.js?v=20261226a"></script>
 <link rel="stylesheet" href="/portal/events.css?v=20261223a">
 <script src="/portal/events.js?v=20261223a"></script>
 <link rel="stylesheet" href="/portal/budget.css?v=20261223a">
@@ -3157,7 +3158,7 @@
   async function loadLeads(){
     try { leads = (await api('/portal/api/leads', 'GET')).leads || []; } catch { leads = []; }
     AeraShell.badge('leads', leads.filter(l => l.status === 'New' || followDue(l)).length);
-    renderToday(); renderJobs();
+    renderToday(); renderJobs(); if (plan && plan.growth) renderPlan();
   }
   function needsYou(){
     // each row: how urgent, kind, what, detail, buttons, whose it is
@@ -3182,6 +3183,7 @@
       rows.push([4, 'Plan', m.text, m.due < t ? 'Was due ' + shortDay(m.due) : m.due === t ? 'Due today' : 'Due ' + shortDay(m.due), '<button class="btn ghost sm" data-fuplan>Open</button>', m.owner]));
     const leadBtn = l => '<a class="btn ghost sm" href="/portal/assistant/#lead=' + encodeURIComponent(l.id) + '">Open</a>';
     leads.filter(l => l.status === 'Replied').forEach(l => rows.push([0, 'Lead', `${l.name} replied`, l.repliedAt ? shortDay(l.repliedAt) : '', leadBtn(l)]));
+    leads.filter(l => l.nextAt && l.nextAt <= t && !['Won', 'Dismissed'].includes(l.status)).forEach(l => rows.push([4, 'Lead', l.next || `Next step for ${l.name}`, `${l.name}, ${l.nextAt < t ? 'was due ' + shortDay(l.nextAt) : 'due today'}`, leadBtn(l)]));
     leads.filter(followDue).forEach(l => rows.push([5, 'Follow up', `Follow up with ${l.name}`, `Contacted ${shortDay(l.sentAt)}, no reply yet`, leadBtn(l)]));
     leads.filter(l => l.status === 'Pursuing' && l.pitchUrl).forEach(l => rows.push([6, 'Pitch', `The pitch for ${l.name} is ready to send`, '', '<a class="btn ghost sm" href="/portal/assistant/#lead=' + encodeURIComponent(l.id) + '">Open</a>']));
     rows.push(...(window.AeraNow ? AeraNow.needs() : []), ...(window.AeraNorth ? AeraNorth.needs() : []));   // people who are stuck, and questions for Jack
@@ -3381,6 +3383,146 @@
   const fmtGoal = (g, v) => g.unit === 'gbp' ? gbp(v || 0) : String(v || 0);
   const range = (lo, hi) => lo == null && hi == null ? 'TBC' : (lo === hi || hi == null) ? gbp(lo || 0) : lo == null ? 'up to ' + gbp(hi) : `${gbp(lo)} to ${gbp(hi)}`;
 
+  /* ---- Winning clients (plan.growth) ----
+     The month's targets are proposals and are always shown as such. Actual
+     numbers are read from Leads (added, sentAt, via, repliedAt) where the
+     portal knows them; the rest are counted by hand with + and − and saved as
+     plan.growth.counts. Nothing here contacts anyone. */
+  let plView = null, plMode = null, plReview = false;
+  const LEAD_LABEL = { New: 'New', Pursuing: 'To contact', Sent: 'Sent', Replied: 'Replied', Won: 'Now a job', Dismissed: 'Not now' };
+  const leadLink = l => '/portal/assistant/#lead=' + encodeURIComponent(l.id);
+  const inMonth = (d, mo) => !!d && d.slice(0, 7) === mo;
+  const finalDueP = l => l.status === 'Sent' && l.followedAt && !l.finalAt && l.sentAt && l.sentAt <= addDays(-11);
+  const nextDueP = (l, by) => l.nextAt && l.nextAt <= by && !['Won', 'Dismissed'].includes(l.status);
+  function winActual(mo){
+    const ls = leads, sent = ls.filter(l => inMonth(l.sentAt, mo));
+    const c = ((plan.growth.counts || {})[mo]) || {};
+    return {
+      researched: { v: ls.filter(l => inMonth(l.added, mo)).length, how: 'leads added in Leads' },
+      intros: { v: sent.length, how: 'leads marked as sent' },
+      warm: { v: c.warm || 0, how: 'counted by hand', hand: 'warm' },
+      inperson: { v: sent.filter(l => l.via === 'In person').length + (c.inperson || 0), how: 'sent "In person", plus any counted by hand', hand: 'inperson' },
+      responses: { v: ls.filter(l => inMonth(l.repliedAt, mo)).length, how: 'leads marked as replied' },
+      meetings: { v: c.meetings || 0, how: 'counted by hand', hand: 'meetings' },
+      proposals: { v: c.proposals || 0, how: 'counted by hand', hand: 'proposals' },
+      clients: { v: c.clients || 0, how: 'counted by hand once they\u2019ve paid', hand: 'clients' },
+      recurring: { v: c.recurring || 0, how: 'counted by hand', hand: 'recurring' },
+      posts: { v: c.posts || 0, how: 'counted by hand', hand: 'posts' }
+    };
+  }
+  function winHtml(){
+    const g = plan.growth, t = todayIso(), mo = t.slice(0, 7);
+    const m = (g.months || []).find(x => x.month === mo) || (g.months || []).find(x => x.month > mo) || (g.months || [])[0];
+    const dow = new Date(t + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'long' });
+    const wk = m && (m.weeks.find(w => w.from <= t && t <= (w.to || w.from)) || m.weeks.find(w => w.from > t));
+    const focus = (g.weekly.find(w => w.day.toLowerCase() === dow.toLowerCase()) || {}).focus || '';
+    const autoLight = dow === 'Wednesday' || /dubai/i.test((wk && wk.where) || '');
+    const light = plMode ? plMode === 'light' : autoLight;
+    const blocks = light ? g.dayLight : g.dayFull, mins = blocks.reduce((s, b) => s + (b.mins || 0), 0);
+    const live = leads.filter(l => !['Won', 'Dismissed'].includes(l.status));
+    const sentToday = leads.filter(l => l.sentAt === t).length;
+
+    // 1. today
+    const today = `<div class="panel wn-today o1"><h4>Today<span>${esc(new Date(t + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }))}</span></h4>
+      ${focus ? `<p class="wn-focus"><span>${esc(dow)}'s focus</span>${esc(focus)}</p>` : ''}
+      <div class="wn-mode" role="group" aria-label="Routine"><button data-wnmode="full" aria-pressed="${!light}">Full day</button><button data-wnmode="light" aria-pressed="${light}">Busy day</button><small>${mins ? mins + ' minutes' : ''}${autoLight && !plMode ? (dow === 'Wednesday' ? ', Longwave day' : ', you\u2019re away') : ''}</small></div>
+      <ol class="wn-blocks">${blocks.map(b => `<li><b>${b.mins ? b.mins + ' min' : ''}</b>${esc(b.what)}</li>`).join('')}</ol>
+      <p class="wn-tally"><span>${sentToday} of 3</span> introductions sent today</p>
+      ${g.daily.length ? `<details class="pv-more"><summary>Every day, aim to</summary><ul class="pv-ul">${g.daily.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>` : ''}</div>`;
+
+    // 2. follow-ups and next steps due
+    const soon = addDays(2), fu = [];
+    live.forEach(l => {
+      if (followDue(l)) fu.push([0, l, 'Follow up', `First message ${shortDay(l.sentAt)}, no reply`]);
+      else if (finalDueP(l)) fu.push([1, l, 'Last check-in', `Followed up ${shortDay(l.followedAt)}`]);
+      if (l.status === 'Replied') fu.push([0, l, 'Replied', 'Book a short call or meeting']);
+      if (nextDueP(l, soon)) fu.push([2, l, l.nextAt < t ? 'Overdue' : l.nextAt === t ? 'Today' : shortDay(l.nextAt), l.next || 'Next step']);
+    });
+    fu.sort((a, b) => a[0] - b[0] || (a[1].nextAt || '').localeCompare(b[1].nextAt || ''));
+    { const seen = new Set(); for (let i = 0; i < fu.length; i++) { if (seen.has(fu[i][1].id)) fu.splice(i--, 1); else seen.add(fu[i][1].id); } }
+    const fuHtml = `<div class="panel o2"><h4>Follow-ups and next steps<span>${fu.length || 'none'} due</span></h4>
+      ${fu.length ? `<div class="wn-list">${fu.slice(0, 12).map(([, l, k, s]) => `<a class="wn-row" href="${leadLink(l)}"><span class="k${k === 'Overdue' ? ' late' : ''}">${esc(k)}</span><span class="n">${esc(l.name)}<small>${esc(s)}</small></span></a>`).join('')}</div>`
+        : '<p class="pv-none">Nothing due. Give a lead a next step and date in Leads (Score and next step) and it shows up here.</p>'}</div>`;
+
+    // 3. targets vs actual
+    let tg = '';
+    if (m && m.targets.length){
+      const a = winActual(m.month), started = m.month <= mo;
+      const rate = (x, y) => y ? Math.round(x / y * 100) + '%' : '–';
+      const ints = a.intros.v, resp = a.responses.v;
+      tg = `<div class="panel wn-tg o3"><h4>${esc(m.title || monthYr(m.month + '-01'))}<span>Proposed targets, not results</span></h4>
+        ${m.note ? `<p class="wn-note">${esc(m.note)}</p>` : ''}
+        <div class="nd-wrap"><table class="nd wn-t"><thead><tr><th></th><th>Target</th><th>Actual</th><th class="hw">Where the actual comes from</th></tr></thead><tbody>
+        ${m.targets.map(x => { const r = a[x.key] || { v: 0, how: '' }, tgt = x.low === x.high || x.high == null ? x.low : `${x.low}–${x.high}`, pc = x.low ? Math.min(100, r.v / x.low * 100) : 0;
+          return `<tr><td>${esc(x.label)}<div class="wn-bar"><i style="width:${started ? pc : 0}%"></i></div></td><td class="num">${esc(String(tgt ?? ''))}</td>
+            <td class="num"><b>${started ? r.v : '–'}</b>${r.hand && started ? `<span class="wn-pm"><button data-wncount="${esc(r.hand)}" data-d="-1" aria-label="One less">−</button><button data-wncount="${esc(r.hand)}" data-d="1" aria-label="One more">+</button></span>` : ''}</td>
+            <td class="hw">${esc(r.how)}</td></tr>`; }).join('')}</tbody></table></div>
+        ${started ? `<div class="pv-msum wn-rates"><div><span>Reply rate</span><b>${rate(resp, ints)}</b><small>${resp} of ${ints} introductions</small></div><div><span>Replies to meetings</span><b>${rate(a.meetings.v, resp)}</b></div><div><span>Proposals to clients</span><b>${rate(a.clients.v, a.proposals.v)}</b></div></div>`
+          : `<p class="pv-none">Actual numbers start counting on 1 ${esc(new Date(m.month + '-01T12:00:00').toLocaleDateString('en-GB', { month: 'long' }))}.</p>`}
+        ${(() => { const by = {}; leads.filter(l => inMonth(l.sentAt, m.month)).forEach(l => { const s = l.source || 'Not recorded'; by[s] = by[s] || [0, 0]; by[s][0]++; if (l.repliedAt) by[s][1]++; });
+          const rows = Object.entries(by).sort((x, y) => y[1][0] - x[1][0]);
+          return rows.length ? `<details class="pv-more"><summary>Where replies come from</summary><table class="nd" style="margin-top:8px"><tbody>${rows.map(([s, [n, r]]) => `<tr><td>${esc(s)}</td><td class="num">${n} sent</td><td class="num">${r} replied</td></tr>`).join('')}</tbody></table></details>` : ''; })()}</div>`;
+    }
+
+    // 4. priority prospects
+    const SC = window.AeraLeadScore;
+    const focusRows = (g.focus || []).map((name, i) => ({ name, i, l: SC ? SC.find(leads, name) : null }));
+    const inFocus = new Set(focusRows.filter(x => x.l).map(x => x.l.id));
+    const pri = live.filter(l => !inFocus.has(l.id)).map(l => ({ l, s: SC ? SC.score(l) : { rank: 99 } })).filter(x => x.s.scored).sort((a, b) => a.s.rank - b.s.rank || (a.l.nextAt || '9').localeCompare(b.l.nextAt || '9'));
+    const row = (l, s, pre) => `<a class="wn-row" href="${leadLink(l)}"><span class="k t-${esc(s.tier)}">${pre ? esc(pre) + ' ' : ''}${s.scored ? esc(s.tier === 'Monitor' ? 'Mon.' : s.tier) + (s.settled ? '' : '?') : '–'}</span><span class="n">${esc(l.name)} <em>${esc(LEAD_LABEL[l.status] || l.status)}</em><small>${esc(s.detail)}${l.next ? ' · Next: ' + esc(l.next) + (l.nextAt ? ', ' + esc(shortDay(l.nextAt)) : '') : ''}</small></span></a>`;
+    const mixCount = s => live.filter(l => l.sector === s).length, sorted = live.filter(l => l.sector).length;
+    const priHtml = `<div class="panel o4"><h4>Priority prospects<a class="linkbtn" href="/portal/assistant/">All leads</a></h4>
+      ${focusRows.length ? `<p class="wn-sub">Your priority list</p><div class="wn-list">${focusRows.map(({ name, i, l }) => l ? row(l, SC.score(l), (i + 1) + '.') : `<div class="wn-row"><span class="k">${i + 1}. –</span><span class="n">${esc(name)}<small>Not in Leads under this name. Add it there if it's missing.</small></span></div>`).join('')}</div>` : ''}
+      ${pri.length ? `<p class="wn-sub">Other scored leads</p><div class="wn-list">${pri.slice(0, 10).map(({ l, s }) => row(l, s)).join('')}</div>` : ''}
+      ${focusRows.length || pri.length ? `<p class="wn-key">A is 8 to 10 points, B is 5 to 7, Mon. (Monitor) 0 to 4. A question mark means some answers aren't known yet, so it counts 1 for each and could still move.</p>`
+        : '<p class="pv-none">No leads scored yet. Open a lead and press Score and next step.</p>'}
+      ${g.mix.length ? `<details class="pv-more"><summary>Leads by market against the plan</summary><table class="nd" style="margin-top:8px"><thead><tr><th>Market</th><th>Plan</th><th>Open leads</th></tr></thead><tbody>${g.mix.map(x => `<tr><td>${esc(x.sector)}<small>${esc(x.examples)}</small></td><td class="num">${x.pct ?? ''}%</td><td class="num">${mixCount(x.sector)}${sorted ? ` (${Math.round(mixCount(x.sector) / sorted * 100)}%)` : ''}</td></tr>`).join('')}</tbody></table><p class="wn-key">${live.length - sorted} open leads not given a market yet. The split is a starting guess: move it to where replies come from.</p></details>` : ''}</div>`;
+
+    // 5. this week + review
+    const ws = (() => { const d = new Date(t + 'T12:00:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return iso(d); })();
+    const we = addDays(6, new Date(ws + 'T12:00:00'));
+    const offs = (away || []).filter(x => x.from <= we && (x.to || x.from) >= ws).map(x => { const p = members.find(mm => mm.id === x.memberId); return `${p ? p.name : 'Someone'} away ${shortDay(x.from)}${x.to && x.to !== x.from ? ' to ' + shortDay(x.to) : ''}${x.note ? ' (' + x.note + ')' : ''}`; });
+    const done = (g.reviews || []).find(r => r.week === ws), last = (g.reviews || []).slice().sort((a, b) => b.week.localeCompare(a.week))[0];
+    const weekHtml = `<div class="panel o5"><h4>This week<span>${esc(shortDay(ws))} to ${esc(shortDay(we))}</span></h4>
+      ${wk ? `<p class="wn-focus">${wk.where ? `<span>${esc(wk.where)}${wk.from > t ? ', from ' + esc(shortDay(wk.from)) : ''}</span>` : ''}${esc(wk.focus)}</p>` : ''}
+      ${offs.length ? `<p class="wn-note">Team: ${offs.map(esc).join('; ')}. Check before giving anyone work.</p>` : ''}
+      ${plReview ? `<form class="wn-rev" data-wnreview><ol class="pv-ul">${g.review.map(x => `<li>${esc(x)}</li>`).join('')}</ol>
+          <label>Notes<textarea name="note" rows="4" maxlength="500">${esc((done && done.note) || '')}</textarea></label>
+          <div style="display:flex;gap:12px;align-items:center"><button class="btn sm">Save the review</button><button class="linkbtn" type="button" data-wnrev style="color:var(--stone)">Cancel</button></div></form>`
+        : `<div class="wn-revrow"><button class="btn ${done ? 'ghost ' : ''}sm" data-wnrev>${done ? 'Edit this week\u2019s review' : 'Do the weekly review'}</button><small>${done ? 'Done ' + esc(shortDay(done.at)) : last ? 'Last review: week of ' + esc(shortDay(last.week)) : 'Sunday is review day'}</small></div>
+          ${done && done.note ? `<p class="wn-note">${esc(done.note)}</p>` : ''}`}
+      ${m && m.weeks.length ? `<details class="pv-more"><summary>${esc(m.title || 'The month')}, week by week</summary><div class="wn-weeks">${m.weeks.map(w => `<div class="${w === wk ? 'cur' : ''}"><span>${esc(shortDay(w.from))}–${esc(shortDay(w.to || w.from))}${w.where ? ', ' + esc(w.where) : ''}</span>${esc(w.focus)}</div>`).join('')}</div></details>` : ''}</div>`;
+
+    // 6. the strategy, folded
+    const li = a => a.map(x => `<li>${esc(x)}</li>`).join('');
+    const ev = g.evidence || {};
+    const how = `<div class="panel wn-how o6"><h4>How Aera wins clients</h4>
+      ${g.positioning ? `<p class="pv-line wn-pos">${esc(g.positioning)}</p>` : ''}
+      ${g.channels.length ? `<div class="pv-two">${g.channels.map(c => `<div><span>${esc(c.name)}</span>${esc(c.what)}</div>`).join('')}</div>` : ''}
+      ${ev.rows && ev.rows.length ? `<details class="pv-more"><summary>What the research says</summary>
+        <p class="wn-note">${esc(ev.source)}</p>
+        <table class="nd"><thead><tr><th>Channel</th><th>Won work through it</th></tr></thead><tbody>${ev.rows.map(r => `<tr><td>${esc(r.channel)}</td><td><div class="wn-bar wide"><i style="width:${r.pct || 0}%"></i></div>${r.pct ?? ''}%${r.tried ? ` <small style="display:inline">of ${r.tried} that tried it</small>` : ''}</td></tr>`).join('')}</tbody></table>
+        ${ev.notes.length ? `<ul class="pv-ul">${li(ev.notes)}</ul>` : ''}
+        ${g.conclusions.length ? `<p class="wn-sub">So for Aera</p><ul class="pv-ul">${li(g.conclusions)}</ul>` : ''}
+        ${ev.links.length ? `<p class="wn-key">${ev.links.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''))}</a>`).join(' · ')}</p>` : ''}</details>` : ''}
+      ${g.signals.length || g.sources.length ? `<details class="pv-more"><summary>Who to look for, and where</summary>
+        ${g.signals.length ? `<p class="wn-sub">Signs a business is ready to spend</p><p class="wn-tags">${g.signals.map(esc).join(' · ')}</p>` : ''}
+        ${g.sources.length ? `<p class="wn-sub">Where to find them</p><p class="wn-tags">${g.sources.map(esc).join(' · ')}</p>` : ''}</details>` : ''}
+      ${g.sequence.length || g.rules.length ? `<details class="pv-more"><summary>How to reach out</summary>
+        ${g.sequence.length ? `<div class="wn-weeks">${g.sequence.map(s => `<div><span>${esc(s.day)}</span>${esc(s.what)}</div>`).join('')}</div>` : ''}
+        ${g.rules.length ? `<ul class="pv-ul">${li(g.rules)}</ul>` : ''}</details>` : ''}
+      ${g.weekly.length ? `<details class="pv-more"><summary>The week's rhythm</summary><div class="wn-weeks">${g.weekly.map(w => `<div class="${w.day === dow ? 'cur' : ''}"><span>${esc(w.day)}</span>${esc(w.focus)}</div>`).join('')}</div>${g.lightDays.length ? `<p class="wn-key">Busy-day version: ${g.lightDays.map(esc).join(', ')}.</p>` : ''}</details>` : ''}
+      ${g.retention && (g.retention.before.length || g.retention.after.length) ? `<details class="pv-more"><summary>Keeping every client</summary><div class="pv-two three">
+        <div><span>Before the shoot</span><ul class="pv-ul">${li(g.retention.before)}</ul></div><div><span>After delivery</span><ul class="pv-ul">${li(g.retention.after)}</ul></div><div><span>Two to four weeks later</span><ul class="pv-ul">${li(g.retention.later)}</ul></div></div></details>` : ''}
+      ${g.content && (g.content.jack.length || g.content.aera.length) ? `<details class="pv-more"><summary>What to post</summary><div class="pv-two">
+        <div><span>Jack's own channels</span><ul class="pv-ul">${li(g.content.jack)}</ul></div><div><span>Aera's channels</span><ul class="pv-ul">${li(g.content.aera)}</ul></div></div>${g.content.rule ? `<p class="wn-key">${esc(g.content.rule)}</p>` : ''}</details>` : ''}
+      ${g.competitors.length ? `<details class="pv-more"><summary>What others in Leeds do well</summary><table class="nd" style="margin-top:8px"><tbody>${g.competitors.map(c => `<tr><td>${c.url ? `<a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.name)}</a>` : esc(c.name)}</td><td>${esc(c.learn)}</td></tr>`).join('')}</tbody></table></details>` : ''}
+      ${g.verify.length ? `<details class="pv-more"><summary>Still to check (${g.verify.length})</summary><ul class="pv-ul">${li(g.verify)}</ul></details>` : ''}</div>`;
+
+    return `${g.priority ? `<p class="wn-pri">${esc(g.priority)}</p>` : ''}
+      <div class="pv-grid wn-grid"><div>${today}${tg}${how}</div><div class="pv-col">${fuHtml}${weekHtml}${priHtml}</div></div>`;
+  }
+
   function renderPlan(){
     const box = $('pl-body'); if (!box) return;
     if (!plan || plan.error){ box.innerHTML = '<div class="empty">Couldn\'t load the plan. Try again in a moment.</div>'; return; }
@@ -3476,7 +3618,12 @@
       <div class="nd-wrap" style="margin-top:10px"><table class="nd"><thead><tr><th>Item</th><th>Cost</th><th>Status</th><th></th></tr></thead><tbody>${ndRows}</tbody></table></div>
       <p style="font-size:var(--t1);color:var(--stone);margin-top:12px">Rough estimates for planning, not quotes.</p></details></div>`;
 
-    box.innerHTML = `<div class="tiles">${goalTiles}</div>${hero}<h3 class="pv-h3">Roadmap</h3>${track}<div class="pv-grid">${focus}<div class="pv-col">${invHtml}</div></div>${money}`;
+    const hasWin = !!plan.growth;
+    if (!plView) plView = hasWin ? 'win' : 'road';
+    const tabs = hasWin ? `<div class="wn-tabs" role="tablist"><button role="tab" data-plview="win" aria-selected="${plView === 'win'}">Winning clients</button><button role="tab" data-plview="road" aria-selected="${plView === 'road'}">Roadmap and money</button></div>` : '';
+    box.innerHTML = tabs + (hasWin && plView === 'win' ? winHtml()
+      : `<div class="tiles">${goalTiles}</div>${hero}<h3 class="pv-h3">Roadmap</h3>${track}<div class="pv-grid">${focus}<div class="pv-col">${invHtml}</div></div>${money}
+        <details class="pv-more pl-upd"><summary>Import a plan update</summary><p class="wn-key">Paste an update file from Claude. Only the parts in the file change, a copy of the current plan is kept first, and ticked steps stay ticked.</p><textarea id="pl-upd" placeholder='{"growth": …}'></textarea><button class="btn sm" id="pl-updgo">Import the update</button></details>`);
   }
   function msForm(m){
     const owners = ['Jack', 'Toosh', 'Vance', 'Owen', 'Aoife', 'Hafeez', 'Team'];
@@ -3491,8 +3638,14 @@
   $('plan').addEventListener('click', async e => {
     const q = s => e.target.closest(s);
     let b;
+    if (q('#pl-updgo')){ let p; try { p = JSON.parse($('pl-upd').value); } catch { toast('That isn\'t a plan file'); return; }
+      planOp({ op: 'import', merge: true, plan: p }, 'Plan updated. The old version is backed up.').then(ok => { if (ok && plan.growth) { plView = 'win'; renderPlan(); } }); return; }
     if ((b = q('#pl-impgo'))){ let p; try { p = JSON.parse($('pl-imp').value); } catch { toast('That isn\'t a plan file'); return; }
       planOp({ op: 'import', plan: p }, 'Plan imported'); return; }
+    if ((b = q('[data-plview]'))){ plView = b.dataset.plview; renderPlan(); return; }
+    if ((b = q('[data-wnmode]'))){ plMode = b.dataset.wnmode; renderPlan(); return; }
+    if (q('[data-wnrev]')){ plReview = !plReview; renderPlan(); return; }
+    if ((b = q('[data-wncount]'))){ planOp({ op: 'growth.count', month: todayIso().slice(0, 7), key: b.dataset.wncount, delta: +b.dataset.d }); return; }
     if (q('[data-northedit]')){ plNorth = true; renderPlan(); return; }
     if (q('[data-northcancel]')){ plNorth = false; renderPlan(); return; }
     if ((b = q('[data-stage]'))){ plSel = b.dataset.stage; plEdit = plAdd = null; renderPlan(); return; }
@@ -3513,7 +3666,8 @@
     if ((b = q('[data-ivstep]'))){ const i = +b.dataset.ivstep; planOp({ op: 'inv.step', i, done: !plan.investor.steps[i].done }); return; }
   });
   $('plan').addEventListener('change', e => { const s = e.target.closest('[data-ndst]'); if (s) planOp({ op: 'need.update', id: s.dataset.ndst, status: s.value }, 'Status: ' + s.value); });
-  $('plan').addEventListener('submit', e => { const nf = e.target.closest('[data-northform]'); if (nf){ e.preventDefault(); plNorth = false; planOp({ op: 'north.set', line: nf.line.value, now: nf.now.value, goal: nf.goal.value }, 'Saved'); return; }
+  $('plan').addEventListener('submit', e => { const rv = e.target.closest('[data-wnreview]'); if (rv){ e.preventDefault(); const d = new Date(todayIso() + 'T12:00:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); plReview = false; planOp({ op: 'growth.review', week: iso(d), note: rv.note.value }, 'Review saved'); return; }
+    const nf = e.target.closest('[data-northform]'); if (nf){ e.preventDefault(); plNorth = false; planOp({ op: 'north.set', line: nf.line.value, now: nf.now.value, goal: nf.goal.value }, 'Saved'); return; }
     const f = e.target.closest('[data-msform]'); if (!f) return; e.preventDefault();
     const v = { text: f.text.value, due: parseDate(f.due.value) || '', owner: f.owner.value };
     if (f.dataset.msform){ if (f.note) v.note = f.note.value; plEdit = null; planOp({ op: 'ms.update', id: f.dataset.msform, ...v }, 'Saved'); }

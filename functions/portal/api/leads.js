@@ -14,6 +14,11 @@ const STATUSES = ['New', 'Pursuing', 'Sent', 'Replied', 'Won', 'Dismissed'];
 const VIA = ['', 'Email', 'Instagram', 'Phone', 'In person'];
 const SCORES = ['strong', 'good', 'medium', 'low'];
 const PITCH = ['', 'requested', 'ready'];
+/* The plan's four target markets (Plan tab, Growth). '' = not sorted yet. */
+const SECTORS = ['', 'Hospitality and leisure', 'Events and venues', 'Agency partners', 'Automotive and lifestyle', 'Other'];
+/* Ten-point check: five questions, 0 to 2 each. null = not known yet, which is
+   kept apart from 0 so nobody's score is guessed. */
+const QUAL = ['need', 'invest', 'dm', 'fit', 'repeat'];
 
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), {
@@ -43,6 +48,12 @@ function clean(body, existing = {}) {
     : [];
   const day = k => { const v = body[k] ?? existing[k] ?? ''; return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : ''; };
   const name = str(body.name ?? existing.name, 80);
+  const qIn = body.qual && typeof body.qual === 'object' ? body.qual : null, qOld = existing.qual || {};
+  const qual = {};
+  for (const k of QUAL) {
+    const v = qIn && k in qIn ? qIn[k] : qOld[k];
+    qual[k] = v === 0 || v === 1 || v === 2 ? v : null;
+  }
   const area = str(body.area ?? existing.area, 60);
   return {
     id:         existing.id || slug(name + ' ' + area) || crypto.randomUUID(),
@@ -66,6 +77,13 @@ function clean(body, existing = {}) {
     sentAt:     day('sentAt'),       // first message went out
     followedAt: day('followedAt'),   // the one follow-up went out
     repliedAt:  day('repliedAt'),
+    finalAt:    day('finalAt'),      // the last check-in went out (about day 12)
+    sector:     pick(body.sector ?? existing.sector ?? '', SECTORS, ''),
+    qual,
+    next:       str(body.next       ?? existing.next,       160),   // the next thing to do
+    nextAt:     day('nextAt'),                                       // and when
+    keyDate:    str(body.keyDate    ?? existing.keyDate,    120),   // their own deadline or event
+    verify:     str(body.verify     ?? existing.verify,     300),   // facts still to check
     jobId:      str(body.jobId      ?? existing.jobId,      80),
     pitchUrl:   pitchLink(body.pitchUrl ?? existing.pitchUrl),
     pitchStatus: (() => {
@@ -112,6 +130,39 @@ export async function onRequest(context) {
   try { body = await request.json(); } catch { return json({ error: 'Body must be JSON' }, 400); }
 
   const leads = await read(kv);
+
+  if (method === 'POST' && body.op === 'backup') {
+    // A copy of the whole list before a bulk change. The last 10 are kept.
+    const key = 'leads:bak:' + new Date().toISOString();
+    await kv.put(key, JSON.stringify(leads));
+    let list = []; try { list = JSON.parse(await kv.get('leads:baks') || '[]'); } catch {}
+    list.push(key);
+    while (list.length > 10) await kv.delete(list.shift());
+    await kv.put('leads:baks', JSON.stringify(list));
+    return json({ backup: key, count: leads.length });
+  }
+
+  if (method === 'POST' && body.op === 'review') {
+    // Adds scores and next steps to leads that are ALREADY here, matched by name.
+    // Never creates a lead, never changes status, contacts, notes or history,
+    // and only fills a field that is still empty (a score that is still unknown).
+    const norm = s => String(s || '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '');
+    const report = { updated: [], unmatched: [], ambiguous: [] };
+    for (const item of (Array.isArray(body.items) ? body.items : []).slice(0, 100)) {
+      const n = norm(item.match); if (!n) continue;
+      let hits = leads.map((l, i) => [l, i]).filter(([l]) => { const m = norm(l.name); return m && (m === n || m.includes(n) || n.includes(m)); });
+      if (hits.length > 1) { const exact = hits.filter(([l]) => norm(l.name) === n); if (exact.length === 1) hits = exact; }
+      if (!hits.length) { report.unmatched.push(item.match); continue; }
+      if (hits.length > 1) { report.ambiguous.push(item.match + ': ' + hits.map(([l]) => l.name).join(', ')); continue; }
+      const [l, i] = hits[0], patch = {};
+      if (item.qual) { const q = { ...(l.qual || {}) }; for (const k of QUAL) if ((q[k] == null) && [0, 1, 2].includes(item.qual[k])) q[k] = item.qual[k]; patch.qual = q; }
+      for (const k of ['sector', 'next', 'nextAt', 'keyDate', 'verify']) if (item[k] && !l[k]) patch[k] = item[k];
+      leads[i] = clean(patch, l);
+      report.updated.push(l.name);
+    }
+    await kv.put(KEY, JSON.stringify(leads));
+    return json({ leads, ...report });
+  }
 
   if (method === 'POST') {
     const incoming = Array.isArray(body.leads) ? body.leads : [body];

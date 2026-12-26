@@ -688,3 +688,57 @@ section[data-screen]>*:not(.pagehead){animation:soft .6s .08s backwards}
 #week.opening .shoot{animation:settlein 1s .15s var(--ease) backwards}
 #week.opening .daycell{animation:settlein .8s calc(.12s + var(--c,0)*.06s) var(--ease) backwards}
 #mn-bars i{animation:across 1.1s .2s cubic-bezier(.16,1,.3,1) backwards;transform-origin:0 50%}
+
+/* ---------- business plan: winning clients ---------- */
+.wn-tabs{display:flex;gap:2px;margin:-6px 0 26px -11px;flex-wrap:wrap}
+.wn-tabs button{background:none;border:0;color:var(--dim);font:inherit;font-size:var(--t2);padding:6px 11px;min-height:24px;cursor:pointer}
+.wn-tabs button:hover{color:var(--text)}
+.wn-tabs button[aria-selected=true]{color:var(--text);box-shadow:inset 0 -1px 0 var(--gold)}
+.wn-pri{font:500 var(--t4)/1.2 var(--head);font-feature-settings:"lnum";max-width:52ch;margin:0 0 26px}
+.wn-grid{margin-bottom:8px}
+.wn-focus{color:var(--dim);margin:0 0 14px;max-width:60ch}
+.wn-focus span{display:block;color:var(--mute);font-size:var(--t2)}
+.wn-mode{display:flex;gap:2px;align-items:baseline;flex-wrap:wrap;margin:0 0 6px -11px}
+.wn-mode button{background:none;border:0;color:var(--dim);font:inherit;font-size:var(--t2);padding:5px 11px;min-height:24px;cursor:pointer}
+.wn-mode button[aria-pressed=true]{color:var(--text);box-shadow:inset 0 -1px 0 var(--gold)}
+.wn-mode small{color:var(--mute);font-size:var(--t2);margin-left:8px}
+.wn-blocks{list-style:none;padding:0;margin:0}
+.wn-blocks li{display:grid;grid-template-columns:64px 1fr;gap:12px;padding:8px 0;border-bottom:1px solid var(--rule)}
+.wn-blocks b{font-weight:400;color:var(--mute);font-size:var(--t2);font-feature-settings:"tnum"}
+.wn-tally{margin-top:12px;color:var(--dim);font-size:var(--t2)}
+.wn-tally span{font:500 var(--t4)/1 var(--head);font-feature-settings:"lnum";color:var(--text);margin-right:6px}
+.wn-list{display:flex;flex-direction:column}
+.wn-row{display:grid;grid-template-columns:76px 1fr;gap:12px;padding:9px 0;border-bottom:1px solid var(--rule);color:var(--text);text-decoration:none}
+.wn-row:hover .n{color:var(--gold)}
+.wn-row .k{color:var(--mute);font-size:var(--t2)}
+.wn-row .k.t-A{color:var(--gold)}
+.wn-row .n small{display:block;color:var(--mute);font-size:var(--t2)}
+.wn-row .n em{font-style:normal;color:var(--mute);font-size:var(--t2);margin-left:6px}
+.wn-key,.wn-note{color:var(--mute);font-size:var(--t2);margin-top:10px;max-width:64ch}
+.wn-key a{color:inherit}
+.wn-sub{font-weight:500;margin:14px 0 4px}
+.wn-tags{color:var(--dim)}
+.wn-t .num{text-align:right;white-space:nowrap;font-feature-settings:"tnum"}
+.wn-t th:nth-child(2),.wn-t th:nth-child(3){text-align:right}
+.wn-t b{font-weight:500}
+.wn-t .hw{color:var(--mute);font-size:var(--t2)}
+.wn-pm{display:inline-flex;gap:2px;margin-left:8px;vertical-align:middle}
+.wn-pm button{background:var(--surface2);border:0;border-radius:var(--r1);color:var(--dim);width:24px;height:24px;cursor:pointer;font:inherit;line-height:1}
+.wn-pm button:hover{color:var(--text)}
+.wn-bar{height:2px;background:var(--surface3);margin-top:6px;max-width:220px}
+.wn-bar.wide{max-width:none;margin:0 0 4px}
+.wn-bar i{display:block;height:100%;background:var(--gold)}
+.wn-rates{margin-top:18px}
+.wn-weeks{display:flex;flex-direction:column;margin-top:8px}
+.wn-weeks div{padding:8px 0;border-bottom:1px solid var(--rule);color:var(--dim)}
+.wn-weeks div span{display:block;color:var(--mute);font-size:var(--t2)}
+.wn-weeks div.cur{color:var(--text)}.wn-weeks div.cur span{color:var(--gold)}
+.wn-revrow{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.wn-revrow small{color:var(--mute);font-size:var(--t2)}
+.wn-rev{display:flex;flex-direction:column;gap:12px}
+.wn-rev label{display:grid;gap:5px}
+.wn-pos{max-width:52ch}
+.pv-two.three{grid-template-columns:repeat(3,1fr)}
+@media(max-width:900px){.pv-two.three{grid-template-columns:1fr}.wn-t .hw{display:none}}
+.pl-upd textarea{min-height:100px;margin:10px 0;width:100%;max-width:680px}
+@media(max-width:900px){.wn-grid>div{display:contents}.wn-grid .o1{order:1}.wn-grid .o2{order:2}.wn-grid .o3{order:3}.wn-grid .o4{order:4}.wn-grid .o5{order:5}.wn-grid .o6{order:6}}

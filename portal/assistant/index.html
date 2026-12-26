@@ -21,6 +21,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/portal/shell.css?v=20261223a">
 <script src="/portal/shell.js?v=20261223a"></script>
+<script src="/portal/leadscore.js?v=20261226a"></script>
 <link rel="stylesheet" href="/portal/north.css?v=20261223a">
 <script defer src="/portal/north.js?v=20261223a"></script>
 <style>
@@ -39,6 +40,14 @@
 .meta{font-size:var(--t2);color:var(--mute)}
 .score{display:inline-block;font-size:var(--t2);margin-top:7px;color:var(--dim)}
 .score.strong{color:var(--good)}.score.good{color:var(--gold)}
+.tier{display:inline-block;font-size:var(--t2);margin-top:7px;color:var(--dim)}.tier b{font-weight:500;color:var(--text)}.tier.A b{color:var(--gold)}.tier small{display:block;color:var(--mute);font-size:var(--t1)}
+.nextline{font-size:var(--t2);color:var(--dim);max-width:72ch}.nextline b{font-weight:500;color:var(--text)}.nextline.due b{color:var(--gold)}
+.check{font-size:var(--t2);color:var(--mute);max-width:72ch}
+.qform .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;margin-bottom:12px}
+.qform label{display:block;font-size:var(--t2);color:var(--mute)}.qform label small{display:block;font-size:var(--t1);color:var(--mute);opacity:.8}
+.qform select,.qform input,.mail.qform input[type=date]{width:100%;margin:4px 0 0}
+.qform .tot{font-size:var(--t2);color:var(--dim);margin:0 0 12px}
+@media(max-width:560px){.qform .grid{grid-template-columns:minmax(0,1fr)}}
 .signals{color:var(--mute);font-size:var(--t2)}
 .text{color:var(--dim);max-width:72ch}
 .links{display:flex;gap:4px 16px;flex-wrap:wrap;font-size:var(--t2)}
@@ -207,12 +216,20 @@ details.imp .row{display:flex;gap:10px;align-items:center;margin-top:10px}
   const LABEL = { New: 'New', Pursuing: 'To contact', Sent: 'Sent', Replied: 'Replied', Won: 'Now a job', Dismissed: 'Not now' };
   const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
   const ago = d => Math.round((new Date(today()) - new Date(d)) / 864e5);
+  // Day 1 first message, day 5 follow-up, day 12 last check-in, then let it go
+  // until something new comes up (Plan tab, How we win clients).
+  const FINAL_AT = 11;   // days after the first message
   const due = l => l.status === 'Sent' && !l.followedAt && l.sentAt && ago(l.sentAt) >= FOLLOW_AFTER;
-  const stale = l => l.status === 'Sent' && l.followedAt && ago(l.followedAt) >= LET_GO_AFTER;
+  const finalDue = l => l.status === 'Sent' && l.followedAt && !l.finalAt && l.sentAt && ago(l.sentAt) >= FINAL_AT && ago(l.followedAt) < LET_GO_AFTER + 4;
+  const stale = l => l.status === 'Sent' && l.followedAt && (l.finalAt ? ago(l.finalAt) >= 7 : ago(l.followedAt) >= LET_GO_AFTER + 4);
+  const nextDue = l => l.nextAt && l.nextAt <= today() && !['Won', 'Dismissed'].includes(l.status);
+  const SC = window.AeraLeadScore;
   const plusDays = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
   function progress(l){
-    if (l.status === 'Sent') return `${l.via && l.via !== 'Email' ? l.via === 'In person' ? 'Spoke to them' : 'Contacted by ' + (l.via === 'Phone' ? 'phone' : l.via) : 'Emailed'} ${niceDay(l.sentAt)}. ` + (stale(l) ? `Followed up ${niceDay(l.followedAt)}, still nothing. Probably time to let this one go.`
-      : l.followedAt ? `Followed up ${niceDay(l.followedAt)}. Nothing else to do but wait.`
+    if (l.status === 'Sent') return `${l.via && l.via !== 'Email' ? l.via === 'In person' ? 'Spoke to them' : 'Contacted by ' + (l.via === 'Phone' ? 'phone' : l.via) : 'Emailed'} ${niceDay(l.sentAt)}. ` + (stale(l) ? `Followed up ${niceDay(l.followedAt)}${l.finalAt ? ' and checked in ' + niceDay(l.finalAt) : ''}, still nothing. Let this one go until something new comes up.`
+      : l.finalAt ? `Followed up ${niceDay(l.followedAt)}, last check-in ${niceDay(l.finalAt)}. Nothing else to do but wait.`
+      : finalDue(l) ? `Followed up ${niceDay(l.followedAt)}. Send one short last check-in, then leave it.`
+      : l.followedAt ? `Followed up ${niceDay(l.followedAt)}. Last check-in around ${niceDay(plusDays(l.sentAt, FINAL_AT))} if still nothing.`
       : due(l) ? `No reply after ${ago(l.sentAt)} days. Send one follow-up.` : `Follow up on ${niceDay(plusDays(l.sentAt, FOLLOW_AFTER))} if they haven't replied.`);
     if (l.status === 'Replied') return `Replied ${niceDay(l.repliedAt)}. Make it a job once they want to go ahead.`;
     return '';
@@ -229,6 +246,23 @@ details.imp .row{display:flex;gap:10px;align-items:center;margin-top:10px}
       <div class="acts"><button class="btn" data-a="follow-copy" data-id="${id}">Copy</button><button class="btn ghost" data-a="followed" data-id="${id}">I've sent it</button></div></div>`;
     return '';
   }
+  function qualForm(l){
+    const id = esc(l.id), q = l.qual || {};
+    const sel = (k, v) => `<select data-q="${k}" id="q-${k}-${id}"><option value=""${v == null ? ' selected' : ''}>Not known yet</option>${[0, 1, 2].map(n => `<option value="${n}"${v === n ? ' selected' : ''}>${n}</option>`).join('')}</select>`;
+    const sc = SC.score(l);
+    return `<form class="mail qform" data-qform="${id}"><div class="pl">Score and next step<span>${esc(sc.label || 'Not scored')}, ${esc(sc.detail)}</span></div>
+      <p class="olrow">0 to 2 for each. Leave "Not known yet" rather than guessing. 8 to 10 is Priority A, 5 to 7 is B, 0 to 4 is Monitor.</p>
+      <div class="grid">${SC.Q.map(([k, t, h]) => `<label>${esc(t)}<small>${esc(h)}</small>${sel(k, q[k])}</label>`).join('')}
+        <label>Market<small>Which of the four target markets</small><select name="sector"><option value="">Not sorted</option>${SC.SECTORS.map(x => `<option${l.sector === x ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></label></div>
+      <div class="grid">
+        <label>Next step<input name="next" maxlength="160" value="${esc(l.next || '')}" placeholder="e.g. Drop in with the menu idea"></label>
+        <label>By<input name="nextAt" type="date" value="${esc(l.nextAt || '')}"></label>
+        <label>Their key date<input name="keyDate" maxlength="120" value="${esc(l.keyDate || '')}" placeholder="e.g. Opens March, nominations close 31 Jan"></label>
+        <label>Still to check<input name="verify" maxlength="300" value="${esc(l.verify || '')}" placeholder="Anything that might be out of date"></label>
+      </div>
+      <div class="acts"><button class="btn" type="submit">Save</button><button class="btn ghost" type="button" data-a="qual" data-id="${id}">Close</button></div></form>`;
+  }
+  const openQual = {};
   const outlineLink = l => l.outlineKey ? location.origin + '/o/#' + l.outlineKey : '';
   function withOutline(l, body){
     const link = outlineLink(l); if (!link || body.indexOf('/o/#') !== -1) return body;
@@ -297,18 +331,21 @@ details.imp .row{display:flex;gap:10px;align-items:center;margin-top:10px}
     const acts = {
       New: () => btn('pursue', 'Pursue', 1) + btn('dismiss', 'Not now'),
       Pursuing: () => (l.forSlug ? pitch(1) : btn('mail', openMail[l.id] ? 'Hide email' : 'Write an email', 1) + pitch()) + btn('sent', 'Mark as sent') + btn('dismiss', 'Not now'),
-      Sent: () => (due(l) ? btn('follow', 'Write the follow-up', 1) + btn('replied', 'They replied') : btn('replied', 'They replied', !stale(l))) + btn('dismiss', stale(l) ? 'Let it go' : 'Not now', stale(l)),
+      Sent: () => (due(l) ? btn('follow', 'Write the follow-up', 1) + btn('replied', 'They replied') : finalDue(l) ? btn('finaled', 'Last check-in sent', 1) + btn('replied', 'They replied') : btn('replied', 'They replied', !stale(l))) + btn('dismiss', stale(l) ? 'Let it go' : 'Not now', stale(l)),
       Replied: () => btn('won', 'Make it a job', 1) + btn('dismiss', 'Not now'),
       Won: () => `<a class="btn ghost" href="/portal/#${l.jobId ? 'job=' + encodeURIComponent(l.jobId) : 'jobs'}">Open the job</a>`,
       Dismissed: () => btn('restore', 'Bring back')
     }[l.status]();
     const where = progress(l);
-    return `<article class="card" data-card="${esc(l.id)}"><div class="head"><div><div class="name">${esc(l.name)}</div><div class="meta">${esc([l.type,l.area].filter(Boolean).join(', '))}</div>${l.added?`<div class="meta">${l.source && !/^https?:/.test(l.source) ? esc(l.source) + ', ' : 'Found '}${esc(niceDay(l.added))}</div>`:''}</div>${l.score?`<span class="score ${esc(l.score)}">${esc(l.score[0].toUpperCase()+l.score.slice(1))}</span>`:''}</div>
+    return `<article class="card" data-card="${esc(l.id)}"><div class="head"><div><div class="name">${esc(l.name)}</div><div class="meta">${esc([l.type,l.area].filter(Boolean).join(', '))}</div>${l.added?`<div class="meta">${l.source && !/^https?:/.test(l.source) ? esc(l.source) + ', ' : 'Found '}${esc(niceDay(l.added))}</div>`:''}</div>${(() => { const sc = SC.score(l); return sc.scored ? `<span class="tier ${esc(sc.tier)}"><b>${esc(sc.label)}</b><small>${esc(sc.detail)}</small></span>` : l.score ? `<span class="score ${esc(l.score)}">${esc(l.score[0].toUpperCase()+l.score.slice(1))}</span>` : ''; })()}</div>
       ${(l.signals||[]).length?`<p class="signals">${l.signals.map(esc).join(', ')}</p>`:''}
       ${l.assessment?`<p class="text">${esc(l.assessment)}</p>`:''}
       ${links?`<div class="links">${links}</div>`:''}
-      ${where?`<p class="where${due(l) ? ' due' : ''}">${esc(where)}</p>`:''}
-      <div class="acts">${acts}${l.outlineSent ? `<span class="state">Page sent ${esc(niceDay(l.outlineSent))}</span>` : ''}</div>${stepForm(l)}${openPitch[l.id] ? pitchMail(l) : ''}${openMail[l.id] ? mailBlock(l) : ''}${l.pitchUrl ? pitchBlock(l) : ''}</article>`;
+      ${where?`<p class="where${due(l) || finalDue(l) ? ' due' : ''}">${esc(where)}</p>`:''}
+      ${l.next || l.nextAt ? `<p class="nextline${nextDue(l) ? ' due' : ''}"><b>Next:</b> ${esc(l.next || 'Next step')}${l.nextAt ? `, ${nextDue(l) && l.nextAt < today() ? 'was due ' : 'by '}${esc(niceDay(l.nextAt))}` : ''}</p>` : ''}
+      ${l.keyDate ? `<p class="check">Their date: ${esc(l.keyDate)}${l.sector ? ' · ' + esc(l.sector) : ''}</p>` : l.sector ? `<p class="check">${esc(l.sector)}</p>` : ''}
+      ${l.verify ? `<p class="check">Check: ${esc(l.verify)}</p>` : ''}
+      <div class="acts">${acts}${l.status !== 'Won' ? btn('qual', openQual[l.id] ? 'Hide score' : 'Score and next step') : ''}${l.outlineSent ? `<span class="state">Page sent ${esc(niceDay(l.outlineSent))}</span>` : ''}</div>${openQual[l.id] ? qualForm(l) : ''}${stepForm(l)}${openPitch[l.id] ? pitchMail(l) : ''}${openMail[l.id] ? mailBlock(l) : ''}${l.pitchUrl ? pitchBlock(l) : ''}</article>`;
   }
 
   function render(){
@@ -318,10 +355,11 @@ details.imp .row{display:flex;gap:10px;align-items:center;margin-top:10px}
       b.setAttribute('aria-pressed', String(b.dataset.f === filter));
     });
     const order = {strong:0, good:1, medium:2, low:3};
-    const rows = leads.filter(l => l.status === filter).sort((a,b) => due(b) - due(a) || (order[a.score] ?? 9) - (order[b.score] ?? 9));
+    const urgent = l => due(l) || finalDue(l) || nextDue(l);
+    const rows = leads.filter(l => l.status === filter).sort((a,b) => urgent(b) - urgent(a) || SC.score(a).rank - SC.score(b).rank || (order[a.score] ?? 9) - (order[b.score] ?? 9));
     $('list').innerHTML = rows.length ? rows.map(card).join('') : '<div class="empty">' + (filter === 'New' ? 'No new leads. Add one above, or paste a batch under Import leads.' : 'Nothing here.') + '</div>';
-    AeraShell.badge('leads', leads.filter(l => l.status === 'New' || due(l)).length);
-    const sent = leads.filter(l => l.sentAt).length, back = leads.filter(l => l.repliedAt).length, chase = leads.filter(due).length;
+    AeraShell.badge('leads', leads.filter(l => l.status === 'New' || due(l) || finalDue(l) || nextDue(l)).length);
+    const sent = leads.filter(l => l.sentAt).length, back = leads.filter(l => l.repliedAt).length, chase = leads.filter(l => due(l) || finalDue(l)).length;
     $('sum').textContent = sent ? `${sent} contacted, ${back} replied${chase ? `, ${chase} to follow up` : ''}` : leads.length ? 'Nobody contacted yet' : '';
   }
 
@@ -357,6 +395,7 @@ details.imp .row{display:flex;gap:10px;align-items:center;margin-top:10px}
   $('list').addEventListener('click', async e => {
     const b = e.target.closest('button[data-a]'); if (!b) return;
     const id = b.dataset.id, l = leads.find(x => x.id === id); if (!l) return;
+    if (b.dataset.a === 'qual'){ openQual[id] = !openQual[id]; render(); return; }
     if (b.dataset.a === 'mail'){ openMail[id] = !openMail[id]; render(); if (openMail[id] && l.outlineKey) showViews(id); return; }
     if (b.dataset.a === 'email-them'){ openPitch[id] = !openPitch[id]; render(); return; }
     if (b.dataset.a === 'build-now'){
@@ -419,8 +458,9 @@ details.imp .row{display:flex;gap:10px;align-items:center;margin-top:10px}
     }
     const MOVES = {
       pursue: () => ['Pursuing', {}, 'Moved to To contact'],
-      'sent-save': () => ['Sent', { sentAt: document.getElementById('sd-' + id).value || today(), via: document.getElementById('sv-' + id).value, followedAt: '', repliedAt: '' }, 'Marked as sent'],
+      'sent-save': () => ['Sent', { sentAt: document.getElementById('sd-' + id).value || today(), via: document.getElementById('sv-' + id).value, followedAt: '', repliedAt: '', finalAt: '' }, 'Marked as sent'],
       followed: () => ['Sent', { followedAt: today() }, 'Followed up'],
+      finaled: () => ['Sent', { finalAt: today() }, 'Last check-in noted'],
       replied: () => ['Replied', { repliedAt: today() }, 'Good. Moved to Replied'],
       dismiss: () => ['Dismissed', {}, 'Moved to Not now'],
       restore: () => [l.repliedAt ? 'Replied' : l.sentAt ? 'Sent' : 'New', {}, 'Brought back']
@@ -449,6 +489,16 @@ details.imp .row{display:flex;gap:10px;align-items:center;margin-top:10px}
       const now = leads.find(x => x.id === id);
       if (el && now && now.status !== filter){ el.classList.add('out'); setTimeout(render, 330); } else render();
     } catch(err){ b.disabled = false; say(err.message || 'Something went wrong'); }
+  });
+  // Score and next step: only the fields in this form change.
+  $('list').addEventListener('submit', async e => {
+    const f = e.target.closest('form[data-qform]'); if (!f) return;
+    e.preventDefault();
+    const id = f.dataset.qform, l = leads.find(x => x.id === id); if (!l) return;
+    const qual = {}; f.querySelectorAll('select[data-q]').forEach(s => { qual[s.dataset.q] = s.value === '' ? null : Number(s.value); });
+    const v = n => f.elements[n].value;
+    try { await setStatus(id, l.status, { qual, sector: v('sector'), next: v('next'), nextAt: v('nextAt'), keyDate: v('keyDate'), verify: v('verify') }); openQual[id] = false; say('Saved'); render(); }
+    catch(err){ say(err.message || 'Could not save'); }
   });
   // An email with the bracketed prompts still in it never opens in Mail.
   $('list').addEventListener('click', e => {
@@ -485,6 +535,13 @@ details.imp .row{display:flex;gap:10px;align-items:center;margin-top:10px}
     const msg = $('importmsg');
     try {
       const data = JSON.parse($('json').value);
+      if (data && Array.isArray(data.review)){
+        // Scores and next steps for leads already here. Never adds a lead.
+        const res = await api(LEADS, 'POST', { op: 'review', items: data.review });
+        leads = res.leads; $('json').value = ''; render();
+        msg.textContent = `${res.updated.length} leads updated` + (res.unmatched.length ? `. Not in Leads, so not added: ${res.unmatched.join(', ')}` : '') + (res.ambiguous.length ? `. More than one match, skipped: ${res.ambiguous.join('; ')}` : '');
+        return;
+      }
       const batch = Array.isArray(data) ? data : (data.leads || [data]);
       const res = await api(LEADS,'POST',{ leads: batch });
       leads = res.leads; $('json').value = ''; filter = 'New'; render();
