@@ -21,7 +21,9 @@
    need.add {cat, item, why, low, high, status}, need.update {id, ...}, need.delete {id},
    inv.step, north.set {line, now, goal} {i, done}, inv.notes {notes},
    import {plan, merge:true} adds/replaces only the parts in the file (milestones by id),
-   growth.set {growth}, growth.count {key, month, delta}, growth.review {week, note}
+   growth.set {growth}, growth.count {key, month, delta}, growth.review {week, note},
+   growth.target {month, key, label, low, high} changes one of a month's targets, or adds one
+     (low 0 takes it off). Used by Today, Progress; the targets still only live here.
    ========================================================================== */
 const json = (d, s = 200) => new Response(JSON.stringify(d), {
   status: s, headers: { 'Content-Type': 'application/json', 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store' }
@@ -206,6 +208,20 @@ export async function onRequest({ request, env }) {
       if (!mo || !/^[a-z]{1,20}$/.test(k)) return json({ error: 'month and key needed' }, 400);
       const c = p.growth.counts || (p.growth.counts = {}); const row = c[mo] || (c[mo] = {});
       row[k] = Math.max(0, (row[k] || 0) + Math.round(Number(b.delta) || 0)); break;
+    }
+    case 'growth.target': {
+      if (!p.growth) return json({ error: 'No growth section yet' }, 400);
+      const mo = month(b.month), k = String(b.key || ''), low = num(b.low), high = num(b.high);
+      if (!mo || !/^[a-z]{1,20}$/.test(k)) return json({ error: 'month and key needed' }, 400);
+      const ms = p.growth.months || (p.growth.months = []);
+      let m = ms.find(x => x.month === mo); if (!m) { if (ms.length >= 6) ms.shift(); ms.push(m = { month: mo, title: '', note: '', weeks: [], targets: [] }); }
+      const t = m.targets.find(x => x.key === k), label = str(b.label, 60) || (t && t.label);
+      if (!low) { m.targets = m.targets.filter(x => x.key !== k); break; }
+      if (!label) return json({ error: 'Say what you’re counting' }, 400);
+      if (!t && m.targets.length >= 14) return json({ error: 'That’s as many targets as a month can hold' }, 400);
+      const row = { ...(t || {}), key: k, label, low, high: high && high > low ? high : low };
+      if (t) Object.assign(t, row); else m.targets.push(row);
+      break;
     }
     case 'growth.review': {
       if (!p.growth) return json({ error: 'No growth section yet' }, 400);
