@@ -168,7 +168,7 @@
       ${V.notes.length ? `<section><h4 class="dy-h">Worth knowing</h4><ul class="dy-notes">${V.notes.map(n => `<li><p>${esc(n.text)}</p><span>${n.go ? `<button type="button" class="linkbtn" data-go="${esc(n.go)}">Have a look</button>` : ''}<button type="button" class="linkbtn" data-a="hush" data-w="${esc(n.id)}">Hide for a week</button></span></li>`).join('')}</ul></section>` : ''}
       ${dn.length ? `<section><h4 class="dy-h">Done today</h4><ul class="dy-done">${dn.map(d => `<li><span>${TICK}</span><p>${esc(d.title)}${d.ask ? `<button type="button" class="linkbtn" data-a="said" data-x="${esc(d.key)}">What happened?</button>` : ''}</p></li>`).join('')}</ul></section>` : ''}
       <section class="dy-end">${V.review ? '<p class="quiet">You’ve finished for the day.</p>' : ''}<button type="button" class="linkbtn" data-a="close">${V.review ? 'Look at it again' : 'Finish the day'}</button>
-        <button type="button" class="linkbtn dy-keys" data-a="keys">Keyboard shortcuts</button>${V.calendar === 'off' ? '<a class="linkbtn" href="#private">Connect your calendar</a>' : ''}</section>`);
+        <button type="button" class="linkbtn dy-keys" data-a="keys">Keyboard shortcuts</button>${V.calendar === 'off' ? '<a class="linkbtn" href="#private">Connect your calendar</a>' : V.calendar === 'away' ? '<small class="dy-cal">Your calendar couldn’t be read just now, so this doesn’t allow for it.</small>' : ''}</section>`);
   }
 
   /* ---------------- answers ---------------- */

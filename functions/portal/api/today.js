@@ -71,7 +71,7 @@ async function compassDay(env, today, fresh) {
   try {
     const r = await fetch(`${env.COMPASS_ORIGIN || 'https://compass-dashboard-b9q.pages.dev'}/api/north?view=day&date=${today}`, { headers: { 'x-portal-token': token, accept: 'application/json' }, redirect: 'manual', signal: AbortSignal.timeout(3500) });
     const d = r.ok ? await r.json() : null;
-    if (d && d.day) v = { state: 'on', at: d.day.at || today, events: arr(d.day.events).slice(0, 30).map(e => ({ date: day(e.date), title: str(e.title, 90), start: str(e.start, 5), end: str(e.end, 5) })).filter(e => e.date && e.title), deadlines: arr(d.day.deadlines).slice(0, 10).map(e => ({ title: str(e.title, 90), due: day(e.due) })).filter(e => e.due), trips: arr(d.day.trips).slice(0, 10).map(t => ({ name: str(t.name, 60), where: str(t.where, 60), from: day(t.from), to: day(t.to) })).filter(t => t.from && t.to) };
+    if (d && d.day) v = { state: day(d.day.at) ? 'on' : 'away', at: day(d.day.at), events: arr(d.day.events).slice(0, 30).map(e => ({ date: day(e.date), title: str(e.title, 90), start: str(e.start, 5), end: str(e.end, 5) })).filter(e => e.date && e.title), deadlines: arr(d.day.deadlines).slice(0, 10).map(e => ({ title: str(e.title, 90), due: day(e.due) })).filter(e => e.due), trips: arr(d.day.trips).slice(0, 10).map(t => ({ name: str(t.name, 60), where: str(t.where, 60), from: day(t.from), to: day(t.to) })).filter(t => t.from && t.to) };
     else if (r.status === 401) v = { state: 'off' };
   } catch {}
   calMem.set(k, { t: Date.now(), v }); if (calMem.size > 20) calMem.delete(calMem.keys().next().value);

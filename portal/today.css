@@ -305,3 +305,5 @@ body.dy-busy #dy-seg::after{content:"";align-self:center;width:5px;height:5px;bo
   .pg-days>div{grid-template-columns:minmax(0,1fr);gap:4px}
 }
 @media(prefers-reduced-motion:reduce){#dy *,#dy-prog *,.fc,.fc *,.dy-dlg[open],.dy-dlg::backdrop,.dy-menu,.dy-scrim,:is(#dy-rest,.fc) details::details-content{animation:none!important;transition:none!important}::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
+
+.dy-cal{color:var(--mute);line-height:1.5}
