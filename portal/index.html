@@ -3481,7 +3481,7 @@
     // 5. this week + review
     const ws = (() => { const d = new Date(t + 'T12:00:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return iso(d); })();
     const we = addDays(6, new Date(ws + 'T12:00:00'));
-    const offs = (away || []).filter(x => x.from <= we && (x.to || x.from) >= ws).map(x => { const p = members.find(mm => mm.id === x.memberId); return `${p ? p.name : 'Someone'} away ${shortDay(x.from)}${x.to && x.to !== x.from ? ' to ' + shortDay(x.to) : ''}${x.note ? ' (' + x.note + ')' : ''}`; });
+    const offs = (away || []).filter(x => x.from <= we && (x.to || x.from) >= ws).map(x => { const p = members.find(mm => mm.id === x.memberId); return `${p ? p.name : 'Someone'} away ${shortDay(x.from)}${x.to && x.to !== x.from ? ' to ' + shortDay(x.to) : ''}`; });
     const done = (g.reviews || []).find(r => r.week === ws), last = (g.reviews || []).slice().sort((a, b) => b.week.localeCompare(a.week))[0];
     const weekHtml = `<div class="panel o5"><h4>This week<span>${esc(shortDay(ws))} to ${esc(shortDay(we))}</span></h4>
       ${wk ? `<p class="wn-focus">${wk.where ? `<span>${esc(wk.where)}${wk.from > t ? ', from ' + esc(shortDay(wk.from)) : ''}</span>` : ''}${esc(wk.focus)}</p>` : ''}
@@ -3619,9 +3619,9 @@
       <p style="font-size:var(--t1);color:var(--stone);margin-top:12px">Rough estimates for planning, not quotes.</p></details></div>`;
 
     const hasWin = !!plan.growth;
-    if (!plView) plView = hasWin ? 'win' : 'road';
-    const tabs = hasWin ? `<div class="wn-tabs" role="tablist"><button role="tab" data-plview="win" aria-selected="${plView === 'win'}">Winning clients</button><button role="tab" data-plview="road" aria-selected="${plView === 'road'}">Roadmap and money</button></div>` : '';
-    box.innerHTML = tabs + (hasWin && plView === 'win' ? winHtml()
+    const view = plView || (hasWin ? 'win' : 'road');   // only a click fixes the view
+    const tabs = hasWin ? `<div class="wn-tabs" role="tablist"><button role="tab" data-plview="win" aria-selected="${view === 'win'}">Winning clients</button><button role="tab" data-plview="road" aria-selected="${view === 'road'}">Roadmap and money</button></div>` : '';
+    box.innerHTML = tabs + (hasWin && view === 'win' ? winHtml()
       : `<div class="tiles">${goalTiles}</div>${hero}<h3 class="pv-h3">Roadmap</h3>${track}<div class="pv-grid">${focus}<div class="pv-col">${invHtml}</div></div>${money}
         <details class="pv-more pl-upd"><summary>Import a plan update</summary><p class="wn-key">Paste an update file from Claude. Only the parts in the file change, a copy of the current plan is kept first, and ticked steps stay ticked.</p><textarea id="pl-upd" placeholder='{"growth": …}'></textarea><button class="btn sm" id="pl-updgo">Import the update</button></details>`);
   }
