@@ -1,12 +1,13 @@
-/* Call Notes tab. Recordings, speaker-labelled transcripts, notes, actions and
-   follow-up emails for calls with clients and leads. Every request goes to
-   /portal/api/calls, which needs you to be signed in as yourself, and only
-   returns the calls shared with you.
-   Nothing about a call is kept in the browser after the tab closes. */
-(() => {
+/* Recordings, transcripts, notes and follow-up emails, drawn inside the meeting
+   they belong to (portal/index.html draws the list and the minutes, and calls
+   AeraCalls.start() with what both share). A recording with no meeting gets its
+   own line in the same list. Every request goes to /portal/api/calls, which needs
+   you to be signed in as yourself, and only returns what's shared with you, so
+   nobody else sees that a recording exists. Minutes and to-dos are the team's;
+   everything here isn't. Nothing is kept in the browser after the tab closes. */
+window.AeraCalls = (() => {
   'use strict';
-  const root = document.getElementById('calls');
-  if (!root) return;
+  let root = null, P = null;
   const API = '/portal/api/calls';
   const PART = 20 * 1024 * 1024;          // upload pieces (matches the server)
   const DIRECT_MAX = 24 * 1024 * 1024;    // send the file as-is when it's this small
@@ -29,322 +30,189 @@
       headers: body && !raw ? { 'Content-Type': 'application/json' } : undefined,
       body: raw ? body : body ? JSON.stringify(body) : undefined });
     const data = await res.json().catch(() => ({}));
-    if (res.status === 401 && data.error === 'locked') { S.me = null; load(); throw new Error('Sign in to Call Notes again.'); }
+    if (res.status === 401 && data.error === 'locked') { S.me = null; load(); throw new Error('Sign in as yourself to open recordings.'); }
     // Any other 401 outside sign-in is the portal password lapsing: reload to the login page.
     if (res.status === 401 && !url.endsWith('/auth')) { location.reload(); throw new Error('signed out'); }
     if (!res.ok) throw new Error(data.message || data.error || 'Request failed');
     return data;
   }
 
-  const S = { started: false, me: null, people: [], calls: [], sel: null, call: null, view: 'list', q: '', results: null,
-    jobs: [], leads: [], filter: '', ai: false, storage: 'kv', busy: '', file: null, audioUrl: null, tab: 'notes', tq: '', meetings: [], meet: null };
+  const S = { started: false, loaded: false, me: null, people: [], calls: [], sel: null, call: null, meet: null, results: null,
+    jobs: [], leads: [], ai: false, storage: 'kv', busy: '', busyId: '', file: null, audioUrl: null, tab: 'notes', tq: '' };
   const person = id => S.people.find(p => p.id === id) || { id, name: id };
   const firstName = id => person(id).name.split(' ')[0];
   const withAccess = () => S.people.filter(p => p.hasAccess);
 
   /* ---------------- loading ---------------- */
   async function load() {
-    let d;
-    try { d = await api(API); } catch (e) { root.querySelector('.cn-body').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
-    if (d.locked) return renderLocked();
-    Object.assign(S, { me: d.me, people: d.people, calls: (d.calls || []).filter(c => !AeraShell.gone.has(c.id)), ai: d.ai, storage: d.storage });
-    renderTop();
     loadLinks();
-    await loadMeetings();
-    if (S.sel) openCall(S.sel); else renderMain();
-  }
-  async function loadMeetings() {
-    try { const r = await fetch('/portal/api/meetings', { credentials: 'same-origin' }); S.meetings = r.ok ? ((await r.json()).meetings || []).filter(m => !AeraShell.gone.has(m.id)) : []; } catch { S.meetings = []; }
+    let d;
+    try { d = await api(API); } catch (e) { if (S.me) toast(e.message); return; }
+    if (d.locked) Object.assign(S, { me: null, people: [], calls: [], call: null });
+    else Object.assign(S, { me: d.me, people: d.people, calls: (d.calls || []).filter(c => !AeraShell.gone.has(c.id)), ai: d.ai, storage: d.storage });
+    S.loaded = true;
+    P.loaded();
   }
   async function loadLinks() {
     const get = u => fetch(u, { credentials: 'same-origin' }).then(r => r.ok ? r.json() : {}).catch(() => ({}));
     const [j, l] = await Promise.all([get('/portal/api/jobs'), get('/portal/api/leads')]);
     S.jobs = (j.jobs || []).filter(x => x.client).map(x => ({ kind: 'job', id: x.id, name: x.client, email: x.email || '', active: x.active !== false }));
     S.leads = (l.leads || []).filter(x => x.name && x.status !== 'Dismissed').map(x => ({ kind: 'lead', id: x.id, name: x.name, email: x.email || '' }));
-    renderFilter();
+    document.querySelectorAll('select[data-links]').forEach(sel => { const v = sel.value, x = known(v); sel.innerHTML = linkOptions(x || (sel.dataset.links ? JSON.parse(sel.dataset.links) : null)); if (v) sel.value = v; });
   }
 
-  /* ---------------- not signed in as anyone ---------------- */
-  function renderLocked() {
-    S.me = null;
-    root.querySelector('.cn-tools').innerHTML = '';
-    root.querySelector('.cn-body').innerHTML = `<div class="cn-lock"><h4>Sign in as yourself</h4>
-      <p>Recordings and transcripts are only shared with the people on each call, so Calls needs your own sign-in, not the team password. If you had a Calls passcode, use your name and that.</p>
-      <div class="formfoot"><a class="btn" href="/portal/signin">Sign in</a></div>
-      <p class="cn-small">No passcode yet? Ask Jack for a sign-in link.</p></div>`;
+  /* ---------------- which meeting a recording belongs to ----------------
+     It says so itself (meetingId), or it's the only meeting that day with the same
+     name or person in it. 'none' means someone asked for it to be kept on its own. */
+  const STOP = new Set('call calls meeting meetings with the and for from about team aera notes recording chat catch video zoom google meet teams first second new'.split(' '));
+  const low = s => String(s || '').trim().toLowerCase();
+  function words(...parts) {
+    const team = new Set(P.members().map(m => low(m.name)).flatMap(n => n.split(/\s+/)));
+    return new Set(low(parts.join(' ')).normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^\p{L}\p{N}]+/u).filter(w => w.length > 2 && !/^\d+$/.test(w) && !STOP.has(w) && !team.has(w)));
   }
-
-  /* ---------------- top bar ---------------- */
-  function renderTop() {
-    root.querySelector('.cn-tools').innerHTML = `
-      <div class="cn-search"><label class="cn-sr" for="cn-q">Search calls and transcripts</label>
-        <input id="cn-q" type="search" placeholder="Search calls and transcripts" value="${esc(S.q)}"></div>
-      <select id="cn-filter" aria-label="Show calls with"><option value="">All clients and leads</option></select>
-      <button class="btn ghost sm" type="button" data-cn="schedule">+ Schedule a call</button>
-      <button class="btn sm" type="button" data-cn="new">+ New call</button>
-      <span class="cn-who">${esc(firstName(S.me.id))}${S.me.admin ? ', admin' : ''}</span>
-      ${S.me.admin ? '<button class="linkbtn" type="button" data-cn="access">Team access</button>' : ''}`;
-    renderFilter();
-    let t;
-    $('cn-q').addEventListener('input', e => { clearTimeout(t); t = setTimeout(() => search(e.target.value), 250); });
-    $('cn-filter').addEventListener('change', e => { S.filter = e.target.value; renderList(); });
+  const mWords = m => words(m.title, m.withName, m.attendees);
+  const share = (a, b) => [...a].some(w => b.has(w));
+  function meetingOf(c) {
+    if (c.meetingId === 'none') return null;
+    const all = P.meetings(), said = c.meetingId && all.find(m => m.id === c.meetingId || (m.was || []).includes(c.meetingId));
+    if (said) return said;
+    const day = all.filter(m => c.date && m.date === c.date), same = day.filter(m => low(m.title) === low(c.title));
+    if (same.length === 1) return same[0];
+    const w = words(c.title, c.link && c.link.name), near = day.filter(m => share(w, mWords(m)));
+    return near.length === 1 ? near[0] : null;
   }
-  function renderFilter() {
-    const sel = $('cn-filter'); if (!sel) return;
-    const seen = new Map();
-    S.calls.forEach(c => { if (c.link && c.link.name) seen.set((c.link.kind || 'x') + ':' + (c.link.id || c.link.name), c.link.name); });
-    sel.innerHTML = '<option value="">All clients and leads</option>' + [...seen].sort((a, b) => a[1].localeCompare(b[1]))
-      .map(([k, n]) => `<option value="${esc(k)}"${S.filter === k ? ' selected' : ''}>${esc(n)}</option>`).join('');
-  }
+  const recs = m => S.calls.filter(c => meetingOf(c) === m);
+  const loose = () => S.calls.filter(c => !meetingOf(c));
+  /* Another entry that looks like the same meeting: same day, and the same time or the same person or name. */
+  const twin = m => P.meetings().find(x => x !== m && x.date && x.date === m.date && !(x.apart || []).includes(m.id) && !(m.apart || []).includes(x.id)
+    && ((x.time && x.time === m.time && (x.tz || '') === (m.tz || '')) || share(mWords(x), mWords(m))));
 
   async function search(q) {
-    S.q = q.trim();
-    if (S.q.length < 2) { S.results = null; return renderList(); }
-    try { S.results = (await api(API + '/search?q=' + encodeURIComponent(S.q))).results; } catch (e) { toast(e.message); }
-    renderList();
-  }
-
-  /* ---------------- list ---------------- */
-  function renderMain() {
-    root.querySelector('.cn-body').innerHTML = `<div class="mt-layout cn-layout"><div class="mt-list" id="cn-list"></div><div id="cn-doc"></div></div>`;
-    renderList();
-    if (S.view === 'new') renderNew();
-    else if (S.view === 'access') renderAccess();
-    else if (S.view === 'schedule') renderSchedule(S.meet);
-    else if (S.view === 'meeting' && S.meet) renderScheduled(S.meet);
-    else if (S.call) renderCall();
-    else $('cn-doc').innerHTML = S.calls.length
-      ? '<div class="empty">Pick a call on the left, or add a new one.</div>'
-      : `<div class="mt-doc cn-intro"><h4>No calls yet</h4>
-         <p>Add a call, upload the recording. The portal writes a transcript with who said what, a summary, the decisions and the actions, and drafts the follow-up email. Agreed actions can go straight onto the Week planner.</p>
-         <button class="btn sm" type="button" data-cn="new">+ New call</button></div>`;
-  }
-  function renderList() {
-    const el = $('cn-list'); if (!el) return;
-    const sched = S.results ? '' : scheduledList();
-    const key = c => (c.link && c.link.name) ? (c.link.kind || 'x') + ':' + (c.link.id || c.link.name) : '';
-    const list = (S.results || S.calls).filter(c => !S.filter || key(c) === S.filter);
-    if (!list.length) { el.innerHTML = sched + `<div class="cn-none">${S.results ? 'Nothing matches “' + esc(S.q) + '”.' : S.calls.length ? 'No calls with them yet.' : ''}</div>`; return; }
-    el.innerHTML = sched + (sched && list.length ? '<div class="cn-lh">Call notes</div>' : '') + (S.results ? `<div class="cn-none">${list.length} ${list.length > 1 ? 'calls mention' : 'call mentions'} “${esc(S.q)}”</div>` : '') + list.map(c => {
-      const d = c.date ? new Date(c.date + 'T12:00:00') : null;
-      const sub = [c.link && c.link.name, !c.hasAudio ? 'No recording yet' : !c.transcribed ? 'Not transcribed' : c.actionsOpen ? `${c.actionsOpen} open action${c.actionsOpen > 1 ? 's' : ''}` : 'Done'].filter(Boolean).join(', ');
-      return `<button class="mt-item" data-call="${esc(c.id)}" aria-current="${c.id === S.sel}">
-        <span class="d">${d ? d.getDate() : '—'}<small>${d ? esc(d.toLocaleDateString('en-GB', { month: 'short' })) : ''}</small></span>
-        <span><span class="t" style="display:block">${esc(c.title)}</span><span class="s">${esc(sub)}</span>
-        ${(c.hits || []).slice(0, 2).map(h => `<span class="cn-hit">${esc(h.sp)}: ${hl(h.text, S.q)}</span>`).join('')}</span></button>`;
-    }).join('');
+    if (q.length < 2 || !S.me) { S.results = null; return; }
+    try { S.results = (await api(API + '/search?q=' + encodeURIComponent(q))).results; } catch (e) { toast(e.message); }
   }
   const hl = (text, q) => { const t = esc(text); if (!q) return t; const i = t.toLowerCase().indexOf(esc(q).toLowerCase()); return i < 0 ? t : t.slice(0, i) + '<mark>' + t.slice(i, i + esc(q).length) + '</mark>' + t.slice(i + esc(q).length); };
+  const hits = (c, q) => (((S.results || []).find(x => x.id === c.id) || {}).hits || []).slice(0, 2).map(h => `<span class="cn-hit">${esc(h.sp)}: ${hl(h.text, q)}</span>`).join('');
+  const state = c => c.transcribed || c.analysed ? 'notes in' : c.hasAudio ? 'recording in' : 'notes started';
 
-
-  /* ---------------- scheduled calls ----------------
-     These are meetings with kind 'call', stored by /portal/api/meetings, so
-     they show on the Meetings tab and the Week planner too. Making notes for
-     one creates a Call Notes record that points back at it (meetingId). */
-  const isCall = m => m.kind === 'call';
-  const shortWhen = m => [shortDate(m.date), m.time].filter(Boolean).join(', ');
-  const mtWith = m => m.withName || '';
-  function scheduledList() {
-    const calls = S.meetings.filter(isCall).filter(m => !S.filter || (m.withKind || 'x') + ':' + (m.withId || m.withName) === S.filter);
-    const t = today(), since = new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10);
-    const up = calls.filter(m => (m.date || '') >= t).sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
-    const done = calls.filter(m => m.date && m.date < t && m.date >= since && !m.callId).sort((a, b) => b.date.localeCompare(a.date));
-    const row = (m, sub) => `<button class="mt-item cn-sched" data-meet="${esc(m.id)}" aria-current="${S.meet && S.meet.id === m.id && S.view === 'meeting'}">
-        <span class="d">${m.date ? new Date(m.date + 'T12:00:00').getDate() : '—'}<small>${m.date ? esc(new Date(m.date + 'T12:00:00').toLocaleDateString('en-GB', { month: 'short' })) : ''}</small></span>
-        <span><span class="t" style="display:block">${esc(m.title)}</span><span class="s">${esc(sub)}</span></span></button>`;
-    if (!up.length && !done.length) return '';
-    return (up.length ? '<div class="cn-lh">Coming up</div>' + up.map(m => row(m, [mtWith(m), m.time, m.joinUrl ? 'Link added' : 'No link yet'].filter(Boolean).join(', '))).join('') : '')
-      + (done.length ? '<div class="cn-lh">Needs notes</div>' + done.map(m => row(m, [mtWith(m), 'Add call notes'].filter(Boolean).join(', '))).join('') : '');
-  }
-  const joinHost = u => { try { const h = new URL(u).hostname.replace(/^www\./, ''); return /zoom\./.test(h) ? 'Zoom' : /meet\.google/.test(h) ? 'Google Meet' : /teams\.(microsoft|live)/.test(h) ? 'Teams' : /whereby/.test(h) ? 'Whereby' : h; } catch { return ''; } };
-  const zone = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch { return ''; } };
-  function parseTime(raw) {
-    const v = String(raw || '').trim().toLowerCase().replace(/\s+/g, ''); if (!v) return '';
-    const m = v.match(/^(\d{1,2})(?:[:.h](\d{2}))?(am|pm|a|p)?$/); if (!m) return null;
-    let h = +m[1]; const min = m[2] ? +m[2] : 0, ap = m[3];
-    if (ap) { if (h < 1 || h > 12) return null; if (ap[0] === 'p' && h !== 12) h += 12; if (ap[0] === 'a' && h === 12) h = 0; }
-    return h > 23 || min > 59 ? null : String(h).padStart(2, '0') + ':' + String(min).padStart(2, '0');
+  /* What goes on a meeting's minutes about recordings, when there's nothing to open yet. */
+  function prompt(m) {
+    if (!S.loaded || (m.date && m.date > today())) return '';
+    if (!S.me) return '<div class="cn-next">Recordings and transcripts are only open to the people they’re shared with.<a class="btn ghost sm" href="/portal/signin">Sign in as yourself</a></div>';
+    return `<div class="cn-next"><b>Was it recorded?</b> Add the recording for a transcript, notes and a follow-up email.<button class="btn ghost sm" data-cn="addto" data-id="${esc(m.id)}">Add recording or notes</button></div>`;
   }
   const splitNames = s => String(s || '').split(',').map(x => x.trim()).filter(Boolean);
-
-  function renderScheduled(m) {
-    S.view = 'meeting'; S.meet = m; S.call = null; S.sel = null; renderList();
-    const past = m.date && m.date < today();
-    const notes = m.callId && S.calls.find(c => c.id === m.callId);
-    const who = splitNames(m.attendees);
-    $('cn-doc').innerHTML = `<div class="mt-doc">
-      <div class="mt-head"><div><h4>${esc(m.title)}</h4>
-        <div class="mt-when">${esc([niceDate(m.date), m.time ? m.time + (m.tz && m.tz !== zone() ? ' (' + m.tz.split('/').pop().replace(/_/g, ' ') + ' time)' : '') : '', mtWith(m) ? 'with ' + mtWith(m) : ''].filter(Boolean).join(', '))}</div></div>
-        <div class="mt-acts"><button class="btn ghost sm" data-cn="editmeet">Edit</button><button class="btn ghost sm" data-openmeeting="${esc(m.id)}">Open in Meetings</button></div></div>
-      <div class="cn-next cn-join">${m.joinUrl
-        ? `<b>${esc(joinHost(m.joinUrl) || 'Call')} link</b><a class="cn-url" href="${esc(m.joinUrl)}" target="_blank" rel="noopener">${esc(m.joinUrl)}</a>
-           <button class="linkbtn" data-copy="${esc(m.joinUrl)}">Copy</button><a class="btn sm" href="${esc(m.joinUrl)}" target="_blank" rel="noopener">Join call</a>`
-        : '<b>No call link yet.</b> Add the Zoom, Meet or Teams link so everyone can join from here or the Meetings tab.<button class="btn ghost sm" data-cn="editmeet">Add link</button>'}</div>
-      <dl class="mt-meta"><dt>Joining</dt><dd>${who.length ? esc(who.join(', ')) : 'To confirm'}</dd>
-        ${(m.agenda || []).length ? `<dt>About</dt><dd>${esc(m.agenda.map(a => a.title).filter(Boolean).join(', '))}</dd>` : ''}</dl>
-      ${notes ? `<div class="cn-next"><b>Call notes are in.</b><button class="btn sm" data-call="${esc(notes.id)}">Open call notes</button></div>`
-        : m.callId ? '<div class="cn-next"><b>Call notes were made for this call</b> but they aren’t shared with you.</div>'
-        : `<div class="cn-next"><b>${past ? 'After the call:' : 'Once it’s happened:'}</b> add the recording and get the transcript, notes and actions.<button class="btn sm" data-cn="notesfrommeet">Add call notes</button></div>`}
-      <p class="cn-small">This call is also on the Meetings tab, and on the Week planner for everyone joining. The link and time are shared with the whole team; recordings and notes stay in Call Notes.</p>
-    </div>`;
-  }
-
-  function renderSchedule(m) {
-    S.view = 'schedule'; S.meet = m || null; S.call = null; S.sel = null; renderList();
-    m = m || { title: '', date: today(), time: '', joinUrl: '', attendees: (S.people.find(p => p.id === S.me.id) || {}).name || '', agenda: [] };
-    const cur = m.withKind ? { kind: m.withKind, id: m.withId } : null;
-    const on = splitNames(m.attendees);
-    $('cn-doc').innerHTML = `<form class="mt-doc mt-form cn-form" id="cn-sched" autocomplete="off">
-      <div class="mt-head"><div><h4>${m.id ? 'Edit scheduled call' : 'Schedule a call'}</h4><div class="mt-when">It goes on the Meetings tab and the Week planner too.</div></div></div>
-      <div class="grid2">
-        <div><label for="cs-title">What is it</label><input id="cs-title" required maxlength="100" value="${esc(m.title)}" placeholder="e.g. Discovery call"></div>
-        <div><label for="cs-link">With</label><select id="cs-link">${linkOptions(cur)}</select></div>
-      </div>
-      <div class="grid2">
-        <div><label for="cs-date">Date</label><input id="cs-date" type="date" required value="${esc(m.date)}"></div>
-        <div><label for="cs-time">Time</label><input id="cs-time" value="${esc(m.time)}" placeholder="e.g. 14:30 or 2.30pm"></div>
-      </div>
-      <div class="grid2">
-        <div><label for="cs-url">Call link</label><input id="cs-url" type="text" inputmode="url" value="${esc(m.joinUrl)}" placeholder="https://zoom.us/j/… or meet.google.com/…"></div>
-        <div><label for="cs-other">Name, if they’re not in the list</label><input id="cs-other" maxlength="80" value="${esc(!m.withKind ? m.withName || '' : '')}"></div>
-      </div>
-      <label for="cs-about">What it’s about</label><input id="cs-about" maxlength="140" value="${esc(((m.agenda || [])[0] || {}).title || '')}" placeholder="Optional">
-      <h5>Who’s joining</h5>
-      <div class="mt-ppl">${S.people.map(p => `<label><input type="checkbox" name="cs-who" value="${esc(p.name)}"${on.includes(p.name) ? ' checked' : ''}><i></i>${esc(p.name.split(' ')[0])}</label>`).join('')}</div>
-      <div class="formfoot"><button class="btn" type="submit">${m.id ? 'Save' : 'Schedule it'}</button><button class="btn ghost" type="button" data-cn="${m.id ? 'backmeet' : 'cancel'}">Cancel</button>
-        <span style="flex:1"></span>${m.id ? '<button class="btn danger sm" type="button" data-cn="delmeet">Delete</button>' : ''}<span class="cn-err" id="cn-err" role="alert"></span></div>
-    </form>`;
-  }
-
-  async function saveSchedule() {
-    const old = S.meet || {};
-    const time = parseTime($('cs-time').value);
-    if (time === null) { $('cn-err').textContent = 'Time: try 14:30 or 2.30pm.'; return; }
-    let url = $('cs-url').value.trim();
-    if (url && !/^https?:\/\//i.test(url)) url = 'https://' + url;
-    if (url && !/^https:\/\//i.test(url)) { $('cn-err').textContent = 'The call link should start with https://'; return; }
-    const w = pickLink($('cs-link').value, $('cs-other').value);
-    const about = $('cs-about').value.trim();
-    const agenda = (old.agenda || []).slice();
-    if (about) { if (agenda.length) agenda[0] = { ...agenda[0], title: about }; else agenda.push({ title: about, notes: '' }); }
-    const body = { ...old, kind: 'call', title: $('cs-title').value, date: $('cs-date').value, time, tz: time ? (old.tz || zone()) : '',
-      location: url ? joinHost(url) : (old.location || 'Video call'), joinUrl: url,
-      withKind: w.kind, withId: w.id, withName: w.name,
-      attendees: [...$('cn-sched').querySelectorAll('[name=cs-who]:checked')].map(x => x.value).join(', '), agenda };
-    try {
-      const r = await fetch('/portal/api/meetings', { method: old.id ? 'PUT' : 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-      const d = await r.json(); if (!r.ok) throw new Error(d.error || 'Could not save');
-      const known = new Set(S.meetings.map(x => x.id));
-      S.meetings = d.meetings || [];
-      const m = old.id ? S.meetings.find(x => x.id === old.id) : S.meetings.find(x => !known.has(x.id));
-      window.dispatchEvent(new CustomEvent('aera:meetings-changed'));
-      toast(old.id ? 'Saved' : 'Call scheduled');
-      renderFilter(); renderScheduled(m || body);
-    } catch (e) { $('cn-err').textContent = e.message; }
-  }
-
-  function notesFromMeeting(m) {
-    const ids = splitNames(m.attendees).map(n => (S.people.find(p => p.name === n || p.name.split(' ')[0] === n) || {}).id).filter(Boolean);
-    renderNew({ title: m.title, date: m.date, link: m.withKind ? { kind: m.withKind, id: m.withId } : null, other: m.withKind ? '' : m.withName, team: ids, meetingId: m.id });
+  function preFrom(m) {
+    const ids = splitNames(m.attendees).map(n => (S.people.find(p => p.name === n || low(p.name.split(' ')[0]) === low(n.split(' ')[0])) || {}).id).filter(Boolean);
+    return { title: m.title, date: m.date, link: m.withKind ? { kind: m.withKind, id: m.withId } : null, other: m.withKind ? '' : m.withName, team: ids, meetingId: m.id };
   }
 
   /* ---------------- new call ---------------- */
   function linkOptions(cur) {
     const o = (x) => `<option value="${esc(x.kind + ':' + x.id)}"${cur && cur.kind === x.kind && cur.id === x.id ? ' selected' : ''}>${esc(x.name)}</option>`;
-    return `<option value="">Someone else (type below)</option>
-      ${S.jobs.length ? `<optgroup label="Clients">${S.jobs.filter(j => j.active || (cur && cur.id === j.id)).map(o).join('')}</optgroup>` : ''}
+    const jobs = S.jobs.filter(j => j.active || (cur && cur.id === j.id)), gone = cur && cur.kind && cur.name && ![...jobs, ...S.leads].some(x => x.kind === cur.kind && x.id === cur.id);
+    return `<option value="">Someone else (type below)</option>${gone ? o(cur) : ''}
+      ${jobs.length ? `<optgroup label="Clients">${jobs.map(o).join('')}</optgroup>` : ''}
       ${S.leads.length ? `<optgroup label="Leads">${S.leads.map(o).join('')}</optgroup>` : ''}`;
   }
-  function pickLink(v, typed) {
+  function known(v) {
     const [kind, ...rest] = String(v || '').split(':'); const id = rest.join(':');
-    const x = [...S.jobs, ...S.leads].find(y => y.kind === kind && y.id === id);
-    return x ? { kind, id, name: x.name, email: x.email } : { kind: '', id: '', name: typed || '', email: '' };
+    return [...S.jobs, ...S.leads].find(y => y.kind === kind && y.id === id);
+  }
+  /* `was` is what it said before, in case the lists haven't loaded or it's since been archived. */
+  function pickLink(v, typed, was) {
+    const x = known(v) || (v && was && was.kind + ':' + was.id === v ? was : null);
+    return x ? { kind: x.kind, id: x.id, name: x.name, email: x.email || '' } : { kind: '', id: '', name: typed || '', email: '' };
   }
   const teamBoxes = (on, lockId) => `<div class="mt-ppl">${withAccess().map(p => `<label><input type="checkbox" name="cteam" value="${esc(p.id)}"${on.includes(p.id) ? ' checked' : ''}${p.id === lockId ? ' disabled' : ''}><i></i>${esc(p.name.split(' ')[0])}${p.admin ? ' <span class="cn-dim">(admin)</span>' : ''}</label>`).join('')}</div>
-    <p class="cn-small">Only these people can open it. Admins can always see every call. ${S.people.length > withAccess().length ? 'People without their own sign-in aren’t listed.' : ''}</p>`;
+    <p class="cn-small">Only these people can open the recording, transcript and notes, or tell that they’re here. Admins can always see them. ${S.people.length > withAccess().length ? 'People without their own sign-in aren’t listed.' : ''}</p>`;
 
+  const near = date => P.meetings().filter(m => m.date && m.date <= today()).sort((a, b) => Math.abs(new Date(a.date) - new Date(date)) - Math.abs(new Date(b.date) - new Date(date)) || b.date.localeCompare(a.date)).slice(0, 25);
   function renderNew(pre = {}) {
-    S.view = 'new'; S.call = null; S.sel = null; renderList();
+    const m = pre.meetingId && P.meetings().find(x => x.id === pre.meetingId);
+    S.call = null; S.sel = null; P.form();
     const team0 = [...new Set([S.me.id, ...(pre.team || [])])];
     $('cn-doc').innerHTML = `<form class="mt-doc mt-form cn-form" id="cn-new" autocomplete="off">
-      <div class="mt-head"><div><h4>New call</h4><div class="mt-when">${pre.meetingId ? 'Notes for the scheduled call.' : 'Add the recording now or later.'}</div></div></div>
-      <h5>The call</h5>
-      <div class="grid2">
-        <div><label for="cn-title">What was it</label><input id="cn-title" required maxlength="100" placeholder="e.g. Discovery call, venue film" value="${esc(pre.title || '')}"></div>
-        <div><label for="cn-date">Date</label><input id="cn-date" type="date" value="${esc(pre.date || today())}"></div>
+      <div class="mt-head"><div><h4>Add a recording</h4><div class="mt-when">${m ? esc(m.title) + ', ' + esc(niceDate(m.date)) : 'Add the file now or later.'}</div></div></div>
+      ${m ? '' : `<label for="cn-part">Which meeting is it from?</label><select id="cn-part"><option value="">One that isn’t in the list</option>${near(today()).map(x => `<option value="${esc(x.id)}">${esc(shortDate(x.date))}, ${esc(x.title)}</option>`).join('')}</select>
+      <div id="cn-own"><div class="grid2">
+        <div><label for="cn-title">What was it</label><input id="cn-title" required maxlength="100" placeholder="e.g. Discovery call, venue film"></div>
+        <div><label for="cn-date">Date</label><input id="cn-date" type="date" value="${esc(today())}"></div>
       </div>
       <div class="grid2">
-        <div><label for="cn-link">With</label><select id="cn-link">${linkOptions(pre.link)}</select></div>
-        <div><label for="cn-other">Name, if they’re not in the list</label><input id="cn-other" maxlength="80" value="${esc(pre.other || '')}"></div>
-      </div>
+        <div><label for="cn-link">With</label><select id="cn-link" data-links="">${linkOptions()}</select></div>
+        <div><label for="cn-other">Name, if they’re not in the list</label><input id="cn-other" maxlength="80"></div>
+      </div></div>`}
       <h5>Recording</h5>
-      <div id="cn-filebox"><input id="cn-file" type="file" accept="audio/*,video/*,.m4a,.mp3,.wav,.webm,.ogg,.flac,.mp4,.mov">
-        <p class="cn-small">Audio or video, up to 300 MB. Phone voice memos and Zoom or Meet recordings all work. You can also add it later.</p></div>
+      <div id="cn-filebox"><input id="cn-file" type="file" aria-label="Recording" accept="audio/*,video/*,.m4a,.mp3,.wav,.webm,.ogg,.flac,.mp4,.mov">
+        <p class="cn-small">Audio or video, up to 300 MB. Phone voice memos and Zoom or Meet recordings all work. Leave it empty to write notes by hand.</p></div>
       <h5>Who can see it</h5>${teamBoxes(team0, S.me.id)}
-      <div class="formfoot"><button class="btn" type="submit">Save call</button><button class="btn ghost" type="button" data-cn="cancel">Cancel</button><span class="cn-err" id="cn-err" role="alert"></span></div>
+      <div class="formfoot"><button class="btn" type="submit">Save</button><button class="btn ghost" type="button" data-cn="cancel">Cancel</button><span class="cn-err" id="cn-err" role="alert"></span></div>
     </form>`;
-    const form = $('cn-new');
+    const form = $('cn-new'), part = $('cn-part');
+    if (part) part.addEventListener('change', () => {
+      $('cn-own').hidden = !!part.value; $('cn-title').required = !part.value;
+      const x = P.meetings().find(y => y.id === part.value), ids = x ? preFrom(x).team : [];
+      form.querySelectorAll('[name=cteam]').forEach(b => { if (!b.disabled) b.checked = ids.includes(b.value); });
+    });
     form.addEventListener('submit', async e => {
       e.preventDefault();
-      const file = $('cn-file').files[0];
+      const file = $('cn-file').files[0], go = form.querySelector('[type=submit]');
       if (file && file.size > 15 * PART) { $('cn-err').textContent = 'That file is over 300 MB. Export just the audio and try again.'; return; }
-      const body = { title: $('cn-title').value, date: $('cn-date').value, link: pickLink($('cn-link').value, $('cn-other').value),
-        team: [...form.querySelectorAll('[name=cteam]:checked')].map(x => x.value), meetingId: pre.meetingId || '' };
-      let d; try { d = await api(API, 'POST', body); } catch (err) { $('cn-err').textContent = err.message; return; }
-      if (pre.meetingId) { const mm = S.meetings.find(x => x.id === pre.meetingId); if (mm) mm.callId = d.call.id; window.dispatchEvent(new CustomEvent('aera:meetings-changed')); }
-      S.calls.unshift(summary(d.call)); S.view = 'call'; S.sel = d.call.id; S.call = d.call; S.tab = 'notes';
-      renderFilter(); renderMain();
-      if (file) process(file);
+      const from = m || (part.value && P.meetings().find(x => x.id === part.value)), pf = from && preFrom(from);
+      const body = { ...(pf ? { title: pf.title, date: pf.date, link: from.withKind ? pickLink(from.withKind + ':' + from.withId, '', { kind: from.withKind, id: from.withId, name: from.withName }) : pickLink('', from.withName), meetingId: from.id }
+        : { title: $('cn-title').value, date: $('cn-date').value, link: pickLink($('cn-link').value, $('cn-other').value), meetingId: '' }),
+        team: [...form.querySelectorAll('[name=cteam]:checked')].map(x => x.value) };
+      go.disabled = true;
+      let d; try { d = await api(API, 'POST', body); } catch (err) { $('cn-err').textContent = err.message; go.disabled = false; return; }
+      S.calls.unshift(summary(d.call)); S.sel = d.call.id; S.call = d.call;
+      P.open(d.call.id, 'notes');
+      if (file) process(file, d.call.id);
     });
   }
   const summary = c => ({ id: c.id, title: c.title, date: c.date, link: c.link, team: c.team, createdBy: c.createdBy, meetingId: c.meetingId || '',
     hasAudio: !!(c.audio && c.audio.complete), transcribed: !!(c.transcript && c.transcript.segments && c.transcript.segments.length),
     analysed: !!(c.notes && c.notes.at), actionsOpen: ((c.notes && c.notes.actions) || []).filter(a => !a.done).length, updated: c.updated });
   function setCall(c) {
-    S.call = c; const i = S.calls.findIndex(x => x.id === c.id);
+    if (S.sel === c.id) S.call = c;
+    const i = S.calls.findIndex(x => x.id === c.id);
     if (i > -1) S.calls[i] = summary(c); else S.calls.unshift(summary(c));
-    renderList();
+    P.list();
   }
 
-  /* ---------------- one call ---------------- */
-  async function openCall(id) {
-    S.sel = id; S.view = 'call'; S.tq = '';
+  /* ---------------- one recording ---------------- */
+  /* Draws it in #cn-doc, on the tab index.html asked for. */
+  async function show(id, tab, m) {
+    S.tab = tab; S.meet = m || null;
+    if (S.sel === id && S.call && S.call.id === id) return renderCall();
+    S.sel = id; S.call = null; S.tq = '';
     if (S.audioUrl) { URL.revokeObjectURL(S.audioUrl); S.audioUrl = null; }
-    if (!$('cn-doc')) renderMain();
-    renderList();
     $('cn-doc').innerHTML = '<div class="empty">Loading…</div>';
-    try { S.call = (await api(API + '/' + encodeURIComponent(id))).call; } catch (e) { $('cn-doc').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
-    renderCall();
+    let c;
+    try { c = (await api(API + '/' + encodeURIComponent(id))).call; } catch (e) { if (S.sel === id && $('cn-doc')) $('cn-doc').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+    if (S.sel !== id) return;
+    S.call = c; renderCall();
   }
 
   const speakerName = sp => (S.call.transcript && S.call.transcript.speakers && S.call.transcript.speakers[sp]) || (sp.length <= 2 ? 'Speaker ' + sp : sp);
   const canManage = () => S.me.admin || S.call.createdBy === S.me.id;
 
   function renderCall() {
-    const c = S.call; if (!c) return;
-    const segs = (c.transcript && c.transcript.segments) || [];
-    const stage = !(c.audio && c.audio.complete) ? 'audio' : !segs.length ? 'transcribe' : !c.notes ? 'analyse' : 'done';
-    $('cn-doc').innerHTML = `<div class="mt-doc cn-doc">
-      <div class="mt-head"><div>
-        <h4>${esc(c.title)}</h4>
-        <div class="mt-when">${esc(niceDate(c.date))}${c.link && c.link.name ? ', with ' + esc(c.link.name) + (c.link.kind ? ` <span class="cn-dim">(${c.link.kind === 'job' ? 'client' : 'lead'})</span>` : '') : ''}</div>
-        <div class="cn-pills">${c.audio && c.audio.complete ? `<span class="cn-pill">${esc(mb(c.audio.size))} recording</span>` : ''}${segs.length ? `<span class="cn-pill">${mmss(c.transcript.seconds || segs[segs.length - 1].e)} transcribed</span>` : ''}</div>
-      </div>
-      <div class="mt-acts">${canManage() ? '<button class="btn ghost sm" data-cn="edit">Edit</button><button class="btn danger sm" data-cn="delete">Delete</button>' : ''}</div></div>
-      ${(() => { const m = c.meetingId && S.meetings.find(x => x.id === c.meetingId); return m ? `<div class="cn-small cn-from">Scheduled call: ${esc(niceDate(m.date))}${m.time ? ' at ' + esc(m.time) : ''}${m.joinUrl ? ` · <a href="${esc(m.joinUrl)}" target="_blank" rel="noopener">${esc(joinHost(m.joinUrl) || 'call')} link</a>` : ''} · <button class="linkbtn" data-meet="${esc(m.id)}">Details</button> · <button class="linkbtn" data-openmeeting="${esc(m.id)}">Open in Meetings</button></div>` : ''; })()}
-      <div id="cn-status" class="cn-status" ${S.busy ? '' : 'hidden'}>${esc(S.busy)}</div>
-      ${nextStep(stage)}
+    const c = S.call, box = $('cn-doc'); if (!c || !box || S.sel !== c.id || $('cn-new')) return;
+    const segs = (c.transcript && c.transcript.segments) || [], working = S.busy && S.busyId === c.id;
+    const stage = !(c.audio && c.audio.complete) && !segs.length ? 'audio' : !segs.length ? 'transcribe' : !c.notes ? 'analyse' : 'done';
+    const who = [...new Set([c.createdBy, ...(c.team || [])])].map(id => id === S.me.id ? 'you' : firstName(id)), last = who.length > 1 ? ' and ' + who.pop() : '';
+    box.innerHTML = `<div class="cn-doc">
+      <p class="cn-small cn-who">Shared with ${esc(who.join(', ') + last)}.${c.audio && c.audio.complete ? ` ${esc(mb(c.audio.size))} recording${segs.length ? `, ${mmss(c.transcript.seconds || segs[segs.length - 1].e)} transcribed` : ''}.` : ''}</p>
+      <div id="cn-status" class="cn-status" role="status" ${working ? '' : 'hidden'}>${esc(working ? S.busy : '')}</div>
+      ${working ? '' : nextStep(stage)}
       ${c.audio && c.audio.complete ? `<div class="cn-player">${S.audioUrl ? `<audio id="cn-audio" controls preload="metadata" src="${S.audioUrl}"></audio>` : '<button class="btn ghost sm" data-cn="play">Load the recording</button>'}<span class="cn-small">${esc(c.audio.name || '')}</span></div>` : ''}
-      <nav class="jp-tabs cn-tabs" role="tablist">
-        ${[['notes', 'Notes & actions'], ['transcript', 'Transcript'], ['email', 'Follow-up email'], ['privacy', 'Access']].map(([k, l]) => `<button role="tab" type="button" data-cntab="${k}" aria-selected="${S.tab === k}">${l}</button>`).join('')}
-      </nav>
       <div id="cn-pane">${pane()}</div>
     </div>`;
   }
 
   function nextStep(stage) {
     const c = S.call;
-    if (S.busy) return '';
     if (stage === 'audio') return `<div class="cn-next"><b>Add the recording.</b><label class="btn sm cn-upload">Choose file<input type="file" id="cn-file2" accept="audio/*,video/*,.m4a,.mp3,.wav,.webm,.ogg,.flac,.mp4,.mov" hidden></label>${c.notes ? '' : '<button class="linkbtn" data-cn="handnotes">or write notes by hand</button>'}</div>`;
     if (stage === 'transcribe') return `<div class="cn-next"><b>Ready to transcribe.</b> ${S.ai ? 'Takes a minute or two for an hour-long call. Keep this tab open while it runs.' : 'Transcripts need the OpenAI key added in Cloudflare (OPENAI_API_KEY).'}<button class="btn sm" data-cn="transcribe"${S.ai ? '' : ' disabled'}>Transcribe</button></div>`;
     if (stage === 'analyse') return `<div class="cn-next"><b>Transcript done.</b> Name the speakers on the Transcript tab, then make the notes.<button class="btn sm" data-cn="analyse"${S.ai ? '' : ' disabled'}>Make notes</button></div>`;
@@ -359,10 +227,14 @@
   }
 
   /* ---- notes & actions ---- */
+  /* Once an action is on the meeting's to-dos, that's the one people tick and change. This list only points at it. */
+  const onTodos = a => String(a.taskId || '').startsWith('todo:');
   function actionRow(a) {
     const owners = S.people;
     const isOwner = p => p.name === a.owner || p.name.split(' ')[0] === a.owner;
     const isMember = owners.some(isOwner);
+    const given = onTodos(a) && S.meet && (S.meet.actions || []).find(x => x.id === a.id);
+    if (given) return `<div class="cn-act given${given.done ? ' done' : ''}" data-act="${esc(a.id)}"><span class="cn-gt">${esc(given.text)}</span><span>${esc(given.owner || 'Needs someone')}</span><span>${given.done ? 'Done' : given.due ? esc(shortDate(given.due)) : ''}</span><button type="button" class="linkbtn" data-mttab="minutes">On the to-dos</button></div>`;
     return `<div class="cn-act${a.done ? ' done' : ''}" data-act="${esc(a.id)}">
       <label class="td-on"><input type="checkbox" data-af="done"${a.done ? ' checked' : ''} aria-label="Done"><i></i></label>
       <input data-af="text" value="${esc(a.text)}" aria-label="Action">
@@ -372,13 +244,13 @@
         ${a.owner && !isMember && a.owner !== 'Client' ? `<option selected>${esc(a.owner)}</option>` : ''}
       </select>
       <input type="date" data-af="due" value="${esc(a.due)}" aria-label="Due">
-      ${a.taskId ? `<span class="cn-task" title="On the Week planner">On the Week · ${esc(firstName(a.taskFor))} ${esc(shortDate(a.taskAt))}</span>`
-        : `<button class="linkbtn" data-totask="${esc(a.id)}">Add to Week</button>`}
-      <button class="cn-x" data-delact="${esc(a.id)}" aria-label="Remove">×</button>
+      ${onTodos(a) ? '<span class="cn-task">Was on the to-dos</span>' : a.taskId ? `<span class="cn-task" title="On the Week planner">On the Week · ${esc(firstName(a.taskFor))} ${esc(shortDate(a.taskAt))}</span>`
+        : `<button type="button" class="linkbtn" data-totask="${esc(a.id)}">${S.meet ? 'Add to to-dos' : 'Add to Week'}</button>`}
+      <button type="button" class="cn-x" data-delact="${esc(a.id)}" aria-label="Remove">×</button>
     </div>`;
   }
   // Actions that can go on the Week: open, not there yet, and owned by someone on the team.
-  const taskable = a => !a.done && !a.taskId && a.text && S.people.some(p => p.name === a.owner || p.name.split(' ')[0] === a.owner);
+  const taskable = a => !a.done && !a.taskId && a.text && (S.meet ? a.owner !== 'Client' : true) && (S.meet || S.people.some(p => p.name === a.owner || p.name.split(' ')[0] === a.owner));
   function paneNotes() {
     const n = S.call.notes;
     if (!n) return (S.call.transcript && S.call.transcript.segments || []).length
@@ -393,7 +265,7 @@
         <div><h5>Key points</h5><textarea data-nf="key_points" rows="6" placeholder="One per line">${esc((n.key_points || []).join('\n'))}</textarea></div>
         <div><h5>Decisions</h5><textarea data-nf="decisions" rows="6" placeholder="What was agreed, one per line">${esc((n.decisions || []).join('\n'))}</textarea></div>
       </div>
-      <h5>Actions ${open ? `<button type="button" class="linkbtn" data-cn="alltasks">Add all ${open} to the Week</button>` : ''}</h5>
+      <h5>Actions ${open > 1 ? `<button type="button" class="linkbtn" data-cn="alltasks">Add all ${open} to the ${S.meet ? 'to-dos' : 'Week'}</button>` : ''}</h5>
       <div class="cn-acts">${acts.map(actionRow).join('') || '<div class="cn-none">No actions.</div>'}</div>
       <button type="button" class="mt-add" data-addact="action">+ Add action</button>
       <h5>Follow-ups</h5>
@@ -401,7 +273,7 @@
       <button type="button" class="mt-add" data-addact="follow-up">+ Add follow-up</button>
       <h5>Deadlines</h5>
       ${(n.deadlines || []).length ? `<dl class="mt-meta cn-dl">${n.deadlines.map(x => `<dt>${esc(x.date ? shortDate(x.date) : 'No date')}</dt><dd>${esc(x.what)}</dd>`).join('')}</dl>` : '<div class="cn-none">No dates mentioned.</div>'}
-      <p class="cn-small">${n.at ? `Notes made ${esc(when(n.at))}. Check them against the transcript before acting on them. ` : ''}Changes save as you go. “Add to Week” puts the action on that person’s Week planner on its due date (today if there isn’t one).</p>
+      <p class="cn-small">${n.at ? `Notes made ${esc(when(n.at))}. Check them against the transcript before acting on them. ` : ''}Changes save as you go. ${S.meet ? '“Add to to-dos” puts that one line on the meeting, where the whole team can see it. The rest of this stays with the people it’s shared with.' : '“Add to Week” puts the action on that person’s Week planner on its due date (today if there isn’t one).'}</p>
     </form>`;
   }
 
@@ -445,10 +317,11 @@
     const c = S.call;
     const log = (c.log || []).slice(0, 25);
     return `<form id="cn-privacy" class="mt-form" autocomplete="off">
-      <h5>Who can see this call</h5>
+      <h5>Who can see this</h5>
       ${canManage() ? teamBoxes(c.team || [], c.createdBy) + '<div class="formfoot"><button class="btn sm" type="button" data-cn="saveteam">Save who can see it</button></div>'
         : `<p>${(c.team || []).map(firstName).join(', ')}. Only ${esc(firstName(c.createdBy))} or an admin can change this.</p>`}
       ${c.audio && c.audio.complete && canManage() ? '<h5>Recording</h5><p class="cn-small">Delete the recording once the notes are checked if you don’t need it. The transcript and notes stay.</p><div class="formfoot"><button class="btn danger sm" type="button" data-cn="delaudio">Delete the recording</button></div>' : ''}
+      ${canManage() ? `<h5>${S.meet ? 'Part of this meeting' : 'On its own'}</h5><div class="formfoot">${S.meet ? '<button class="btn ghost sm" type="button" data-cn="apart">Keep it separate from this meeting</button><button class="btn danger sm" type="button" data-cn="delete">Delete recording and notes</button>' : '<button class="btn ghost sm" type="button" data-cn="edit">Add it to a meeting</button>'}</div>` : ''}
       <h5>Access log</h5>
       <dl class="mt-meta cn-dl">${log.map(l => `<dt>${esc(when(l.at))}</dt><dd>${esc(firstName(l.who))} ${esc(l.what)}</dd>`).join('')}</dl>
     </form>`;
@@ -456,26 +329,28 @@
 
   /* ---- edit details ---- */
   function renderEdit() {
-    const c = S.call;
+    const c = S.call; P.form();
     $('cn-doc').innerHTML = `<form class="mt-doc mt-form" id="cn-edit" autocomplete="off">
-      <div class="mt-head"><div><h4>Edit call</h4></div></div>
+      <div class="mt-head"><div><h4>Edit recording</h4></div></div>
+      <label for="cn-part">Which meeting is it from?</label><select id="cn-part"><option value="">Keep it on its own</option>${near(c.date).map(x => `<option value="${esc(x.id)}">${esc(shortDate(x.date))}, ${esc(x.title)}</option>`).join('')}</select>
       <div class="grid2"><div><label for="cn-title">What was it</label><input id="cn-title" required maxlength="100" value="${esc(c.title)}"></div>
         <div><label for="cn-date">Date</label><input id="cn-date" type="date" value="${esc(c.date)}"></div></div>
-      <div class="grid2"><div><label for="cn-link">With</label><select id="cn-link">${linkOptions(c.link)}</select></div>
+      <div class="grid2"><div><label for="cn-link">With</label><select id="cn-link" data-links="${esc(JSON.stringify(c.link || null))}">${linkOptions(c.link)}</select></div>
         <div><label for="cn-other">Name, if they’re not in the list</label><input id="cn-other" maxlength="80" value="${esc(c.link && !c.link.kind ? c.link.name : '')}"></div></div>
       <div class="formfoot"><button class="btn" type="submit">Save</button><button class="btn ghost" type="button" data-cn="canceledit">Cancel</button><span class="cn-err" id="cn-err"></span></div>
     </form>`;
     $('cn-edit').addEventListener('submit', async e => {
       e.preventDefault();
-      try { setCall((await api(API + '/' + c.id, 'PUT', { title: $('cn-title').value, date: $('cn-date').value, link: pickLink($('cn-link').value, $('cn-other').value) })).call); renderFilter(); renderCall(); }
+      const to = $('cn-part').value;
+      try { setCall((await api(API + '/' + c.id, 'PUT', { title: $('cn-title').value, date: $('cn-date').value, link: pickLink($('cn-link').value, $('cn-other').value, c.link), ...(to ? { meetingId: to } : {}) })).call); P.open(c.id, 'notes'); }
       catch (err) { $('cn-err').textContent = err.message; }
     });
   }
 
   /* ---- team access (admin) ---- */
   function renderAccess() {
-    S.view = 'access'; S.sel = null; S.call = null; renderList();
-    $('cn-doc').innerHTML = `<div class="mt-doc"><div class="mt-head"><div><h4>Team access</h4><div class="mt-when">Everyone sees the calls they’re on. Admins see every call.</div></div>
+    S.sel = null; S.call = null; P.form();
+    $('cn-doc').innerHTML = `<div class="mt-doc"><div class="mt-head"><div><h4>Team access</h4><div class="mt-when">Everyone on the team sees meetings and minutes. Recordings and notes are only open to the people they’re shared with, and to admins.</div></div>
       <div class="mt-acts"><button class="btn ghost sm" data-cn="cancel">Done</button></div></div>
       <div class="cn-people">${S.people.map(p => `<div class="cn-person"><b>${esc(p.name)}</b>${!p.hasAccess ? '<span class="cn-small">No sign-in yet</span>'
         : p.owner || p.id === S.me.id ? '<span class="cn-small">Admin</span>'
@@ -484,10 +359,10 @@
   }
 
   /* ---------------- the pipeline: upload, transcribe, notes ---------------- */
-  function busy(msg) { S.busy = msg || ''; const el = $('cn-status'); if (el) { el.hidden = !S.busy; el.textContent = S.busy; } }
+  function busy(msg, id) { S.busy = msg || ''; if (id) S.busyId = id; const el = $('cn-status'); if (el && S.call && S.call.id === S.busyId) { el.hidden = !S.busy; el.textContent = S.busy; } }
 
-  async function process(file) {
-    const id = S.call.id;
+  async function process(file, id = S.call.id) {
+    busy('Uploading the recording…', id); renderCall();
     try {
       await upload(file, id);
       if (S.ai) { await transcribe(file, id); await analyse(id); }
@@ -499,18 +374,18 @@
     if (file.size > 15 * PART) throw new Error('That file is over 300 MB. Export just the audio and try again.');
     const of = Math.max(1, Math.ceil(file.size / PART));
     for (let n = 0; n < of; n++) {
-      busy(`Uploading the recording… ${Math.round((n / of) * 100)}%`);
+      busy(`Uploading the recording… ${Math.round((n / of) * 100)}%`, id);
       const q = new URLSearchParams({ part: n, of, name: file.name, type: file.type || '', size: file.size });
       await api(`${API}/${id}/audio?${q}`, 'PUT', file.slice(n * PART, (n + 1) * PART), true);
     }
     S.file = file;
-    const d = await api(API + '/' + id); if (S.call && S.call.id === id) setCall(d.call);
+    const d = await api(API + '/' + id); setCall(d.call);
     toast('Recording uploaded');
   }
 
   async function getRecording(id) {
     if (S.file && S.call && S.file.size === (S.call.audio || {}).size) return S.file;
-    busy('Fetching the recording…');
+    busy('Fetching the recording…', id);
     const r = await fetch(`${API}/${id}/audio`, { credentials: 'same-origin' });
     if (!r.ok) throw new Error('Could not load the recording.');
     const b = await r.blob();
@@ -572,13 +447,13 @@
     if (!segs.length) throw new Error('No speech found in that recording.');
     busy('Saving the transcript…');
     const d = await api(`${API}/${id}`, 'PUT', { transcript: { segments: segs, seconds: secs, model, pieces: list.length } });
-    if (S.call && S.call.id === id) setCall(d.call);
+    setCall(d.call);
   }
 
   async function analyse(id) {
     busy('Writing the notes and actions…');
     const d = await api(`${API}/${id}/analyse`, 'POST', {});
-    if (S.call && S.call.id === id) { setCall(d.call); S.tab = 'notes'; }
+    setCall(d.call);
     toast('Notes ready');
   }
 
@@ -596,33 +471,33 @@
   }
   function saveNotesSoon(now) {
     clearTimeout(saveT);
-    const id = S.call.id;
-    saveT = setTimeout(async () => {
-      const notes = readNotes(); if (!notes || !S.call || S.call.id !== id) return;
-      S.call.notes = { ...S.call.notes, ...notes };
-      try { const d = await api(`${API}/${id}`, 'PUT', { notes }); const cur = S.call; S.call = d.call; setCall(d.call); if (cur !== d.call && now) renderCall(); }
-      catch (e) { toast(e.message); }
-    }, now ? 0 : 700);
+    saveT = setTimeout(() => flush(now), now ? 0 : 700);
+  }
+  /* Saves what's typed. index.html calls it before it draws something else here, so leaving a tab never loses the last few words. */
+  async function flush(redraw) {
+    if (!saveT) return;
+    clearTimeout(saveT); saveT = 0;
+    const notes = S.call && readNotes(), id = S.call && S.call.id; if (!notes) return;
+    S.call.notes = { ...S.call.notes, ...notes };
+    try { const d = await api(`${API}/${id}`, 'PUT', { notes }); if (saveT) return; setCall(d.call); if (redraw) renderCall(); }
+    catch (e) { toast(e.message); }
   }
 
   async function makeTasks(ids) {
-    const notes = readNotes(); if (notes) { clearTimeout(saveT); await api(`${API}/${S.call.id}`, 'PUT', { notes }); }
+    const notes = readNotes(); if (notes) { clearTimeout(saveT); saveT = 0; await api(`${API}/${S.call.id}`, 'PUT', { notes }); }
     try {
-      const d = await api(`${API}/${S.call.id}/tasks`, 'POST', { actionIds: ids });
+      const d = await api(`${API}/${S.call.id}/tasks`, 'POST', { actionIds: ids, ...(S.meet ? { meetingId: S.meet.id } : {}) });
+      if (d.actions && S.meet) S.meet.actions = d.actions;
       setCall(d.call); renderCall();
-      toast(d.made.length ? `${d.made.length} added to the Week` : 'Nothing added');
+      toast(d.made.length ? `${d.made.length} added to the ${d.actions ? 'to-dos' : 'Week'}` : 'Nothing added');
       if (d.skipped.length) setTimeout(() => toast(d.skipped[0].why), 2300);
     } catch (e) { toast(e.message); }
   }
 
   /* ---------------- events ---------------- */
-  root.addEventListener('click', async e => {
+  async function onClick(e) {
     const t = e.target;
-    const item = t.closest('[data-call]'); if (item) return openCall(item.dataset.call);
-    const mt = t.closest('[data-meet]'); if (mt) { const m = S.meetings.find(x => x.id === mt.dataset.meet); if (m) { if (!$('cn-doc')) renderMain(); renderScheduled(m); } return; }
-    const om = t.closest('[data-openmeeting]'); if (om) { window.dispatchEvent(new CustomEvent('aera:open-meeting', { detail: om.dataset.openmeeting })); return; }
     const cp = t.closest('[data-copy]'); if (cp) { navigator.clipboard.writeText(cp.dataset.copy).then(() => toast('Link copied')).catch(() => toast('Copy failed')); return; }
-    const tab = t.closest('[data-cntab]'); if (tab) { S.tab = tab.dataset.cntab; return renderCall(); }
     const seek = t.closest('[data-seek]'); if (seek) { const a = $('cn-audio'); if (a) { a.currentTime = +seek.dataset.seek; a.play(); } else toast('Load the recording first'); return; }
     const tt = t.closest('[data-totask]'); if (tt) return makeTasks([tt.dataset.totask]);
     const da = t.closest('[data-delact]'); if (da) { S.call.notes.actions = readNotes().actions.filter(a => a.id !== da.dataset.delact); renderCall(); return saveNotesSoon(true); }
@@ -630,40 +505,29 @@
     const b = t.closest('[data-cn]'); if (!b) return;
     const act = b.dataset.cn;
     try {
-      if (act === 'new') { S.view = 'new'; return $('cn-doc') ? renderNew() : renderMain(); }
-      if (act === 'schedule') { S.view = 'schedule'; S.meet = null; return $('cn-doc') ? renderSchedule() : renderMain(); }
-      if (act === 'editmeet') return renderSchedule(S.meet);
-      if (act === 'backmeet') return renderScheduled(S.meet);
-      if (act === 'notesfrommeet') return notesFromMeeting(S.meet);
-      if (act === 'delmeet') {
-        const m = S.meet, tell = () => window.dispatchEvent(new CustomEvent('aera:meetings-changed'));
-        const send = () => fetch('/portal/api/meetings', { method: 'DELETE', keepalive: true, credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: m.id }) });
-        AeraShell.remove({ id: m.id, name: m.title,
-          run: async () => { const r = await send(); if (!r.ok) throw new Error('Could not delete'); tell(); },
-          back: failed => { S.meetings.push(m); tell(); renderFilter(); if (S.view === 'list') renderMain(); toast(failed ? `Couldn’t delete ${m.title}` : `${m.title} is back`); } });
-        S.meetings = S.meetings.filter(x => x.id !== m.id); S.meet = null; S.view = 'list'; tell(); return renderMain();
-      }
-      if (act === 'cancel') { S.view = 'list'; S.call = null; S.sel = null; return renderMain(); }
+      if (act === 'new') return renderNew();
+      if (act === 'addto') { const m = P.meetings().find(x => x.id === b.dataset.id); return m && renderNew(preFrom(m)); }
+      if (act === 'cancel' || act === 'canceledit') return P.back();
       if (act === 'access') return renderAccess();
+      if (act === 'apart') { const c = S.call; setCall((await api(`${API}/${c.id}`, 'PUT', { meetingId: 'none' })).call); toast('It has its own line in the list now'); return P.open(c.id, 'notes'); }
       if (act === 'edit') return renderEdit();
-      if (act === 'canceledit') return renderCall();
       if (act === 'delete') {
         const c = S.call, row = S.calls.find(x => x.id === c.id), at = S.calls.indexOf(row);
-        AeraShell.remove({ id: c.id, name: c.title,
+        AeraShell.remove({ id: c.id, name: `Recording of ${c.title}`,
           run: () => api(`${API}/${c.id}`, 'DELETE'),
-          back: failed => { if (row && !S.calls.includes(row)) S.calls.splice(at, 0, row); renderFilter(); if (S.view === 'list') renderMain(); toast(failed ? `Couldn’t delete ${c.title}` : `${c.title} is back`); } });
-        S.calls = S.calls.filter(x => x.id !== c.id); S.call = null; S.sel = null; S.view = 'list'; renderFilter(); return renderMain();
+          back: failed => { if (row && !S.calls.includes(row)) S.calls.splice(at, 0, row); P.loaded(); toast(failed ? `Couldn’t delete ${c.title}` : `${c.title} is back`); } });
+        S.calls = S.calls.filter(x => x.id !== c.id); S.call = null; S.sel = null; return P.removed();
       }
       if (act === 'play') {
         b.disabled = true; b.textContent = 'Loading…';
-        const f = await getRecording(S.call.id); busy(''); S.audioUrl = URL.createObjectURL(f); return renderCall();
+        const id = S.call.id, f = await getRecording(id); busy(''); if (S.sel !== id) return; S.audioUrl = URL.createObjectURL(f); return renderCall();
       }
       if (act === 'transcribe') { const id = S.call.id; b.disabled = true; try { const f = await getRecording(id); await transcribe(f, id); await analyse(id); } finally { busy(''); } return renderCall(); }
       if (act === 'analyse') {
         if (S.call.notes && S.call.notes.at && !confirm('Make the notes again from the transcript? Actions already ticked off or added to the Week are kept; the rest are replaced.')) return;
         b.disabled = true; try { await analyse(S.call.id); } finally { busy(''); } return renderCall();
       }
-      if (act === 'handnotes') { const d = await api(`${API}/${S.call.id}`, 'PUT', { notes: { summary: '' } }); setCall(d.call); S.tab = 'notes'; return renderCall(); }
+      if (act === 'handnotes') { const d = await api(`${API}/${S.call.id}`, 'PUT', { notes: { summary: '' } }); setCall(d.call); return P.open(d.call.id, 'notes'); }
       if (act === 'alltasks') { const n = readNotes(); return makeTasks(n.actions.filter(taskable).map(a => a.id)); }
       if (act === 'copytranscript') {
         const text = S.call.transcript.segments.map(s => `[${mmss(s.s)}] ${speakerName(s.sp)}: ${s.t}`).join('\n');
@@ -671,7 +535,7 @@
       }
       if (act === 'copyemail') { await navigator.clipboard.writeText(`Subject: ${$('cn-esub').value}\n\n${$('cn-ebody').value}`); return toast('Email copied'); }
       if (act === 'redraft') {
-        b.disabled = true; busy('Redrafting the email…');
+        b.disabled = true; busy('Redrafting the email…', S.call.id);
         try { const d = await api(`${API}/${S.call.id}/email`, 'POST', { extra: $('cn-extra').value }); setCall(d.call); } finally { busy(''); }
         return renderCall();
       }
@@ -684,8 +548,10 @@
         setCall((await api(`${API}/${S.call.id}/audio`, 'DELETE')).call); if (S.audioUrl) { URL.revokeObjectURL(S.audioUrl); S.audioUrl = null; } toast('Recording deleted'); return renderCall();
       }
     } catch (err) { busy(''); toast(err.message); if (S.call) renderCall(); }
-  });
+  }
 
+  function wire() {
+  root.addEventListener('click', onClick);
   root.addEventListener('change', async e => {
     const t = e.target;
     if (t.id === 'cn-file2' && t.files[0]) return process(t.files[0]);
@@ -701,7 +567,7 @@
   });
   root.addEventListener('submit', async e => {
     const f = e.target;
-    if (f.id === 'cn-sched') { e.preventDefault(); return saveSchedule(); }
+    if (f.id !== 'mtform') e.preventDefault();   // nothing here ever leaves the page
     if (f.id === 'cn-email') {
       e.preventDefault();
       try { setCall((await api(`${API}/${S.call.id}`, 'PUT', { email: { subject: $('cn-esub').value, body: $('cn-ebody').value } })).call); toast('Saved'); } catch (err) { toast(err.message); }
@@ -721,14 +587,9 @@
   });
   window.addEventListener('beforeunload', e => { if (S.busy) { e.preventDefault(); e.returnValue = ''; } });
 
-  function init() { if (S.started) return; S.started = true; load(); }
-  // From the Meetings tab: open a call's notes, or schedule/notes views.
-  window.addEventListener('aera:open-call', e => {
-    document.querySelector('nav.tabs [data-tab="calls"]')?.click();
-    const id = e.detail; if (!id) return;
-    if (S.me) openCall(id); else { S.sel = id; init(); }
-  });
-  window.addEventListener('aera:calls-refresh-meetings', async () => { if (S.me) { await loadMeetings(); renderList(); } });
-  document.querySelector('nav.tabs [data-tab="calls"]')?.addEventListener('click', init);
-  if (!root.hidden || location.hash === '#calls') init();
+  }
+
+  function start(p) { P = p; root = p.root; wire(); }
+  return { start, load: () => S.started || (S.started = load()), get ready() { return S.loaded; }, get me() { return S.me; }, all: () => S.calls, get results() { return S.results; },
+    recs, loose, twin, meetingOf, search, hits, state, prompt, show, flush, linkOptions, pickLink };
 })();

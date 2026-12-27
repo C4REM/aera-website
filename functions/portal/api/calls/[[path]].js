@@ -22,9 +22,12 @@
      POST   /calls/:id/transcribe     -> one piece of audio -> speaker-labelled segments
      POST   /calls/:id/analyse        -> summary, points, decisions, actions, deadlines, email
      POST   /calls/:id/email          -> redraft the follow-up email
-     POST   /calls/:id/tasks          -> turn actions into Week planner tasks
-   Scheduled calls live in the Meetings list (kind 'call', see meetings.js);
-   a call made from one carries meetingId and sets that meeting's callId.
+     POST   /calls/:id/tasks          -> turn actions into Week planner tasks, or with
+                                         { meetingId } into to-dos on that meeting
+   The meeting itself lives in the Meetings list, which the whole team can see
+   (meetings.js). A recording points at its meeting with meetingId: '' lets the
+   page match it by day and name, 'none' keeps it on its own. Nothing is written
+   on the meeting, so nobody can tell a recording exists unless they can open it.
 
    Cloudflare settings it uses (Pages -> Settings -> Variables and bindings):
      PORTAL_KV                 already bound
@@ -38,6 +41,8 @@
 
 import { status as gptStatus, addSpend, cost, VOICE } from '../gpt.js';
 import { onRequest as rosterApi } from '../roster.js';
+import { changeActions } from '../../../_lib/actions.js';
+import { findMeeting } from '../../../_lib/meetings.js';
 import { readAccess, saveAccess, team, ownerId } from '../../../_lib/people.js';
 
 const PART_MAX = 20 * 1024 * 1024;   // per stored piece (KV values cap at 25 MiB)
@@ -59,18 +64,6 @@ async function getJSON(kv, k, fb) { const r = await kv.get(k); if (!r) return fb
 
 const canSee = (call, me) => me.admin || call.createdBy === me.id || (call.team || []).includes(me.id);
 const canManage = (call, me) => me.admin || call.createdBy === me.id;
-
-/* ---------------- scheduled calls (kept in the Meetings list) ---------------- */
-/* Point a meeting at its Call Notes record (or clear it with ''). Only the id
-   crosses over: nothing private from the call goes into the Meetings tab. */
-async function linkMeeting(kv, meetingId, callId) {
-  if (!meetingId) return;
-  const list = await getJSON(kv, 'meetings', []);
-  const m = Array.isArray(list) && list.find(x => x.id === meetingId);
-  if (!m || (m.callId || '') === callId) return;
-  m.callId = callId; m.updated = new Date().toISOString();
-  await kv.put('meetings', JSON.stringify(list));
-}
 
 /* ---------------- storage ---------------- */
 const indexOf = kv => getJSON(kv, 'calls:index', []);
@@ -280,10 +273,29 @@ async function handleTranscribe(request, env, c) {
   return json({ segments: segs, seconds: secs, model, cost: +usd.toFixed(4) });
 }
 
+/* Actions from a recording that has a meeting go on that meeting's to-dos, so
+   there's one list to work from. Only the words, who and when cross over. */
+async function giveOut(kv, c, me, meetingId, ids) {
+  const list = await getJSON(kv, 'meetings', []), i = findMeeting(list, meetingId);
+  if (i < 0) return json({ error: 'That meeting has gone.' }, 404);
+  const m = list[i], actions = ((c.notes && c.notes.actions) || []).filter(a => ids.includes(a.id) && !a.taskId);
+  if (!actions.length) return json({ error: 'Nothing to add: those are already on the to-dos.' }, 400);
+  if ((m.actions || []).length + actions.length > 50) return json({ error: 'That’s more to-dos than one meeting can hold.' }, 400);
+  m.actions = await changeActions(kv, m, actions.map(a => ({ id: a.id, text: a.text, owner: str(a.owner, 40), due: a.due, done: a.done })));
+  m.updated = new Date().toISOString();
+  await kv.put('meetings', JSON.stringify(list));
+  actions.forEach(a => { a.taskId = 'todo:' + a.id; a.taskAt = a.due || ''; a.taskFor = ''; });
+  c.meetingId = m.id;
+  logAccess(c, me, `put ${actions.length} on the to-dos`);
+  await saveCall(kv, c);
+  return json({ made: actions.map(a => a.id), skipped: [], call: c, actions: m.actions });
+}
+
 async function handleTasks(request, env, kv, c, me) {
   let b; try { b = await request.json(); } catch { return json({ error: 'Bad request' }, 400); }
   const ids = Array.isArray(b.actionIds) ? b.actionIds.map(x => str(x, 40)) : [];
   const people = await team(env);
+  if (b.meetingId) return giveOut(kv, c, me, str(b.meetingId, 60), ids);
   const memberFor = name => people.find(p => low(p.name) === low(name)) || people.find(p => first(p.name) && first(p.name) === first(name));
   const actions = ((c.notes && c.notes.actions) || []).filter(a => ids.includes(a.id) && !a.taskId);
   if (!actions.length) return json({ error: 'Nothing to add: those actions are already tasks.' }, 400);
@@ -339,7 +351,6 @@ export async function onRequest({ request, env, params, data }) {
       };
       logAccess(c, me, 'created');
       await saveCall(kv, c);
-      await linkMeeting(kv, c.meetingId, c.id);
       return json({ call: c });
     }
     return json({ error: 'Not supported' }, 405);
@@ -379,7 +390,6 @@ export async function onRequest({ request, env, params, data }) {
     if (method === 'DELETE') {
       if (!canManage(c, me)) return json({ error: 'Only the person who added the call, or an admin, can delete it.' }, 403);
       await deleteAudio(env, c);
-      await linkMeeting(kv, c.meetingId, '');
       await kv.delete('call:' + c.id);
       await kv.put('calls:index', JSON.stringify((await indexOf(kv)).filter(x => x.id !== c.id)));
       return json({ ok: true });
@@ -390,6 +400,7 @@ export async function onRequest({ request, env, params, data }) {
       if (b.title !== undefined) c.title = str(b.title, 100) || c.title;
       if (b.date !== undefined && isDate(b.date)) c.date = b.date;
       if (b.link !== undefined) c.link = cleanLink(b.link);
+      if (b.meetingId !== undefined) c.meetingId = str(b.meetingId, 60);
       if (b.team !== undefined) {
         if (!canManage(c, me)) return json({ error: 'Only the person who added the call, or an admin, can change who sees it.' }, 403);
         const t = cleanList(b.team, 20, 40).filter(x => people.some(p => p.id === x));

@@ -24,7 +24,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/portal/shell.css?v=20261223a">
 <link rel="stylesheet" href="/portal/portal.css?v=20261226a">
-<script src="/portal/shell.js?v=20261227a"></script>
+<script src="/portal/shell.js?v=20261227b"></script>
 <script src="/portal/leadscore.js?v=20261226a"></script>
 <link rel="stylesheet" href="/portal/events.css?v=20261223a">
 <script src="/portal/events.js?v=20261223a"></script>
@@ -34,8 +34,8 @@
 <script src="/portal/todos.js?v=20261223a"></script>
 <link rel="stylesheet" href="/portal/resources.css?v=20261223a">
 <script defer src="/portal/resources.js?v=20261223a"></script>
-<link rel="stylesheet" href="/portal/calls.css?v=20261223a">
-<script defer src="/portal/calls.js?v=20261223a"></script>
+<link rel="stylesheet" href="/portal/calls.css?v=20261227a">
+<script src="/portal/calls.js?v=20261227a"></script>
 <link rel="stylesheet" href="/portal/private.css?v=20261223a">
 <script defer src="/portal/private.js?v=20261223a"></script>
 <link rel="stylesheet" href="/portal/me.css?v=20261223a">
@@ -45,7 +45,7 @@
 <link rel="stylesheet" href="/portal/now.css?v=20261223a">
 <script defer src="/portal/now.js?v=20261223a"></script>
 <link rel="stylesheet" href="/portal/north.css?v=20261223a">
-<script defer src="/portal/north.js?v=20261227a"></script>
+<script defer src="/portal/north.js?v=20261227b"></script>
 </head>
 <body>
 <script src="/assets/js/backdrop.js?v=20261223a"></script>
@@ -219,25 +219,22 @@ if (AeraShell.me && AeraShell.me.owner) document.documentElement.classList.add('
     <div id="ev-list"><p class="quiet">Loading…</p></div>
   </section>
 
-  <!-- ============================== MEETINGS =============================== -->
+  <!-- ========================= MEETINGS AND CALLS ========================== -->
   <section id="meetings" data-screen hidden>
-    <div class="pagehead"><h2>Meetings</h2><button type="button" class="btn sm" id="newmeetingbtn">Add a meeting</button></div>
+    <div class="pagehead"><h2>Meetings and calls</h2><div class="mt-acts"><button type="button" class="btn ghost sm" data-cn="new" id="mt-newrec" hidden>Add a recording</button><button type="button" class="btn sm" id="newmeetingbtn">Add a meeting or call</button></div></div>
     <div id="mtbanner" hidden class="banner"></div>
+    <div class="cn-tools" id="mttools" hidden>
+      <div class="cn-search"><label class="cn-sr" for="mt-q">Search meetings, notes and transcripts</label><input id="mt-q" type="search" placeholder="Search meetings, notes and transcripts"></div>
+      <select id="mt-filter" aria-label="Show meetings with"><option value="">Everyone</option></select>
+      <button class="linkbtn" type="button" data-cn="access" id="mt-access" hidden>Who’s an admin</button>
+    </div>
     <div class="mt-layout">
       <div class="mt-list" id="mtlist"></div>
       <div id="mtdoc"><div class="empty">Loading…</div></div>
     </div>
   </section>
 
-
   <!-- ================================ MONEY ================================ -->
-  <section id="calls" data-screen hidden>
-    <div class="pagehead"><h2>Calls</h2></div>
-    <p class="lede">Upload a recording to get a transcript, notes, actions and a follow-up email. Only the people on a call can open it.</p>
-    <div class="cn-tools"></div>
-    <div class="cn-body"><div class="empty">Loading…</div></div>
-  </section>
-
   <section id="money" data-screen hidden>
     <div class="pagehead"><h2>Money</h2>
       <div class="seg" id="mn-range">
@@ -777,6 +774,7 @@ if (AeraShell.me && AeraShell.me.owner) document.documentElement.classList.add('
     document.querySelectorAll('section[data-screen]').forEach(x => { x.hidden = x.id !== id; });
     AeraShell.current(id);
     if (id === 'week' && ready) openWeek();
+    if (id === 'meetings') AeraCalls.load();
   }
   // Only when the Week opens, not every time it redraws after a change.
   function openWeek(){ const w = $('week'); w.classList.remove('opening'); void w.offsetWidth; w.classList.add('opening'); clearTimeout(openWeek.t); openWeek.t = setTimeout(() => w.classList.remove('opening'), 2000); }
@@ -796,7 +794,8 @@ if (AeraShell.me && AeraShell.me.owner) document.documentElement.classList.add('
     if (k === 'add'){ history.replaceState(null, '', jp ? '#job=' + encodeURIComponent(jp.id) : '#' + screen); return openQuick(); }
     if (k === 'job'){ if (!jp || jp.id !== v) openJob(v); return; }
     if (jp && !closeJob()){ history.replaceState(null, '', '#job=' + encodeURIComponent(jp.id)); return; }
-    if (k === 'meeting') return history.replaceState(null, '', '#meetings'), void window.dispatchEvent(new CustomEvent('aera:open-meeting', { detail: v }));
+    if (k === 'meeting') return history.replaceState(null, '', '#meetings'), void openMeeting(v);
+    if (k === 'calls' || k === 'new-recording'){ history.replaceState(null, '', '#meetings'); showScreen('meetings'); if (k === 'new-recording') AeraCalls.load().then(() => AeraCalls.me ? $('mt-newrec').click() : toast('Sign in as yourself to add a recording')); return; }   // Calls was its own screen until Dec 2026
     if (k === 'me' && v){ if (screen !== 'me') showScreen('me'); return; }   // today.js picks the part
     if (k === 'new-job'){ tabFor('jobs').click(); if (!form.classList.contains('open')) nj.click(); return; }
     if (k === 'event' || k === 'new-event'){ history.replaceState(null, '', '#events'); if (screen !== 'events') tabFor('events').click(); return eventsStart.then(() => k === 'event' ? AeraEvents.show(v) : AeraEvents.isNew()); }
@@ -2122,19 +2121,42 @@ if (AeraShell.me && AeraShell.me.owner) document.documentElement.classList.add('
   };
   const teamNames = () => (members || []).map(m => m.name).filter(Boolean);
 
-  function renderMtList(){
-    const el = $('mtlist');
-    if (!meetings.length){ el.innerHTML = ''; return; }
-    el.innerHTML = meetings.map(m => {
-      const d = mtDate(m.date);
-      const all = (m.actions || []).length, open = AeraTodos.left(m);
-      return `<button class="mt-item" data-mt="${esc(m.id)}" aria-current="${m.id === mtSel}">
-        <span class="d">${esc(d.day)}<small>${esc(d.mon)}</small></span>
-        <span><span class="t" style="display:block">${esc(m.title)}</span>
-        <span class="s">${m.kind === 'call' ? 'Call' + (m.withName ? ' with ' + esc(m.withName) : '') + ', ' : ''}${open ? `${open} to do` : all ? 'All done' : esc(m.status)}</span>${all ? `<i class="g" style="--p:${(all - open) / all}"></i>` : ''}</span>
-      </button>`;
-    }).join('');
+  /* The list is every meeting, and any recording that isn't from one of them
+     (only the people it's shared with get those: see portal/calls.js). mtSel is
+     a meeting's id or 'rec:' and a recording's. */
+  let mtTab = 'minutes', mtRec = '', mtForm = false, mtQ = '', mtWith = '';
+  const recId = () => String(mtSel || '').startsWith('rec:') ? mtSel.slice(4) : '';
+  const callOf = c => ({ key: 'rec:' + c.id, date: c.date, time: '', title: c.title, who: (c.link || {}).name || '', c });
+  function mtRows(){
+    const q = low(mtQ).trim(), found = new Set((AeraCalls.results || []).map(x => x.id));
+    return [...meetings.map(m => ({ key: m.id, date: m.date, time: m.time || '', title: m.title, who: m.withName || '', m, recs: AeraCalls.recs(m) })), ...AeraCalls.loose().map(callOf)]
+      .filter(x => !mtWith || low(x.who) === mtWith || (x.recs || []).some(c => low((c.link || {}).name) === mtWith))
+      .filter(x => !q || [x.title, x.who, ...(x.m ? [x.m.attendees, x.m.decisions, ...(x.m.agenda || []).flatMap(a => [a.title, a.notes]), ...(x.m.actions || []).map(a => a.text)] : [])].some(t => low(t).includes(q))
+        || (x.recs || [x.c]).some(c => found.has(c.id)));
   }
+  function renderMtList(){
+    const el = $('mtlist'), t = todayIso(), rows = mtRows(), some = meetings.length || AeraCalls.all().length;
+    $('mttools').hidden = !some; $('mt-newrec').hidden = !AeraCalls.me; $('mt-access').hidden = !(AeraCalls.me && AeraCalls.me.admin);
+    const names = new Map([...meetings.map(m => m.withName), ...AeraCalls.all().map(c => (c.link || {}).name)].filter(Boolean).map(n => [low(n), n]));
+    $('mt-filter').hidden = !names.size;
+    $('mt-filter').innerHTML = '<option value="">Everyone</option>' + [...names].sort((a, b) => a[1].localeCompare(b[1])).map(([k, n]) => `<option value="${esc(k)}"${k === mtWith ? ' selected' : ''}>${esc(n)}</option>`).join('');
+    const row = x => {
+      const d = mtDate(x.date), m = x.m, all = m ? (m.actions || []).length : 0, open = m ? AeraTodos.left(m) : 0, rec = m ? x.recs[0] : x.c, next = !x.date || x.date >= t;
+      const sub = [next && x.time ? T(x.date, x.time, m.tz) : '', x.who ? (m && m.kind === 'call' ? 'call with ' : 'with ') + x.who : m && m.kind === 'call' ? 'call' : '',
+        open ? `${open} to do` : all ? 'all done' : '', rec ? AeraCalls.state(rec) : ''].filter(Boolean).join(', ') || (m ? m.status : '');
+      return `<button class="mt-item" data-mt="${esc(x.key)}" aria-current="${x.key === mtSel}">
+        <span class="d">${esc(d.day)}<small>${esc(d.mon)}</small></span>
+        <span><span class="t" style="display:block">${esc(x.title)}</span>
+        <span class="s">${esc(sub.charAt(0).toUpperCase() + sub.slice(1))}</span>${all ? `<i class="g" style="--p:${(all - open) / all}"></i>` : ''}${mtQ ? (m ? x.recs : [x.c]).map(c => AeraCalls.hits(c, mtQ)).join('') : ''}</span>
+      </button>`;
+    };
+    const at = x => (x.date || '9') + (x.time || ''), up = rows.filter(x => !x.date || x.date >= t).sort((a, b) => at(a).localeCompare(at(b))), past = rows.filter(x => x.date && x.date < t).sort((a, b) => at(b).localeCompare(at(a)));
+    el.innerHTML = (up.length ? '<div class="cn-lh">Coming up</div>' + up.map(row).join('') : '') + (past.length ? '<div class="cn-lh">Past</div>' + past.map(row).join('') : '')
+      || (some ? `<div class="cn-none">${mtQ ? `Nothing mentions “${esc(mtQ)}”.` : 'Nothing with them yet.'}</div>` : '');
+  }
+  let mtQT;
+  $('mt-q').addEventListener('input', e => { mtQ = e.target.value.trim(); renderMtList(); clearTimeout(mtQT); mtQT = setTimeout(async () => { const q = mtQ; await AeraCalls.search(q); if (q === mtQ) renderMtList(); }, 250); });
+  $('mt-filter').addEventListener('change', e => { mtWith = e.target.value; renderMtList(); });
 
   // Agenda notes: one point per line. A point ticked off in the minutes is
   // stored with a leading "✓ " so it survives editing as plain text.
@@ -2209,15 +2231,30 @@ if (AeraShell.me && AeraShell.me.owner) document.documentElement.classList.add('
       </div>` : ''}</div>`;
   }
 
+  const MT_TABS = [['minutes', 'Minutes and to-dos'], ['notes', 'Call notes'], ['transcript', 'Transcript'], ['email', 'Follow-up email'], ['privacy', 'Who can see it']];
+  const mtTabs = (rec, from = 0) => `<nav class="jp-tabs mt-tabs" role="tablist" aria-label="Parts of this meeting">${MT_TABS.slice(from).map(([k, l]) => `<button role="tab" type="button" data-mttab="${k}" aria-selected="${mtTab === k}">${l}</button>`).join('')}</nav>`;
   function renderMtDoc(){
     const box = $('mtdoc');
+    AeraCalls.flush();
+    if (mtForm) return;   // adding or editing a recording (portal/calls.js)
     if (mtEditing){ renderMtForm(); return; }
     if (mtTodo){ renderTodoPanel(); return; }
-    const m = meetings.find(x => x.id === mtSel);
-    if (!m){
-      box.innerHTML = '<div class="empty">No meetings yet. Start one with “+ New meeting”.</div>';
+    const lone = recId() && AeraCalls.all().find(c => c.id === recId());
+    if (lone){
+      if (mtTab === 'minutes') mtTab = 'notes';
+      const mine = AeraCalls.me.admin || lone.createdBy === AeraCalls.me.id;
+      box.innerHTML = `<article class="mt-doc"><div class="mt-head"><div><h4>${esc(lone.title)}</h4><div class="mt-when">${esc([mtDate(lone.date).long, lone.link && lone.link.name ? 'with ' + lone.link.name : ''].filter(Boolean).join(', '))}</div></div>
+        <div class="mt-acts">${mine ? '<button class="btn ghost sm" data-cn="edit">Edit</button><button class="btn danger sm" data-cn="delete">Delete</button>' : ''}</div></div>${mtTabs(lone, 1)}<div id="cn-doc"></div></article>`;
+      AeraCalls.show(lone.id, mtTab, null);
       return;
     }
+    const m = meetings.find(x => x.id === mtSel);
+    if (!m){
+      box.innerHTML = '<div class="empty">Nothing here yet. Add a meeting or a call, and its agenda, notes, to-dos and recording all stay together.</div>';
+      return;
+    }
+    const mine = AeraCalls.recs(m), rec = mine.find(c => c.id === mtRec) || mine[0], twin = AeraCalls.twin(m);
+    if (!rec) mtTab = 'minutes';
     const d = mtDate(m.date);
     const when = [d.long, T(m.date, m.time, m.tz), m.location].filter(Boolean).map(esc).join(', ');
     const after = !m.date || m.date <= todayIso(), todos = '<section id="mt-todos" aria-label="To-dos"></section>';   // once it's happened, what's left comes first
@@ -2230,16 +2267,21 @@ if (AeraShell.me && AeraShell.me.owner) document.documentElement.classList.add('
         </div>
         <div class="mt-acts">
           ${m.joinUrl ? `<a class="btn sm" style="text-decoration:none" href="${esc(m.joinUrl)}" target="_blank" rel="noopener">Join call</a>` : ''}
-          ${m.callId ? `<button class="btn ghost sm" data-mtact="callnotes">Call notes</button>` : m.kind === 'call' ? `<button class="btn ghost sm" data-mtact="callnotes">In Calls</button>` : ''}
           <button class="btn ghost sm" data-mtact="todo">Share to-dos</button>
           <button class="btn ghost sm" data-mtact="copy">Copy as text</button>
           <button class="btn ghost sm" data-mtact="edit">Edit</button>
         </div>
       </div>
+      ${twin ? `<div class="cn-next"><b>Is this the same as “${esc(twin.title)}”?</b> It’s on the same day${twin.time ? ' at ' + esc(T(twin.date, twin.time, twin.tz)) : ''}. Combining keeps everything from both.<button class="btn sm" data-mtact="combine" data-with="${esc(twin.id)}">Combine them</button><button class="btn ghost sm" data-mtact="apart" data-with="${esc(twin.id)}">Keep both</button></div>` : ''}
+      ${rec ? mtTabs(rec) : ''}
+      ${mine.length > 1 && mtTab !== 'minutes' ? `<select id="mt-rec" aria-label="Which recording">${mine.map((c, i) => `<option value="${esc(c.id)}"${c === rec ? ' selected' : ''}>Recording ${i + 1}: ${esc(c.title)}</option>`).join('')}</select>` : ''}
+      ${mtTab !== 'minutes' ? '<div id="cn-doc"></div>' : `
+      ${m.kind === 'call' && !m.joinUrl && m.date >= todayIso() ? '<div class="cn-next"><b>No call link yet.</b> Add the Zoom, Meet or Teams link so everyone can join from here.<button class="btn ghost sm" data-mtact="edit">Add link</button></div>' : ''}
+      ${rec ? '' : AeraCalls.prompt(m)}
       ${after ? todos : ''}
       <dl class="mt-meta">
         ${m.withName ? `<dt>With</dt><dd>${esc(m.withName)}</dd>` : ''}
-        ${m.joinUrl ? `<dt>Call link</dt><dd><a class="mt-file" href="${esc(m.joinUrl)}" target="_blank" rel="noopener">${esc(m.joinUrl)}</a></dd>` : ''}
+        ${m.joinUrl ? `<dt>Call link</dt><dd><a class="mt-file" href="${esc(m.joinUrl)}" target="_blank" rel="noopener">${esc(m.joinUrl)}</a> <button type="button" class="linkbtn" data-copy="${esc(m.joinUrl)}">Copy</button></dd>` : ''}
         <dt>Attending</dt><dd>${splitPpl(m.attendees).length ? `<div class="mt-who">${splitPpl(m.attendees).map(n => `<span>${esc(n)}</span>`).join('')}</div>` : '<span class="mt-empty">To confirm</span>'}</dd>
       </dl>
       ${(m.links || []).length ? `<h5>Pitches &amp; files</h5><div class="mt-files">${m.links.map(l =>
@@ -2253,9 +2295,9 @@ if (AeraShell.me && AeraShell.me.owner) document.documentElement.classList.add('
       ${decisions.length ? `<ul class="mt-dec">${decisions.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`
         : '<p class="mt-empty">None recorded yet.</p>'}
       ${after ? '' : todos}
-      <p class="mt-foot">Last saved ${esc(new Date(m.updated).toLocaleString('en-GB', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' }))}</p>
+      <p class="mt-foot">Last saved ${esc(new Date(m.updated).toLocaleString('en-GB', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' }))}</p>`}
     </article>`;
-    AeraTodos.mount($('mt-todos'), m);
+    if (mtTab === 'minutes') AeraTodos.mount($('mt-todos'), m); else AeraCalls.show(rec.id, mtTab, m);
   }
 
   /* ---- edit form ---- */
@@ -2305,9 +2347,15 @@ if (AeraShell.me && AeraShell.me.owner) document.documentElement.classList.add('
 
   function renderMtForm(){
     const m = mtEditing;
+    const w = m.withKind ? { kind: m.withKind, id: m.withId, name: m.withName } : null;
     $('mtdoc').innerHTML = `<form class="mt-doc mt-form" id="mtform">
+      <div class="seg mt-kind" role="group" aria-label="What it is">${[['meeting', 'Team meeting'], ['call', 'With a client or lead']].map(([k, l]) => `<button type="button" data-kind="${k}" aria-pressed="${(m.kind === 'call' ? 'call' : 'meeting') === k}">${l}</button>`).join('')}<input type="hidden" name="kind" value="${m.kind === 'call' ? 'call' : 'meeting'}"></div>
+      <div class="grid2" id="mt-with"${m.kind === 'call' ? '' : ' hidden'}>
+        <div><label for="mt-link">With</label><select id="mt-link" name="link" data-links="${esc(JSON.stringify(w))}">${AeraCalls.linkOptions(w)}</select></div>
+        <div><label for="mt-other">Name, if they’re not in the list</label><input id="mt-other" name="other" maxlength="80" value="${esc(w ? '' : m.withName || '')}"></div>
+      </div>
       <div class="grid2">
-        <div><label>Title</label><input name="title" value="${esc(m.title)}" required></div>
+        <div><label>Title</label><input name="title" value="${esc(m.title)}" placeholder="e.g. Discovery call" required></div>
         <div><label>Status</label><select name="status">
           <option${m.status === 'Draft' ? ' selected' : ''}>Draft</option>
           <option${m.status === 'Agreed' ? ' selected' : ''}>Agreed</option></select></div>
@@ -2319,9 +2367,8 @@ if (AeraShell.me && AeraShell.me.owner) document.documentElement.classList.add('
         <div><label>Times are in</label>${zoneSel('tz', m.tz || (m.id ? (Z ? Z.HOME : '') : (Z ? Z.dev() : '')))}</div>
         <div><label>Where</label><input name="location" placeholder="Video call, studio, café…" value="${esc(m.location)}"></div>
       </div>
-      <div class="grid2">
+      <div style="margin-bottom:12px">
         <div><label>Call link</label><input name="joinUrl" type="text" inputmode="url" placeholder="https://zoom.us/j/… or meet.google.com/…" value="${esc(m.joinUrl)}"></div>
-        <div><label>Type</label><select name="kind"><option value="meeting">Team meeting</option><option value="call"${m.kind === 'call' ? ' selected' : ''}>Client or lead call (also shows under Calls)</option></select></div>
       </div>
       <label>Attending</label>
       <div class="mt-ppl">${pplOptions(m.attendees)}</div>
@@ -2338,7 +2385,7 @@ if (AeraShell.me && AeraShell.me.owner) document.documentElement.classList.add('
       <div class="mt-rep" id="mtacts">${(m.actions || []).map(actRow).join('')}
         <button type="button" class="mt-add" data-add="act">+ Add to-do</button></div>
       <div class="formfoot">
-        <button type="submit" class="btn">Save minutes</button>
+        <button type="submit" class="btn">Save</button>
         <button type="button" class="btn ghost" data-mtact="cancel">Cancel</button>
         <span style="flex:1"></span>
         ${m.id ? '<button type="button" class="btn danger sm" data-mtact="delete">Delete</button>' : ''}
@@ -2369,6 +2416,8 @@ if (AeraShell.me && AeraShell.me.owner) document.documentElement.classList.add('
     } else fd.time = '';
     fd.joinUrl = (fd.joinUrl || '').trim();
     if (fd.joinUrl && !/^https?:\/\//i.test(fd.joinUrl)) fd.joinUrl = 'https://' + fd.joinUrl;
+    const w = fd.kind === 'call' ? AeraCalls.pickLink(fd.link, fd.other.trim(), mtEditing.withKind ? { kind: mtEditing.withKind, id: mtEditing.withId, name: mtEditing.withName } : null) : { kind: '', id: '', name: '' };
+    Object.assign(fd, { withKind: w.kind, withId: w.id, withName: w.name }); delete fd.link; delete fd.other;
     fd.decisions = [...f.querySelectorAll('[data-dec]')].map(x => x.value.trim()).filter(Boolean).join('\n');
     fd.attendees = [...f.querySelectorAll('[data-person]:checked')].map(x => x.value).join(', ');
     fd.agenda = [...f.querySelectorAll('#mtag .mt-repitem')].map(r => ({
@@ -2403,6 +2452,7 @@ if (AeraShell.me && AeraShell.me.owner) document.documentElement.classList.add('
     try {
       const { meetings: list } = await api(MEET_API, 'GET');
       meetings = AeraTodos.fresh(list); mtReady = true;
+      if (mtSel && (recId() || meetings.some(m => m.id === mtSel))){ renderMeetings(); loadPlanner(); return; }
       // open the next upcoming meeting, else the most recent
       const today = todayIso();
       const upcoming = [...meetings].filter(m => m.date >= today).sort((a, b) => a.date.localeCompare(b.date))[0];
@@ -2420,48 +2470,57 @@ if (AeraShell.me && AeraShell.me.owner) document.documentElement.classList.add('
 
   async function saveMeeting(data, msg){
     const wasNew = !data.id;
-    const { meetings: list } = await api(MEET_API, wasNew ? 'POST' : 'PUT', data);
-    if (wasNew){
-      const known = new Set(meetings.map(m => m.id));
-      const fresh = list.find(m => !known.has(m.id));
-      if (fresh) mtSel = fresh.id;
-    }
+    const had = data.id && meetings.length, { meetings: list, id } = await api(MEET_API, wasNew ? 'POST' : 'PUT', data);
+    if (id) mtSel = id;   // its own, or the entry it went into if this call was already there
+    if (wasNew) mtTab = 'minutes';
+    if (wasNew ? meetings.some(m => m.id === id) : list.length < had) msg = 'That call was already here, so they’re one now';
     meetings = AeraTodos.fresh(list); toast(msg); loadPlanner();
-    window.dispatchEvent(new CustomEvent('aera:calls-refresh-meetings'));
   }
 
-  /* The Calls tab schedules client calls as meetings and links them to their
-     Call Notes, so it tells this tab when the list changes or asks it to show one. */
-  window.addEventListener('aera:meetings-changed', async () => {
-    try { meetings = AeraTodos.fresh((await api(MEET_API, 'GET')).meetings); mtReady = true; if (!meetings.some(m => m.id === mtSel)) mtSel = (meetings[0] || {}).id || null; renderMeetings(); loadPlanner(); } catch {}
-  });
-  window.addEventListener('aera:open-meeting', async e => {
-    if (!meetings.some(m => m.id === e.detail)){ try { meetings = AeraTodos.fresh((await api(MEET_API, 'GET')).meetings); mtReady = true; } catch {} }
-    mtSel = e.detail; mtEditing = null; mtTodo = null;
-    tabFor('meetings').click(); renderMeetings();
-    window.scrollTo(0, 0);
-  });
+  async function openMeeting(id){
+    const find = () => meetings.find(m => m.id === id || (m.was || []).includes(id));
+    if (!find()){ try { meetings = AeraTodos.fresh((await api(MEET_API, 'GET')).meetings); mtReady = true; } catch {} }
+    pickMt((find() || {}).id || mtSel);
+    tabFor('meetings').click(); window.scrollTo(0, 0);
+  }
+  function pickMt(key, tab = 'minutes'){ mtSel = key; mtTab = tab; mtRec = ''; mtEditing = mtTodo = null; mtForm = false; renderMeetings(); }
 
+  const NEW_MT = {
+    meeting: () => {
+      const last = meetings.filter(m => m.kind !== 'call').sort((a, b) => (b.date || '').localeCompare(a.date || ''))[0];
+      const carried = last ? (last.actions || []).filter(a => !a.done).map(a => ({ ...a, id: undefined })) : [];
+      return { kind: 'meeting', title: 'Team meeting', attendees: teamNames().join(', '), agenda: [{ title: carried.length ? 'To-dos from last meeting' : 'Updates', notes: '' }, { title: 'AOB', notes: '' }], actions: carried };
+    },
+    call: () => ({ kind: 'call', title: '', attendees: (meMember() || {}).name || '', agenda: [], actions: [] })
+  };
   $('newmeetingbtn').addEventListener('click', () => {
     mtTodo = null;
     if (!mtReady) return;
-    const last = [...meetings].sort((a, b) => (b.date || '').localeCompare(a.date || ''))[0];
-    const carried = last ? (last.actions || []).filter(a => !a.done).map(a => ({ ...a, id: undefined })) : [];
-    mtEditing = {
-      title: 'Team meeting', date: todayIso(), time: '', location: '', status: 'Draft',
-      attendees: teamNames().join(', '),
-      agenda: [{ title: carried.length ? 'To-dos from last meeting' : 'Updates', notes: '' }, { title: 'AOB', notes: '' }],
-      decisions: '', links: [], actions: carried
-    };
+    mtForm = false;
+    mtEditing = { date: todayIso(), time: '', location: '', status: 'Draft', decisions: '', links: [], ...NEW_MT.meeting() };
     renderMeetings();
   });
 
   $('mtlist').addEventListener('click', e => {
     const b = e.target.closest('[data-mt]'); if (!b) return;
-    mtSel = b.dataset.mt; mtEditing = null; mtTodo = null; renderMeetings();
+    pickMt(b.dataset.mt);
   });
 
+  $('mtdoc').addEventListener('change', e => { if (e.target.id === 'mt-rec'){ AeraCalls.flush(); mtRec = e.target.value; renderMtDoc(); } });
   $('mtdoc').addEventListener('click', async e => {
+    const tab = e.target.closest('[data-mttab]');
+    if (tab){ mtTab = tab.dataset.mttab; renderMtDoc(); const now = $('mtdoc').querySelector('.mt-tabs [aria-selected=true]'); if (now) now.focus({ preventScroll: true }); return; }
+    const kind = e.target.closest('[data-kind]');
+    if (kind && kind.getAttribute('aria-pressed') !== 'true'){
+      const f = $('mtform'), k = kind.dataset.kind;
+      if (mtEditing.id){   // changing what it is, not starting again
+        f.querySelectorAll('[data-kind]').forEach(b => b.setAttribute('aria-pressed', String(b === kind))); f.elements.kind.value = k; $('mt-with').hidden = k !== 'call'; return;
+      }
+      const keep = {}; ['date', 'time', 'tz', 'location', 'joinUrl'].forEach(n => { if (f.elements[n]) keep[n] = f.elements[n].value; });
+      const typed = f.elements.title.value.trim(), base = NEW_MT[k]();
+      mtEditing = { ...mtEditing, ...base, ...keep, ...(typed && typed !== 'Team meeting' ? { title: typed } : {}) };
+      return renderMtDoc();
+    }
     const day = e.target.closest('[data-day]');
     if (day){
       const f = $('mtform'), input = f.querySelector('input[name=date]'), box = input.closest('.dt-wrap') || input;
@@ -2507,7 +2566,15 @@ if (AeraShell.me && AeraShell.me.owner) document.documentElement.classList.add('
     const act = e.target.closest('[data-mtact]'); if (!act) return;
     const m = meetings.find(x => x.id === mtSel);
     if (act.dataset.mtact === 'todo' && m){ openTodoPanel(m); return; }
-    if (act.dataset.mtact === 'callnotes' && m){ window.dispatchEvent(new CustomEvent('aera:open-call', { detail: m.callId || '' })); return; }
+    if (['combine', 'apart'].includes(act.dataset.mtact) && m){
+      const op = act.dataset.mtact; act.disabled = true;
+      try {
+        const d = await api(MEET_API, 'POST', { op, id: m.id, with: act.dataset.with });
+        meetings = AeraTodos.fresh(d.meetings); mtSel = d.id || mtSel; renderMeetings();
+        if (op === 'combine'){ toast('They’re one now'); loadPlanner(); }
+      } catch (err) { act.disabled = false; toast(err.message || 'Couldn’t do that'); }
+      return;
+    }
     if (act.dataset.mtact === 'todo-back'){ mtTodo = null; renderMtDoc(); return; }
     if (act.dataset.mtact === 'todo-gc'){
       // Instagram can't take pre-filled text, so copy first, then open the chat to paste.
@@ -2613,11 +2680,12 @@ if (AeraShell.me && AeraShell.me.owner) document.documentElement.classList.add('
     .observe($('mtdoc'), { childList: true, subtree: true });
 
   $('mtdoc').addEventListener('submit', async e => {
+    if (e.target.id !== 'mtform') return;   // the rest are in portal/calls.js
     e.preventDefault();
     let data; try { data = readMtForm(); } catch { return; }
     if (mtEditing.id) data.id = mtEditing.id;
     const btn = e.target.querySelector('[type=submit]'); btn.disabled = true;
-    try { await saveMeeting(data, 'Minutes saved'); mtEditing = null; renderMeetings(); }
+    try { await saveMeeting(data, 'Saved'); mtEditing = null; renderMeetings(); }
     catch { toast('Save failed'); btn.disabled = false; }
   });
 
@@ -3252,7 +3320,7 @@ if (AeraShell.me && AeraShell.me.owner) document.documentElement.classList.add('
     const s = e.target.closest('[data-fusnooze]');
     if (s){ const row = s.closest('.fu'); row.classList.add('gone'); await saveJobFields(s.dataset.fusnooze, { snoozeUntil: addDays(7) }, 'Snoozed for a week'); setTimeout(renderToday, 250); return; }
     const m = e.target.closest('[data-fumeet]');
-    if (m){ mtSel = m.dataset.fumeet; mtEditing = mtTodo = null; tabFor('meetings').click(); renderMeetings(); return; }
+    if (m){ openMeeting(m.dataset.fumeet); return; }
     if (e.target.closest('[data-fuplan]')){ tabFor('plan').click(); return; }
     const g = e.target.closest('[data-fugo]'); if (g) return g.dataset.fugo === 'north' ? AeraNorth.open() : AeraShell.go(g.dataset.fugo);
     if (e.target.closest('[data-enqalerts]')){ try { await Notification.requestPermission(); } catch {} renderToday(); }
@@ -3822,9 +3890,16 @@ if (AeraShell.me && AeraShell.me.owner) document.documentElement.classList.add('
   setInterval(checkEnquiries, 45000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) checkEnquiries(); });
   // First screen: whatever the address asks for, otherwise Today. #job= opens once jobs are in.
-  const startHash = location.hash.slice(1), directTab = tabFor(startHash.split('=')[0] || (AeraShell.home !== 'week' ? AeraShell.home : ''));
+  const startHash = location.hash.slice(1), directTab = tabFor(startHash.split('=')[0].replace(/^calls$/, 'meetings') || (AeraShell.home !== 'week' ? AeraShell.home : ''));
   if (directTab) showScreen(directTab.dataset.tab);
   else if (hashJob) showScreen('jobs');
+  AeraCalls.start({ root: $('meetings'), meetings: () => meetings, members: () => members, list: renderMtList,
+    loaded: () => { if (recId() && !AeraCalls.all().some(c => 'rec:' + c.id === mtSel)) mtSel = null; if (mtReady && !mtSel && AeraCalls.all().length) mtSel = (mtRows()[0] || {}).key || null; renderMtList(); if (!mtEditing && !mtTodo) renderMtDoc(); },
+    form: () => { mtForm = true; mtEditing = mtTodo = null; if (screen !== 'meetings') showScreen('meetings'); $('mtdoc').innerHTML = '<div id="cn-doc"></div>'; },
+    back: () => { mtForm = false; renderMeetings(); },
+    open: (id, tab) => { const c = AeraCalls.all().find(x => x.id === id), m = c && AeraCalls.meetingOf(c); pickMt(m ? m.id : 'rec:' + id, tab); mtRec = id; renderMeetings(); },
+    removed: () => { mtForm = false; if (recId()) mtSel = (mtRows()[0] || {}).key || null; mtTab = 'minutes'; renderMeetings(); } });
+  if (screen === 'meetings') AeraCalls.load();
   const plannerStart = loadPlanner().then(() => { if (screen === 'week') openWeek(); }), jobsStart = loadJobs(), meetingsStart = loadMeetings(),
     eventsStart = AeraEvents.start({ api, toast, T, Z, zoneSel, parseTime, parseDate, tzHint, pplOptions, removeSoon, isMine, firstName, split: splitPpl, today: todayIso, changed: () => renderWeek() });
   AeraTodos.start({ root: $('mtdoc'), api, toast, parseDate, removeSoon, today: todayIso, iso, split: splitPpl, points: notePoints, members: () => members, me: ME, changed: () => { renderMtList(); renderToday(); } });

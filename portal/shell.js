@@ -6,7 +6,7 @@ window.AeraShell = (() => {
   'use strict';
   // [id, name, one line for the More panel, address if it isn't part of /portal/]
   const MENU = {
-    top: [['week', 'Week'], ['jobs', 'Jobs'], ['leads', 'Leads', '', '/portal/assistant/'], ['meetings', 'Meetings'], ['calls', 'Calls'], ['money', 'Money']],
+    top: [['week', 'Week'], ['jobs', 'Jobs'], ['leads', 'Leads', '', '/portal/assistant/'], ['meetings', 'Meetings'], ['money', 'Money']],
     more: [['today', 'To do', 'Everything waiting on someone'], ['events', 'Events', 'What’s on, and who’s going'], ['around', 'Team now', 'Where everyone is and what they’re on'], ['plan', 'Business plan', 'Stages, steps and goals'], ['gear', 'Kit', 'What’s booked out, and who has it'],
       ['drafts', 'Drafts', 'Captions, replies and chasers'], ['resources', 'Resources', 'Free footage, sound, fonts and tools'], ['kit', 'Brand kit', 'Colours, type and logo']]
   };
@@ -31,7 +31,7 @@ window.AeraShell = (() => {
   const isPortal = () => /^\/portal\/?(index\.html)?$/.test(location.pathname);
 
   const BAR = HOME === 'me' ? ['me', 'week', 'jobs', 'meetings'] : ME ? ['week', 'me', 'jobs', 'meetings'] : ['week', 'jobs', 'meetings', 'today'];   // phone bar, before More
-  const SHORT = { leads: 'Businesses worth contacting', calls: 'Recordings, transcripts and notes', money: 'Booked, paid and owed' };
+  const SHORT = { leads: 'Businesses worth contacting', money: 'Booked, paid and owed' };
 
   function mount(current){
     const here = isPortal();
@@ -137,7 +137,7 @@ window.AeraShell = (() => {
   let items = [], shown = [], at = 0;
   const plain = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');   // so "cafe" finds Café
   const screens = () => ALL.map(([id, name, , href]) => ({ name, kind: 'Screen', href, hash: id }));
-  const actions = [{ name: 'Add work to the Week', kind: 'Do', hash: 'add' }, { name: 'Add a job', kind: 'Do', hash: 'new-job' }, { name: 'Add an event', kind: 'Do', hash: 'new-event' }, { name: 'Add a meeting', kind: 'Do', hash: 'new-meeting' }];
+  const actions = [{ name: 'Add work to the Week', kind: 'Do', hash: 'add' }, { name: 'Add a job', kind: 'Do', hash: 'new-job' }, { name: 'Add an event', kind: 'Do', hash: 'new-event' }, { name: 'Add a meeting or call', kind: 'Do', hash: 'new-meeting' }, { name: 'Add a recording of a call', kind: 'Do', hash: 'new-recording' }];
   async function openFinder(){
     const d = document.getElementById('finder'); if (d.open) return;
     menu(false); items = [...screens(), ...actions]; document.getElementById('finder-q').value = ''; paint(); d.showModal();
