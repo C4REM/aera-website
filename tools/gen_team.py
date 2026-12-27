@@ -16,7 +16,7 @@ if 'ed-js' not in HEAD:
     HEAD = HEAD.replace('<link rel="stylesheet" href="assets/css/style.css',
                         "<script>document.documentElement.classList.add('ed-js')</script>\n<link rel=\"stylesheet\" href=\"assets/css/style.css", 1)
 SCRIPTS = '''<script src="assets/js/lenis.min.js?v=20260803h"></script>
-<script src="assets/js/main.js?v=20261207b"></script>
+<script src="assets/js/main.js?v=20261227a"></script>
 <script src="assets/js/ed-home.js?v=20261013a"></script>
 <script src="assets/js/team-cast.js?v=20261013b"></script>
 </body>

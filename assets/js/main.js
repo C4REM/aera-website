@@ -1278,7 +1278,7 @@
       label: 'Event Coverage',
       blurb: 'Fast-moving, high-energy coverage — stills and a short recap edit from the same day.',
       note: 'Actual event coverage work — motorsport & national-day events.',
-      price: '£250 – £600', team: 'Founder & lead shooter, Leeds', link: 'events.html',
+      price: 'Quoted to your brief', team: 'Founder & lead shooter, Leeds', link: 'events.html',
       images: [
         'https://images.squarespace-cdn.com/content/v1/67a046e3af281e412f15579a/13f98449-a6da-4ea8-b125-01a7d5fc40b4/IMG_1199.jpg',
         'https://images.squarespace-cdn.com/content/v1/67a046e3af281e412f15579a/d68650ca-1652-44b5-823e-c43abab0b7e2/Lando+Photo.png',
@@ -1290,7 +1290,7 @@
       label: 'Brand & Social Content',
       blurb: 'A rolling set of stills, reels and design — enough to keep the feed looking considered every week.',
       note: 'Actual content work for clients.',
-      price: '£300 – £500 / month', team: 'Founder & lead creator, Leeds', link: 'social-media.html',
+      price: 'Quoted to your brief', team: 'Founder & lead creator, Leeds', link: 'social-media.html',
       images: [
         'https://cdn.myportfolio.com/306f0dec-b99e-4a9e-a71a-768e23a6c7b5/ed70cf90-e328-4776-89fd-46977ef3a5aa_rw_1920.jpg?h=162659f3d53d5c4ad79c5a90cb17ccff',
         'https://cdn.myportfolio.com/306f0dec-b99e-4a9e-a71a-768e23a6c7b5/67247d16-4c5c-40cc-872b-a7f78d1ba2f0_rw_1920.png?h=48d6a1fd58afd8bc017287356cf60906',
@@ -1302,7 +1302,7 @@
       label: 'Portrait & Personal',
       blurb: 'A relaxed, considered session — headshots, portraits or a personal shoot done properly.',
       note: 'Actual photography work from Jack’s portfolio.',
-      price: '£120 – £250', team: 'Founder & lead shooter, Leeds', link: 'brand-commercial.html',
+      price: 'Quoted to your brief', team: 'Founder & lead shooter, Leeds', link: 'brand-commercial.html',
       images: [
         'https://images.squarespace-cdn.com/content/v1/67a046e3af281e412f15579a/717cb03f-faa2-4ff3-bb24-2a59f2af0aad/IMG_6821.jpg',
         'https://images.squarespace-cdn.com/content/v1/67a046e3af281e412f15579a/db5c3ac4-da30-40e7-84a7-28a43271390b/IMG_0831.jpg',
@@ -1348,14 +1348,14 @@
 
   function matchResultHtml(d, rawInput){
     const subject = encodeURIComponent(`Aera enquiry — ${d.label}`);
-    const body = encodeURIComponent(`Hi Jack,\n\nI used "Tell Aera what you need" and described my project as:\n"${rawInput || d.label}"\n\nMatched category: ${d.label}\nEstimated range shown: ${d.price}\n\nHere's a bit more detail on what I need:\n`);
+    const body = encodeURIComponent(`Hi Jack,\n\nI used "Tell Aera what you need" and described my project as:\n"${rawInput || d.label}"\n\nMatched category: ${d.label}\n\nHere's a bit more detail on what I need:\n`);
     return `
       <span class="fr-eyebrow">Matched to</span>
       <h4>${d.label}</h4>
       <p>${d.blurb}</p>
       <div class="chat-grid">${d.images.map(src => `<img src="${src}" loading="lazy" alt="Aera portfolio example — ${d.label}">`).join('')}</div>
       <div class="chat-meta">
-        <div><div class="lbl">Estimated price</div><div class="val">${d.price}</div></div>
+        <div><div class="lbl">Price</div><div class="val">${d.price}</div></div>
         <div><div class="lbl">Who you'd work with</div><div class="val">Jack Careem</div></div>
       </div>
       <div class="chat-actions">

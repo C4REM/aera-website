@@ -123,7 +123,7 @@ def chrome_bottom():
 </footer>
 
 <script src="assets/js/lenis.min.js?v=20260803h"></script>
-<script src="assets/js/main.js?v=20261207b"></script>
+<script src="assets/js/main.js?v=20261227a"></script>
 <script src="assets/js/ed-home.js?v=20261012a"></script>
 <script src="assets/js/ed-services.js?v={JS_V}"></script>
 </body>
@@ -329,8 +329,8 @@ def social():
 ''' + rates(
         '<span class="ed-line"><span>Rates while</span></span><span class="ed-line"><span><em>we&rsquo;re new at this.</em></span></span>',
         'Start with one shoot to see if it&rsquo;s useful, or go straight to a monthly arrangement if you already know it will be. No minimum contract either way.',
-        [('Starter content set', 'One shoot, no commitment. Hero stills and two or three reels.', 'from &pound;300'),
-         ('Monthly partner', 'A shoot day every month with the content calendar included. Pause or stop whenever.', '&pound;300 to &pound;500 a month'),
+        [('Starter content set', 'One shoot, no commitment. Hero stills and two or three reels.', 'Quoted'),
+         ('Monthly partner', 'A shoot day every month with the content calendar included. Pause or stop whenever.', 'Quoted'),
          ('Full management', 'Content, posting and strategy, quoted to your platforms and what you want from them.', 'Quoted')]
     ) + faq('Good to know', 'before you email.', [
         ('Do you post on our behalf or just create content?', 'Either. Content-only hands everything back for you to post. Full management means we post and schedule it too, so you can stop thinking about it.'),
@@ -444,9 +444,9 @@ def events():
 ''' + rates(
         '<span class="ed-line"><span>Priced to</span></span><span class="ed-line"><span><em>the night.</em></span></span>',
         'Priced to the size of the event, not a flat rate that punishes small ones. You&rsquo;ll get a final number once we know the brief.',
-        [('Half day', 'Up to four hours on site, an edited stills gallery, and a 48-hour turnaround if you need it.', 'from &pound;250'),
-         ('Full day', 'A full day on site, stills and a short recap edit, delivered the same week.', 'from &pound;450'),
-         ('Multi-day or festival', 'Coverage across several days, with the scope and team size built around it.', 'from &pound;600')],
+        [('Half day', 'Up to four hours on site, an edited stills gallery, and a 48-hour turnaround if you need it.', 'Quoted'),
+         ('Full day', 'A full day on site, stills and a short recap edit, delivered the same week.', 'Quoted'),
+         ('Multi-day or festival', 'Coverage across several days, with the scope and team size built around it.', 'Quoted')],
         'Running a uni society or charity event on basically no budget? Ask anyway. We were a uni society two minutes ago too.'
     ) + faq('Good to know', 'before the night.', [
         ('How quickly do we get photos back?', 'Same week as standard. If it&rsquo;s time-sensitive, like press or a launch, say so and we&rsquo;ll move faster.'),
@@ -578,8 +578,8 @@ def brand():
 ''' + rates(
         '<span class="ed-line"><span>Rates before</span></span><span class="ed-line"><span><em>we know better.</em></span></span>',
         'Priced so trying us once doesn&rsquo;t feel like a commitment. Full usage rights come with every image, with no re-licensing later.',
-        [('Portrait or product session', 'One location, up to two hours, 10 to 15 edited images. Good for headshots or a small range.', 'from &pound;150'),
-         ('Content day', 'Half a day on site, 20 to 30 edited images, hero stills and a short reel.', 'from &pound;250'),
+        [('Portrait or product session', 'One location, up to two hours, 10 to 15 edited images. Good for headshots or a small range.', 'Quoted'),
+         ('Content day', 'Half a day on site, 20 to 30 edited images, hero stills and a short reel.', 'Quoted'),
          ('Ongoing commercial partner', 'Recurring product or campaign shoots, quoted to your catalogue and schedule.', 'Quoted')]
     ) + faq('Good to know', 'before the shoot.', [
         ('What&rsquo;s included in a content day?', 'Half a day on site covering hero stills, product or interior shots and a short reel. Usually 20 to 30 edited images, not two hundred near-duplicates.'),
