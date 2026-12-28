@@ -9,7 +9,7 @@ replaces everything from <body> to </html>.
 import re, pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-CSS_V = '20261228b'
+CSS_V = '20261228c'
 JS_V = '20261013b'
 
 SQ = 'https://images.squarespace-cdn.com/content/v1/67a046e3af281e412f15579a/'
@@ -251,7 +251,7 @@ def social():
         <span class="ed-line"><span>A feed people</span></span>
         <span class="ed-line"><span><em>stop on.</em></span></span>
       </h1>
-      <p class="sv-lede" data-ed="fade">For brands that want a feed people stop scrolling for, instead of one that quietly dies every March. We plan the month around what your business is trying to do, then pick up the cameras.</p>
+      <p class="sv-lede" data-ed="fade">For brands that want a feed with some life in it, instead of one that quietly dies every March. We plan the month around what your business is trying to do, then pick up the cameras.</p>
       <div class="sv-acts" data-ed="fade">
         <a class="ed-link" href="#contact">Start a conversation</a>
         <a class="ed-link" href="#working-together">Ways of working</a>

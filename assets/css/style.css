@@ -299,7 +299,7 @@ header.hero .vf-title.in .vf-t2 em{transform:none}
   .vf-sc{font-size:9.5px}
   .vf-edge{font-size:9.5px;letter-spacing:.18em}
   /* two lines, so it keeps clear of Start a project */
-  .vf-edge-l{line-height:1.8}
+  .vf-edge-l{line-height:1.8;text-align:left}
   .vf-edge-l .nowrap{display:block}
   .vf-scroll{display:none}
   .vf-quote{height:auto;min-height:100svh}
