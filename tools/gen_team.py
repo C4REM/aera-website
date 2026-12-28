@@ -10,13 +10,13 @@ _cut = min(i for i in (src.find('<header class="page-hero">'), src.find('<!-- TE
 HEAD = src[:_cut]
 HEAD = re.sub(r'<link href="https://fonts.googleapis.com/css2\?family=Oswald[^>]*>\n', '', HEAD)
 FOOT = src[src.index('<footer>'):src.index('</footer>') + len('</footer>')]
-CSSV = '20261208a'
+CSSV = '20261228d'
 HEAD = re.sub(r'style\.css\?v=[0-9a-z]+', 'style.css?v=' + CSSV, HEAD)
 if 'ed-js' not in HEAD:
     HEAD = HEAD.replace('<link rel="stylesheet" href="assets/css/style.css',
                         "<script>document.documentElement.classList.add('ed-js')</script>\n<link rel=\"stylesheet\" href=\"assets/css/style.css", 1)
 SCRIPTS = '''<script src="assets/js/lenis.min.js?v=20260803h"></script>
-<script src="assets/js/main.js?v=20261227a"></script>
+<script src="assets/js/main.js?v=20261228a"></script>
 <script src="assets/js/ed-home.js?v=20261013a"></script>
 <script src="assets/js/team-cast.js?v=20261013b"></script>
 </body>
@@ -31,7 +31,7 @@ PEOPLE = [
   dict(slug='jack-careem', first='Jack', name='Jack Careem',
        role='Founder · Photographer & Filmmaker', short='Founder',
        loc='Leeds', cut='assets/img/team/cast-jack.webp?v=3',
-       bio="Started with a camera and a lot of frames that missed. Shoots events, brands and portraits, and handles most of the edit and design himself.",
+       bio="Started out in Dubai with a camera, a few short films and a lot of frames that missed, then founded Aera at university in Leeds. Shoots events, brands and portraits, and handles most of the edit and design himself.",
        skills=['Photography', 'Film', 'Editing', 'Grading', 'Design', 'Social'],
        links=[('Full portfolio', 'https://c4rem.co.uk'), ('Instagram', 'https://instagram.com/_c4rem')],
        credits=[('Headspace', 'Short film · Award winner', 'headspace.html'),
@@ -45,9 +45,9 @@ PEOPLE = [
               SQ+'d68650ca-1652-44b5-823e-c43abab0b7e2/Lando+Photo.png', SQ+'956771b0-d277-4ee9-bde0-2c1b6d0a8d8c/Green+Planet+Photos-12.jpg',
               SQ+'b5d862b4-ff71-42f0-9e9e-ce0c231c5a80/1J6A0134.jpg']),
   dict(slug='toosh-alzaeem', first='Toosh', name='Toosh Alzaeem',
-       role='Photographer & Videographer', short='Theatre, gigs & film sets',
+       role='Head of Photography · Bournemouth Lead', short='Head of Photography',
        loc='Bournemouth', cut='assets/img/team/cast-toosh.webp?v=3',
-       bio="Shoots theatre, gigs, weddings and anything with a crowd and some energy in the room. Four years in, starting out in Dubai and now based in Bournemouth, and happy to travel for a good job. On independent film sets she has run the lighting as head of gaffing and shot the behind-the-scenes photography. Never poses anyone stiffly; she catches what is actually happening and keeps the mood light, because people having fun always look their best.",
+       bio="Heads up photography at Aera and leads the work in Bournemouth. Shoots theatre, gigs, weddings and anything with a crowd and some energy in the room. Four years in, having started out in Dubai, and happy to travel for a good job. On independent film sets she has run the lighting as head of gaffing and shot the behind-the-scenes photography. Never poses anyone stiffly; she catches what is actually happening and keeps the mood light, because people having fun always look their best.",
        skills=['Theatre', 'Live music', 'Weddings', 'Reels', 'Gaffing', 'BTS photography', 'Social'],
        links=[('Full portfolio', 'http://madebyzooshportfolio.com'), ('Instagram', 'https://instagram.com/madebyzoosh')],
        credits=[('On Stage', 'Theatre', 'on-stage.html'), ('Live Music', 'Gig photography', 'live-music.html'), ('On Set', 'Behind the scenes', 'on-set.html'),
@@ -56,7 +56,7 @@ PEOPLE = [
   dict(slug='vance-serania', first='Vance', name='Vance Serania',
        role='Middle East Lead · Filmmaker & Photographer', short='Middle East Lead',
        loc='UAE', cut='assets/img/team/cast-vance.webp?v=3',
-       bio="Photographer and videographer, and the reason Aera can work in the Gulf rather than just talk about it. Came to it from a family of sculptors, sketch artists and designers, started shooting on a phone, then bought a Sony and never really stopped. Picked up cinematography, lighting and grading through a media course and has been taking freelance jobs around school ever since: brand films for Rolls-Royce and KIA Motors, boxing, fashion, and a fair amount of nobody-asked-me-to short film work. Cuts in Premiere and DaVinci.",
+       bio="Photographer and videographer, and the reason Aera can work in the Gulf rather than just talk about it. Came to it from a family of sculptors, sketch artists and designers, started shooting on a phone, then bought a Sony and never really stopped. Picked up cinematography, lighting and grading through a media course and has been shooting ever since: a brand film for Rolls-Royce, a KIA Motors campaign as camera assistant, boxing, fashion, and a fair amount of nobody-asked-me-to short film work. Cuts in Premiere and DaVinci.",
        skills=['Film', 'Photography', 'Cinematography', 'Lighting', 'Grading', 'Premiere', 'DaVinci Resolve'],
        links=[('Full portfolio', 'https://vanceserania.myportfolio.com')],
        credits=[('Rolls-Royce', 'Brand · 2025', 'rolls-royce.html'), ('KIA Motors', 'Brand · 2024', 'kia-motors.html'),
@@ -91,7 +91,7 @@ target = lambda u: ' target="_blank" rel="noopener"' if ext(u) else ''
 POSTER = [('toosh-alzaeem', 'cast-toosh'), ('jack-careem', 'cast-jack'), ('vance-serania', 'cast-vance')]
 BY = {p['slug']: p for p in PEOPLE}
 # short labels that rise above the billed names on hover
-POSTER_ROLE = {'toosh-alzaeem': 'Photo & Video', 'jack-careem': 'Founder', 'vance-serania': 'Middle East Lead'}
+POSTER_ROLE = {'toosh-alzaeem': 'Head of Photography', 'jack-careem': 'Founder', 'vance-serania': 'Middle East Lead'}
 bill_top = []
 figs = []
 for k, (slug, img) in enumerate(POSTER):
@@ -119,7 +119,8 @@ billing = (f'<span class="s">Aera Studios presents</span> <span class="s">a</spa
 credits_rows = [
   ('Founder', 'Jack Careem', 'jack-careem.html'),
   ('Photography &amp; Film', 'Jack Careem', 'jack-careem.html'),
-  ('Photography &amp; Video', 'Toosh Alzaeem', 'toosh-alzaeem.html'),
+  ('Head of Photography', 'Toosh Alzaeem', 'toosh-alzaeem.html'),
+  ('Bournemouth Lead', 'Toosh Alzaeem', 'toosh-alzaeem.html'),
   ('Gaffing &amp; Behind the Scenes', 'Toosh Alzaeem', 'toosh-alzaeem.html'),
   ('Middle East Lead', 'Vance Serania', 'vance-serania.html'),
   ('Cinematography &amp; Grading', 'Vance Serania', 'vance-serania.html'),
@@ -141,7 +142,7 @@ team = head('The Team | Aera — Media Studio in Leeds', "Meet the people behind
 {chr(10).join(figs)}
   </div>
   <div class="pt-title">
-    <span class="pt-tag" data-ed="fade">Every project close to the heart</span>
+    <span class="pt-tag" data-ed="fade">The ones holding the cameras</span>
     <h1 class="pt-word" data-ed="track">Aera</h1>
     <p class="pt-billing" data-ed="fade">{billing}</p>
   </div>

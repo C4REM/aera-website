@@ -9,7 +9,7 @@ replaces everything from <body> to </html>.
 import re, pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-CSS_V = '20261208a'
+CSS_V = '20261228d'
 JS_V = '20261013b'
 
 SQ = 'https://images.squarespace-cdn.com/content/v1/67a046e3af281e412f15579a/'
@@ -115,7 +115,7 @@ def chrome_bottom():
       <svg width="16" height="16" viewBox="0 0 200 200" fill="none">{MARK}</svg>
       AERA
     </span>
-    &copy; <span id="year"></span> Aera Media Studio <span class="foot-nap">&middot; Photography, video &amp; social media in Leeds, West Yorkshire &middot; <a href="mailto:bookings@aerastudios.org">bookings@aerastudios.org</a> &middot; <a href="/privacy">Privacy</a></span>
+    &copy; <span id="year"></span> Aera Media Studio <span class="foot-nap">&middot; Independent creative agency for photography, film &amp; social media in Leeds, West Yorkshire &middot; <a href="mailto:bookings@aerastudios.org">bookings@aerastudios.org</a> &middot; <a href="/privacy">Privacy</a></span>
     <div class="foot-links">
 {foot}
     </div>
@@ -123,7 +123,7 @@ def chrome_bottom():
 </footer>
 
 <script src="assets/js/lenis.min.js?v=20260803h"></script>
-<script src="assets/js/main.js?v=20261227a"></script>
+<script src="assets/js/main.js?v=20261228a"></script>
 <script src="assets/js/ed-home.js?v=20261012a"></script>
 <script src="assets/js/ed-services.js?v={JS_V}"></script>
 </body>
@@ -142,25 +142,26 @@ def photo(key, alt, ar=None, par=None, cls='', clip=True):
     ed = ' data-ed="clip"' if clip else ''
     return f'<figure class="ed-photo {cls}"{ed}{style}><img src="{IMG[key]}" loading="lazy" alt="{alt}"{p}></figure>'
 
-def rates(head_h2, head_body, rows, note=''):
-    items = '\n'.join(f'''    <li class="sv-rate" data-ed="fade">
+def ways(label, title1, title2, intro, rows, cta, closing=''):
+    items = '\n'.join(f'''    <li class="sv-way" data-ed="fade">
       <h3>{n}</h3>
       <p>{d}</p>
-      <span class="sv-price">{p}</span>
-      <a class="ed-link" href="#contact">Enquire</a>
-    </li>''' for n, d, p in rows)
-    note_html = f'\n  <p class="sv-note" data-ed="fade">{note}</p>' if note else ''
+    </li>''' for n, d in rows)
+    intro_html = f'\n    <p class="sv-body" data-ed="fade">{intro}</p>' if intro else ''
+    closing_html = f'\n    <p>{closing}</p>' if closing else ''
     return f'''
-<!-- rates -->
-<section class="ed sv-rates-sec" id="rates" aria-label="Rates">
-{label_row("Rates", "Early days pricing")}
-  <div class="sv-rates-head">
-    <h2 class="sv-h2" data-ed="rise">{head_h2}</h2>
-    <p class="sv-body" data-ed="fade">{head_body}</p>
+<!-- ways of working -->
+<section class="ed sv-ways-sec" id="working-together" aria-label="{label}">
+{label_row(label, "Leeds, Bournemouth &amp; Dubai")}
+  <div class="sv-ways-head">
+    <h2 class="sv-h2" data-ed="rise"><span class="ed-line"><span>{title1}</span></span><span class="ed-line"><span><em>{title2}</em></span></span></h2>{intro_html}
   </div>
-  <ul class="sv-rates">
+  <ol class="sv-ways">
 {items}
-  </ul>{note_html}
+  </ol>
+  <div class="sv-ways-foot" data-ed="fade">{closing_html}
+    <a class="ed-link" href="#contact">{cta}</a>
+  </div>
 </section>
 '''
 
@@ -214,7 +215,7 @@ def contact(line1, line2, svc, subject):
   <a class="email" href="mailto:bookings@aerastudios.org?subject={subject}" data-ed="fade">bookings@aerastudios.org</a>
   <div class="ed-contact-foot" data-ed="draw">
     <a href="https://instagram.com/aeramediastudios" target="_blank" rel="noopener">Instagram &middot; @aeramediastudios</a>
-    <span>Leeds &amp; Dubai</span>
+    <span>Leeds, Bournemouth &amp; Dubai</span>
   </div>
 </section>
 '''
@@ -243,17 +244,17 @@ def social():
     return chrome_top('social', 'social-media.html') + f'''
 <!-- 1 · hero: the feed, playing -->
 <header class="sv-hero" id="top">
-{label_row('<a href="index.html">Aera</a> &nbsp;/&nbsp; Social media management, Leeds','Instagram &middot; TikTok &middot; Reels')}
+{label_row('<a href="index.html">Aera</a> &nbsp;/&nbsp; Social media agency, Leeds','Instagram &middot; TikTok &middot; Reels')}
   <div class="sv-hero-grid">
     <div class="sv-hero-text">
       <h1 class="sv-title" data-ed="rise">
         <span class="ed-line"><span>A feed people</span></span>
         <span class="ed-line"><span><em>stop on.</em></span></span>
       </h1>
-      <p class="sv-lede" data-ed="fade">Social media content, management and a bit of strategy for Leeds and Yorkshire brands that want a feed people stop scrolling for, instead of one that quietly dies every March.</p>
+      <p class="sv-lede" data-ed="fade">For brands that want a feed with some life in it, instead of one that quietly dies every March. We plan the month around what your business is trying to do, then pick up the cameras.</p>
       <div class="sv-acts" data-ed="fade">
         <a class="ed-link" href="#contact">Start a conversation</a>
-        <a class="ed-link" href="#rates">See the rates</a>
+        <a class="ed-link" href="#working-together">Ways of working</a>
       </div>
     </div>
     <div class="sv-phone-wrap" data-ed="fade">
@@ -326,22 +327,23 @@ def social():
     <div class="sv-week" data-ed="fade"><span class="ed-label">Week four</span><h3>Posting</h3><p>Ready-to-post files, or scheduled for you if you&rsquo;d rather never open the app.</p></div>
   </div>
 </section>
-''' + rates(
-        '<span class="ed-line"><span>Rates while</span></span><span class="ed-line"><span><em>we&rsquo;re new at this.</em></span></span>',
-        'Start with one shoot to see if it&rsquo;s useful, or go straight to a monthly arrangement if you already know it will be. No minimum contract either way.',
-        [('Starter content set', 'One shoot, no commitment. Hero stills and two or three reels.', 'Quoted'),
-         ('Monthly partner', 'A shoot day every month with the content calendar included. Pause or stop whenever.', 'Quoted'),
-         ('Full management', 'Content, posting and strategy, quoted to your platforms and what you want from them.', 'Quoted')]
+''' + ways(
+        'Working together', 'How involved', 'should we get?',
+        'Some businesses need a shoot. Others would quite happily never open Instagram for work again. We can help with both.',
+        [('Content production', 'Already got someone running your socials? Good. We&rsquo;ll get them the photos and video they keep asking everyone for.'),
+         ('Creative partnership', 'Regular shoots and a calendar built around what&rsquo;s actually happening in your business. National Doughnut Day only makes the cut if you sell doughnuts.'),
+         ('Social management', 'Planning, creative direction, production, captions and posting. We keep an eye on what&rsquo;s working, do more of it and quietly retire what isn&rsquo;t.')],
+        'Let&rsquo;s talk social'
     ) + faq('Good to know', 'before you email.', [
-        ('Do you post on our behalf or just create content?', 'Either. Content-only hands everything back for you to post. Full management means we post and schedule it too, so you can stop thinking about it.'),
-        ('What if we just want a one-off shoot?', 'That&rsquo;s what the starter content set is. One shoot, no ongoing commitment, and no follow-up call trying to upsell you.'),
+        ('Do you post on our behalf or just create content?', 'Either. With content production, everything comes back to you to post. With social management we write, schedule and post it too, so you can stop thinking about it.'),
+        ('What if we just want a one-off shoot?', 'Then that&rsquo;s what we&rsquo;ll do. No ongoing commitment, and no follow-up call trying to upsell you.'),
         ('Which platforms do you create for?', 'Mostly Instagram and TikTok, cut to the right shape for each.'),
         ('Is there a minimum contract length?', 'No. Monthly means monthly. Pause or stop whenever it stops being useful to you.'),
-        ('Do you work with small local businesses in Leeds?', 'Mostly, yes. Restaurants, caf&eacute;s, barbers, salons, independent shops and gyms across Leeds and West Yorkshire: places that need a feed that looks as good as the real thing, without paying for an agency.'),
+        ('Do you work with local businesses in Leeds?', 'Yes. Restaurants, caf&eacute;s, barbers, salons, independent shops and gyms across Leeds and West Yorkshire: places that need a feed as good as the real thing. We&rsquo;ve got people in Bournemouth and Dubai too.'),
     ]) + related([
         ('brand-commercial.html', 'Brand &amp; Commercial', 'Product &middot; portrait &middot; campaign', 'fm2'),
         ('events.html', 'Events', 'Launches &middot; nights &middot; shows', 'finale'),
-    ]) + contact('Whose feed', 'are we fixing?', 'Social Media', 'Aera%20enquiry%20%E2%80%94%20Social%20Media') + chrome_bottom()
+    ]) + contact('Whose feed', 'are we fixing?', 'Social Media', 'Aera%20enquiry%3A%20Social%20Media') + chrome_bottom()
 
 # =====================================================================
 # EVENTS
@@ -383,7 +385,10 @@ def events():
       <span class="ed-line"><span><em>that keeps up.</em></span></span>
     </h1>
     <div class="sv-hero-foot">
-      <p class="sv-lede" data-ed="fade">Event photography and video in Leeds, Yorkshire and Dubai. Parties, launches, car meets, theatre and the odd chaotic corporate away-day, covered with some actual energy and edited fast enough that it&rsquo;s still worth posting.</p>
+      <div class="sv-ledes" data-ed="fade">
+        <p class="sv-lede">Launches, gigs, festivals, parties and the occasional corporate away-day that gets considerably less corporate after 9pm.</p>
+        <p class="sv-lede">We capture the atmosphere, the people and the moments you&rsquo;ll wish you&rsquo;d seen yourself.</p>
+      </div>
       <p class="sv-credit" data-ed="fade">Grand Picnic, Dubai &middot; <b>Vance Serania</b></p>
     </div>
   </div>
@@ -441,22 +446,22 @@ def events():
     </div>
   </div>
 </section>
-''' + rates(
-        '<span class="ed-line"><span>Priced to</span></span><span class="ed-line"><span><em>the night.</em></span></span>',
-        'Priced to the size of the event, not a flat rate that punishes small ones. You&rsquo;ll get a final number once we know the brief.',
-        [('Half day', 'Up to four hours on site, an edited stills gallery, and a 48-hour turnaround if you need it.', 'Quoted'),
-         ('Full day', 'A full day on site, stills and a short recap edit, delivered the same week.', 'Quoted'),
-         ('Multi-day or festival', 'Coverage across several days, with the scope and team size built around it.', 'Quoted')],
-        'Running a uni society or charity event on basically no budget? Ask anyway. We were a uni society two minutes ago too.'
+''' + ways(
+        'Coverage', 'What&rsquo;s', 'happening?', '',
+        [('Private events', 'Launches, parties, dinners and celebrations. We&rsquo;ll get there early and make sure the details you spent weeks organising get their moment.'),
+         ('Live events', 'Conferences, performances, sporting events and full-day productions. From the first arrivals to the last round of applause.'),
+         ('Festivals &amp; multi-day events', 'We&rsquo;ll plan the coverage around your running order, then again around what actually happens. You get what you need while it&rsquo;s still on, and the rest after.')],
+        'Check availability', 'Tell us where, when and what&rsquo;s happening. We&rsquo;ll take it from there.'
     ) + faq('Good to know', 'before the night.', [
         ('How quickly do we get photos back?', 'Same week as standard. If it&rsquo;s time-sensitive, like press or a launch, say so and we&rsquo;ll move faster.'),
-        ('Can you cover multi-day events?', 'Yes, quoted for the number of days you need covered.'),
+        ('Can you cover multi-day events?', 'Yes. We&rsquo;ll agree what you need while it&rsquo;s still running and what can wait until after, then plan the coverage around that.'),
         ('Do you shoot video and stills together?', 'Usually, yes. Same team, same day, so the stills and the recap edit look like they belong together.'),
         ('What&rsquo;s included in the recap edit?', 'A 60 to 90 second highlight film that captures the atmosphere, not a slideshow with music slapped over it.'),
+        ('Where do you cover events?', 'Leeds and the rest of Yorkshire, Bournemouth, where Toosh is based, and Dubai, where Vance is. For anywhere else, tell us where and we&rsquo;ll look at getting there.'),
     ]) + related([
         ('social-media.html', 'Social Media', 'Posts &middot; reels &middot; management', 'sienna2'),
         ('brand-commercial.html', 'Brand &amp; Commercial', 'Product &middot; portrait &middot; campaign', 'fm2'),
-    ]) + contact('What&rsquo;s the', 'date?', 'Events', 'Aera%20enquiry%20%E2%80%94%20Events') + chrome_bottom()
+    ]) + contact('What&rsquo;s the', 'date?', 'Events', 'Aera%20enquiry%3A%20Events') + chrome_bottom()
 
 # =====================================================================
 # BRAND & COMMERCIAL
@@ -522,13 +527,13 @@ def brand():
 <header class="sv-hero" id="top">
 {label_row('<a href="index.html">Aera</a> &nbsp;/&nbsp; Commercial photography &amp; video, Leeds','Product &middot; portrait &middot; campaign')}
   <h1 class="sv-title" data-ed="rise">
-    <span class="ed-line"><span>Brand content</span></span>
-    <span class="ed-line"><span><em>with a studio finish.</em></span></span>
+    <span class="ed-line"><span>Give your brand</span></span>
+    <span class="ed-line"><span><em>some direction.</em></span></span>
   </h1>
-  <p class="sv-lede" data-ed="fade">Product, food, headshot and commercial photography, plus promotional video, that make a Leeds business look like it has a marketing department. It doesn&rsquo;t. It has us.</p>
+  <p class="sv-lede" data-ed="fade">Commercial photography and campaign films, from the first conversation to the final edit. If you&rsquo;ve got a marketing department, we&rsquo;ll work with them. If you haven&rsquo;t, hello.</p>
   <div class="sv-acts" data-ed="fade">
     <a class="ed-link" href="#contact">Start a shoot</a>
-    <a class="ed-link" href="#rates">See the rates</a>
+    <a class="ed-link" href="#working-together">Ways of working</a>
   </div>
   <figure class="sv-wide">
     {photo('ferrari_gold', 'The Ferrari script badge on a yellow Ferrari, shot close in low light', par='0.06')}
@@ -541,7 +546,10 @@ def brand():
 {label_row("Shot list", "What we photograph &amp; film")}
   <div class="sv-shots-head">
     <h2 class="sv-h2" data-ed="rise"><span class="ed-line"><span>What we</span></span><span class="ed-line"><span><em>point it at.</em></span></span></h2>
-    <p class="sv-body" data-ed="fade">Most businesses don&rsquo;t need an agency retainer. They need one properly good shoot: hero images for the site, product stills that weren&rsquo;t lit with a phone torch, portraits that don&rsquo;t look like stock.</p>
+    <div class="sv-shots-intro" data-ed="fade">
+      <p class="sv-body">Sometimes it&rsquo;s a car in a showroom. Sometimes it&rsquo;s a plate of pasta. Either way, we&rsquo;re probably going to spend a while getting the light just right.</p>
+      <p class="sv-body">Every shoot starts with what you want people to think, feel or do when they see it.</p>
+    </div>
   </div>
   <ol class="sv-shots" data-float>
 {shot_html}
@@ -575,24 +583,24 @@ def brand():
     </div>
   </div>
 </section>
-''' + rates(
-        '<span class="ed-line"><span>Rates before</span></span><span class="ed-line"><span><em>we know better.</em></span></span>',
-        'Priced so trying us once doesn&rsquo;t feel like a commitment. Full usage rights come with every image, with no re-licensing later.',
-        [('Portrait or product session', 'One location, up to two hours, 10 to 15 edited images. Good for headshots or a small range.', 'Quoted'),
-         ('Content day', 'Half a day on site, 20 to 30 edited images, hero stills and a short reel.', 'Quoted'),
-         ('Ongoing commercial partner', 'Recurring product or campaign shoots, quoted to your catalogue and schedule.', 'Quoted')]
+''' + ways(
+        'Working together', 'What&rsquo;s on', 'the brief?', '',
+        [('Photography', 'Products, portraits, interiors and details, for your website, campaigns and socials. Nothing lit with a phone torch and nothing that looks like stock.'),
+         ('Campaign production', 'One idea across photography, film and social. We handle the creative direction, the shoot and the edit, so nothing looks like it wandered in from another campaign.'),
+         ('Creative partnership', 'We work alongside your team on launches, campaigns and everything that turns up in between. The longer we&rsquo;re around, the less you have to explain.')],
+        'Talk us through it'
     ) + faq('Good to know', 'before the shoot.', [
-        ('What&rsquo;s included in a content day?', 'Half a day on site covering hero stills, product or interior shots and a short reel. Usually 20 to 30 edited images, not two hundred near-duplicates.'),
-        ('Do you shoot product photography for e-commerce?', 'Yes. Clean, consistent stills that match across the range, quoted per session or per range.'),
+        ('What do we get from a shoot?', 'It depends on the brief. Half a day on site usually covers hero stills, product or interior shots and a short reel: 20 to 30 edited images, not two hundred near-duplicates.'),
+        ('Do you shoot product photography for e-commerce?', 'Yes. Clean, consistent stills that match across the whole range.'),
         ('Can I get headshots for my team?', 'Yes, individually or as a group, at your workplace or somewhere that isn&rsquo;t a plain grey wall.'),
-        ('How do I use the images?', 'However you like. Full usage rights come with every delivered image.'),
+        ('How do I use the images?', 'However you like. Full usage rights come with every delivered image, and there&rsquo;s no re-licensing later.'),
         ('Do you do food and restaurant photography in Leeds?', 'Yes. Menu shots, the room, the people behind the counter and short vertical clips for socials, shot during a quiet service or before opening so nothing goes cold.'),
         ('Can you make a promotional video for my business?', 'Yes. Short promo films and reels for websites, ads and socials, from a single location to a full campaign day.'),
-        ('Which areas do you cover?', 'Leeds and the rest of West Yorkshire as standard: Bradford, Wakefield, Huddersfield, Harrogate and York are all an easy trip. Further afield and Dubai on request.'),
+        ('Which areas do you cover?', 'Leeds and the rest of West Yorkshire as standard: Bradford, Wakefield, Huddersfield, Harrogate and York are all an easy trip. Toosh covers Bournemouth, Vance covers Dubai, and we&rsquo;ll travel for anywhere in between.'),
     ]) + related([
         ('social-media.html', 'Social Media', 'Posts &middot; reels &middot; management', 'sienna2'),
         ('events.html', 'Events', 'Launches &middot; nights &middot; shows', 'finale'),
-    ]) + contact('What are', 'we shooting?', 'Brand &amp; Commercial', 'Aera%20enquiry%20%E2%80%94%20Brand%20%26%20Commercial') + chrome_bottom()
+    ]) + contact('What are', 'we shooting?', 'Brand &amp; Commercial', 'Aera%20enquiry%3A%20Brand%20%26%20Commercial') + chrome_bottom()
 
 
 def write(name, body):

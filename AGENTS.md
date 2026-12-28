@@ -1,6 +1,6 @@
 # Aera website and portal: notes for coding agents (Codex, ChatGPT, Claude)
 
-This repo is the live site for Aera (aerastudios.org), a small photo and film studio in Leeds run by Jack. The studio portal lives here too, under `portal/` with its server code in `functions/`. Read this file before every task. `CLAUDE.md` holds the house rules for client pitches; they apply to you as well, so read it before any work in `for/`.
+This repo is the live site for Aera (aerastudios.org), an independent, production-led creative agency in Leeds, Bournemouth and Dubai run by Jack. The studio portal lives here too, under `portal/` with its server code in `functions/`. Read this file before every task. `CLAUDE.md` holds the house rules for client pitches; they apply to you as well, so read it before any work in `for/`.
 
 ## How changes go live
 - Cloudflare Pages deploys `main` automatically, about 60 seconds after a push. There is no build step: the files at the repo root are the site.
@@ -54,7 +54,8 @@ This repo is the live site for Aera (aerastudios.org), a small photo and film st
 ## Style
 - Write plainly, like a person. British spelling.
 - No gradient blobs, film-grain textures, pill badges, rows of three feature cards, fake stats or thin serif headings with gold italics. Keep the existing look.
-- No prices on the public site.
+- No prices on the public site, and nothing about being affordable, cheaper than an agency, new or student-run. The headline is "Looks effortless. Isn't." (personality), the promise is "Film-set craft on every project." and the positioning is "Business meets cinema.", which heads the services section on the homepage. The AI line is "AI handles the admin, so we can focus on the art." The university story belongs in the founder story only.
+- Avoid em dashes, "not just X" lines and agency words (elevate, seamless, scroll-stopping, results-driven) in public copy.
 - Use real photos only (Aera's own, the client's, or stock clearly labelled as an example). Never leave empty image boxes or drawings in place of photos.
 
 ## Things you can't do from here

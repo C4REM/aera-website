@@ -121,8 +121,7 @@ P['rolls-royce'] = dict(
                 'Vance shot this film for Rolls-Royce on a single stretch of road in the desert outside Dubai. The job came the way the good ones usually do: someone who had seen his work put his name forward.']),
             ('text', 'The light', [
                 'Everything was built around sunset. A Spectre is a mirror on wheels, so the film depends on what it reflects. Too much sun and the paint blows out; too little and the car sinks into the road. The usable window was about forty minutes.',
-                'The road did the rest. One lane, no traffic, and nothing either side competing with the car.',
-                'It is still the most expensive thing anyone at Aera has been allowed near, and we’d like that on the record.'])])
+                'The road did the rest. One lane, no traffic, and nothing either side competing with the car.'])])
 
 h, g = imgs('green-planet-dubai')
 P['green-planet-dubai'] = dict(
@@ -144,7 +143,10 @@ P['photography'] = dict(
     blocks=[('text', 'The set', [
                 'This is what Jack shoots when nobody has asked for anything: portraits, nights out, cars, whatever was in front of him. Each frame is here because it worked, not because it fits a theme.',
                 'It’s the most honest answer to what his eye looks like without a brief.']),
-            ('set', 'walk', 0, None)])
+            ('set', 'walk', 0, None),
+            ('text', 'Look like yourself. On a good day.', [
+                'We shoot portraits to a brief as well: headshots, personal branding and creative portraits, on location or in your own space.',
+                'You don’t need to know how to pose. That part’s our job.'])])
 
 h, g = imgs('kia-motors')
 P['kia-motors'] = dict(
@@ -153,8 +155,8 @@ P['kia-motors'] = dict(
     billing=[('Camera assistant', 'Vance Serania'), ('Year', '2024'), ('Client', 'KIA Motors'), ('Kit', 'ARRI Alexa · DJI Inspire 3')],
     frames=g,
     blocks=[('text', 'The set', [
-                'A campaign for KIA Motors, and the first really big production Vance worked on: more than fifty crew, each with a job so specific you could go a whole day without working out what half of them did.',
-                'He was camera assistant. On a set that size you are not the one making decisions, which was exactly the point of being there.']),
+                'A campaign for KIA Motors, and a big production: more than fifty crew, each with a job so specific you could go a whole day without working out what half of them did.',
+                'Vance was camera assistant. On a set that size you are not the one making decisions, which was exactly the point of being there.']),
             ('set', 'walk', 0, None, 'px-wide'),
             ('text', 'What stuck', [
                 'Not the cameras, though an Alexa on the ground and an Inspire 3 in the air are hard to forget. It was watching fifty people hold a schedule together, and seeing how much of a big shoot is really logistics.',

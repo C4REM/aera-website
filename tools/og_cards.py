@@ -143,15 +143,15 @@ def icons():
 
 
 if __name__ == '__main__':
-    card('og-home', 'assets/img/quote-stage.jpg', 'Photography, film\n& social content', 'Media studio · Leeds & Dubai', fx=0.5)
+    card('og-home', 'assets/img/quote-stage.jpg', 'Looks effortless.\nIsn’t.', 'Leeds · Bournemouth · Dubai', fx=0.5)
     card('og-social', 'assets/img/work/social-gameday.jpg', 'Social media\ncontent & management', 'Leeds & Yorkshire', fx=0.5, fy=0.35, photo_side='right')
-    card('og-events', 'assets/img/team/toosh/theatre-finale.jpg', 'Event photography\n& video', 'Leeds · Yorkshire · Dubai', fx=0.62, photo_side='right')
+    card('og-events', 'assets/img/team/toosh/theatre-finale.jpg', 'Event photography\n& video', 'Leeds · Bournemouth · Dubai', fx=0.62, photo_side='right')
     card('og-brand', 'assets/img/work/method-photo.jpg', 'Commercial & product\nphotography and video', 'Leeds & Yorkshire', fx=0.5, fy=0.45, photo_side='right')
-    card('og-work', 'assets/img/hero-poster.jpg', 'Selected work', 'Film · photography · design', fx=0.62)
+    card('og-work', 'assets/img/hero-poster.jpg', 'Selected work', 'Film · photography', fx=0.62)
     card('og-team', None, 'The team', 'Leeds · Bournemouth · Dubai',
          cutouts=['assets/img/team/cast-toosh.webp', 'assets/img/team/cast-jack.webp', 'assets/img/team/cast-vance.webp'])
     card('og-jack', None, 'Jack Careem', 'Founder · photographer & filmmaker', cutouts=['assets/img/team/cast-jack.webp'])
-    card('og-toosh', None, 'Toosh Alzaeem', 'Photographer & videographer', cutouts=['assets/img/team/cast-toosh.webp'])
+    card('og-toosh', None, 'Toosh Alzaeem', 'Head of Photography', cutouts=['assets/img/team/cast-toosh.webp'])
     card('og-vance', None, 'Vance Serania', 'Middle East lead · filmmaker', cutouts=['assets/img/team/cast-vance.webp'])
     card('og-headspace', 'assets/img/work/headspace/falling.jpg', 'Headspace', 'Short film · UAE Student Film Award', fx=0.5, fy=0.45, photo_side='right')
     card('og-warwick', 'assets/img/work/warwick/asleep-hero.jpg', 'Warwick\nApplication', 'A video application · Jack Careem', fx=0.5, photo_side='right')
