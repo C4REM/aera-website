@@ -235,7 +235,7 @@
   document.documentElement.addEventListener('mouseleave', () => document.body.classList.remove('has-cursor'));
   document.documentElement.addEventListener('mouseenter', () => document.body.classList.add('has-cursor'));
 
-  const hoverables = 'a, button, input, .chip, .tile, .service, .related-card, .price-card';
+  const hoverables = 'a, button, input, .chip, .tile, .service, .related-card';
   document.addEventListener('mouseover', e => {
     const el = e.target.closest(hoverables);
     if (el) {
@@ -1263,160 +1263,6 @@
   });
 })();
 
-/* ---- CHAT-STYLE "FIND YOUR FIT" (home page only) ----
-   A small rule-based matcher standing in for a real assistant — swaps for
-   one later without changing the UI. Images are Jack's existing portfolio
-   (c4rem.co.uk) standing in until Aera has its own client galleries. */
-(function(){
-  const chatLog = document.getElementById('chatLog');
-  const chatForm = document.getElementById('chatForm');
-  const finderInput = document.getElementById('finderInput');
-  if (!chatLog || !finderInput) return; // not on this page
-
-  const FINDER_DATA = {
-    event: {
-      label: 'Event Coverage',
-      blurb: 'Fast-moving, high-energy coverage — stills and a short recap edit from the same day.',
-      note: 'Actual event coverage work — motorsport & national-day events.',
-      price: 'Quoted to your brief', team: 'Founder & lead shooter, Leeds', link: 'events.html',
-      images: [
-        'https://images.squarespace-cdn.com/content/v1/67a046e3af281e412f15579a/13f98449-a6da-4ea8-b125-01a7d5fc40b4/IMG_1199.jpg',
-        'https://images.squarespace-cdn.com/content/v1/67a046e3af281e412f15579a/d68650ca-1652-44b5-823e-c43abab0b7e2/Lando+Photo.png',
-        'https://images.squarespace-cdn.com/content/v1/67a046e3af281e412f15579a/50a7d34c-7a13-43f5-a5da-bc73d671fc8e/UAE+Flag.jpg'
-      ],
-      kw: ['event','launch','party','festival','conference','ball','carnival','corporate','concert']
-    },
-    brand: {
-      label: 'Brand & Social Content',
-      blurb: 'A rolling set of stills, reels and design — enough to keep the feed looking considered every week.',
-      note: 'Actual content work for clients.',
-      price: 'Quoted to your brief', team: 'Founder & lead creator, Leeds', link: 'social-media.html',
-      images: [
-        'https://cdn.myportfolio.com/306f0dec-b99e-4a9e-a71a-768e23a6c7b5/ed70cf90-e328-4776-89fd-46977ef3a5aa_rw_1920.jpg?h=162659f3d53d5c4ad79c5a90cb17ccff',
-        'https://cdn.myportfolio.com/306f0dec-b99e-4a9e-a71a-768e23a6c7b5/67247d16-4c5c-40cc-872b-a7f78d1ba2f0_rw_1920.png?h=48d6a1fd58afd8bc017287356cf60906',
-        'https://images.squarespace-cdn.com/content/v1/67a046e3af281e412f15579a/956771b0-d277-4ee9-bde0-2c1b6d0a8d8c/Green+Planet+Photos-12.jpg'
-      ],
-      kw: ['brand','social','instagram','content','cafe','café','shop','boutique','gym','salon','business','marketing','reels','posts']
-    },
-    portrait: {
-      label: 'Portrait & Personal',
-      blurb: 'A relaxed, considered session — headshots, portraits or a personal shoot done properly.',
-      note: 'Actual photography work from Jack’s portfolio.',
-      price: 'Quoted to your brief', team: 'Founder & lead shooter, Leeds', link: 'brand-commercial.html',
-      images: [
-        'https://images.squarespace-cdn.com/content/v1/67a046e3af281e412f15579a/717cb03f-faa2-4ff3-bb24-2a59f2af0aad/IMG_6821.jpg',
-        'https://images.squarespace-cdn.com/content/v1/67a046e3af281e412f15579a/db5c3ac4-da30-40e7-84a7-28a43271390b/IMG_0831.jpg',
-        'https://images.squarespace-cdn.com/content/v1/67a046e3af281e412f15579a/b5d862b4-ff71-42f0-9e9e-ce0c231c5a80/1J6A0134.jpg'
-      ],
-      kw: ['portrait','headshot','personal','profile','graduation','family','solo']
-    }
-  };
-
-  // Keeps the panel to a single, clean exchange at a time — a fresh
-  // question replaces the last answer instead of piling up into a long,
-  // scrolling thread.
-  function resetChat(){ chatLog.innerHTML = ''; }
-
-  function addUserMessage(text){
-    const el = document.createElement('div');
-    el.className = 'msg msg-user';
-    el.innerHTML = `<div class="msg-bubble">${escapeHtml(text)}</div>`;
-    chatLog.appendChild(el);
-  }
-
-  function addAeraTyping(){
-    const el = document.createElement('div');
-    el.className = 'msg msg-aera';
-    el.innerHTML = `<div class="msg-bubble typing"><span></span><span></span><span></span></div>`;
-    chatLog.appendChild(el);
-    return el;
-  }
-
-  function addAeraMessage(html){
-    const el = document.createElement('div');
-    el.className = 'msg msg-aera';
-    el.innerHTML = `<div class="msg-bubble">${html}</div>`;
-    chatLog.appendChild(el);
-    return el;
-  }
-
-  function escapeHtml(s){
-    const d = document.createElement('div');
-    d.textContent = s;
-    return d.innerHTML;
-  }
-
-  function matchResultHtml(d, rawInput){
-    const subject = encodeURIComponent(`Aera enquiry — ${d.label}`);
-    const body = encodeURIComponent(`Hi Jack,\n\nI used "Tell Aera what you need" and described my project as:\n"${rawInput || d.label}"\n\nMatched category: ${d.label}\n\nHere's a bit more detail on what I need:\n`);
-    return `
-      <span class="fr-eyebrow">Matched to</span>
-      <h4>${d.label}</h4>
-      <p>${d.blurb}</p>
-      <div class="chat-grid">${d.images.map(src => `<img src="${src}" loading="lazy" alt="Aera portfolio example — ${d.label}">`).join('')}</div>
-      <div class="chat-meta">
-        <div><div class="lbl">Price</div><div class="val">${d.price}</div></div>
-        <div><div class="lbl">Who you'd work with</div><div class="val">Jack Careem</div></div>
-      </div>
-      <div class="chat-actions">
-        <a class="primary" href="mailto:jackcareem@icloud.com?subject=${subject}&body=${body}">Continue to enquire</a>
-        <a class="secondary" href="${d.link}">See the full service</a>
-      </div>`;
-  }
-
-  function matchFinder(text){
-    const t = text.toLowerCase();
-    let best = null, bestScore = 0;
-    for (const [cat, d] of Object.entries(FINDER_DATA)){
-      const score = d.kw.reduce((s,k) => s + (t.includes(k) ? 1 : 0), 0);
-      if (score > bestScore){ bestScore = score; best = cat; }
-    }
-    return best || 'brand';
-  }
-
-  function respond(cat, rawInput){
-    const d = FINDER_DATA[cat];
-    const typingEl = addAeraTyping();
-    setTimeout(() => {
-      typingEl.remove();
-      addAeraMessage(matchResultHtml(d, rawInput));
-    }, 700 + Math.random() * 400);
-  }
-
-  function introduce(){
-    const typingEl = addAeraTyping();
-    setTimeout(() => {
-      typingEl.remove();
-      addAeraMessage('Hi — I’m here on behalf of Aera. Tell me a little about your project — an event, a brand shoot, your socials — and I’ll match you to the right service, real work, and a price range.');
-    }, 900);
-  }
-
-  // No auto-greeting — the hero stays clean and sparse until the visitor
-  // actually asks something. (introduce() kept for optional future use.)
-  void introduce;
-
-  if (chatForm) {
-    chatForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const val = finderInput.value.trim();
-      if (!val) { finderInput.focus(); return; }
-      resetChat();
-      addUserMessage(val);
-      finderInput.value = '';
-      respond(matchFinder(val), val);
-    });
-  }
-
-  document.querySelectorAll('.chip').forEach(chip => {
-    chip.addEventListener('click', () => {
-      const label = chip.textContent.trim();
-      resetChat();
-      addUserMessage(label);
-      respond(chip.dataset.cat, '');
-    });
-  });
-})();
-
 /* ---- CLIENTS MARQUEE — JS-driven scroll (home) ----
    This used to be a CSS @keyframes animation paused via
    `.marquee:hover .marquee-track{animation-play-state:paused}`. In practice,
@@ -1665,7 +1511,7 @@
   function sync(){
     const picked = chips.filter(c => c.classList.contains('on')).map(c => c.dataset.svc);
     const subject = picked.length
-      ? 'Aera enquiry — ' + picked.join(' + ')
+      ? 'Aera enquiry: ' + picked.join(' + ')
       : 'Aera enquiry';
     mail.setAttribute('href', base + '?subject=' + encodeURIComponent(subject));
   }

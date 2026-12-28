@@ -33,27 +33,27 @@ SQ = 'https://images.squarespace-cdn.com/content/v1/67a046e3af281e412f15579a/'
 
 PAGES = {
     'index': dict(
-        title='Aera | Photographer, Videographer & Social Media in Leeds',
-        desc='Leeds media studio for photography, video and social media. Event coverage, brand and product shoots, and monthly social content across Yorkshire and Dubai.',
+        title='Aera | Creative Agency, Photographer & Videographer in Leeds',
+        desc='Business meets cinema. An independent creative agency in Leeds and Dubai for commercial photography, film and video production, events and social media.',
         og='og-home.jpg', kind='home'),
     'social-media': dict(
         title='Social Media Agency in Leeds | Content & Management | Aera',
-        desc='Social media content and management for Leeds and Yorkshire businesses: one shoot a month, reels and posts in one consistent style, posting handled.',
+        desc='Social media agency in Leeds. Planning, content creation, reels, photography, captions and posting for brands across Yorkshire and Dubai, by a film-trained team.',
         og='og-social.jpg', kind='service', service='Social media content and management', crumb='Social Media'),
     'brand-commercial': dict(
-        title='Commercial, Product & Food Photography and Video in Leeds | Aera',
-        desc='Product, food, headshot and commercial photography plus promotional video for Leeds businesses: restaurants, shops, salons and start-ups. Full usage rights.',
+        title='Commercial Photography & Video Production in Leeds | Aera',
+        desc='Commercial photography, campaign films and promotional video in Leeds, Yorkshire and Dubai. Products, food, interiors, headshots and full brand campaigns.',
         og='og-brand.jpg', kind='service', service='Commercial photography and video production', crumb='Brand & Commercial'),
     'events': dict(
         title='Event Photographer & Videographer in Leeds | Aera',
-        desc='Event photography and video across Leeds, Yorkshire and Dubai: launches, parties, shows and car meets, with photos and a recap film the same week.',
+        desc='Event photography and video across Leeds, Yorkshire and Dubai: launches, gigs, festivals, conferences and parties, with photos and a recap film the same week.',
         og='og-events.jpg', kind='service', service='Event photography and videography', crumb='Events'),
     'work': dict(
-        title='Portfolio | Photography, Film & Design Work | Aera, Leeds',
+        title='Portfolio | Film Production & Photography, Leeds & Dubai | Aera',
         desc='Selected work from Aera: brand films for Rolls-Royce and KIA, music videos, event and theatre photography, wildlife and street photography.',
         og='og-work.jpg', kind='work'),
     'team': dict(
-        title='Meet the Team | Aera, a Leeds & Dubai Media Studio',
+        title='Meet the Team | Aera, a Leeds & Dubai Creative Agency',
         desc='Meet Jack Careem, Toosh Alzaeem and Vance Serania, the photographers and filmmakers behind Aera, working from Leeds, Bournemouth and Dubai.',
         og='og-team.jpg', kind='team'),
     'jack-careem': dict(
@@ -66,7 +66,7 @@ PAGES = {
         og='og-toosh.jpg', kind='person', person='toosh'),
     'vance-serania': dict(
         title='Vance Serania, Filmmaker & Photographer in Dubai | Aera',
-        desc='Vance Serania leads Aera in the Middle East: brand films and photography for Rolls-Royce, KIA Motors and F1rst Motors, shot in Dubai and the UAE.',
+        desc='Vance Serania leads Aera in the Middle East: film and photography from Dubai, with credits including Rolls-Royce, KIA Motors and F1rst Motors.',
         og='og-vance.jpg', kind='person', person='vance'),
     'rolls-royce': dict(
         title='Rolls-Royce Brand Film, Dubai | Aera',
@@ -104,8 +104,8 @@ PAGES = {
         desc='Wildlife photography inside the Green Planet biodome in Dubai by Jack Careem: birds and animals that mostly did not want to be photographed.',
         kind='project', creator='jack', genre='Wildlife photography'),
     'photography': dict(
-        title='Photography | Street, Travel & Portraits | Aera',
-        desc='Street, travel and portrait photography by Jack Careem from Leeds, London, Prague and Dubai. Not everything is a project; some of it is the right moment.',
+        title='Portrait, Street & Travel Photographer in Leeds | Aera',
+        desc='Portrait, street and travel photography by Jack Careem from Leeds, London, Prague and Dubai. Headshots, personal branding and creative portraits to a brief.',
         kind='project', creator='jack', genre='Photography'),
     'eid-al-etihad': dict(
         title='Eid Al Etihad Day Campaign | Aera',
@@ -140,7 +140,7 @@ PAGES = {
     'privacy': dict(title='Privacy | Aera Media Studio, Leeds',
         desc='What Aera keeps when you get in touch, why, who else sees it, how long it is kept, and how to have it deleted. No tracking cookies.',
         og='og-home.jpg', kind='privacy'),
-    '404': dict(title='Page not found | Aera', desc='That page has moved or no longer exists. Browse Aera’s film, photography and design work instead.',
+    '404': dict(title='Page not found | Aera', desc='That page has moved or no longer exists. Browse Aera’s film and photography instead.',
                 og='og-work.jpg', kind='404'),
 }
 
@@ -164,7 +164,7 @@ def person_node(k):
 
 STUDIO = {
     '@type': 'ProfessionalService', '@id': SITE + '/#studio', 'name': 'Aera', 'alternateName': 'Aera Studios',
-    'description': 'Media studio in Leeds and Dubai for photography, video and social media content: event coverage, brand and product shoots, and monthly social content.',
+    'description': 'Independent, production-led creative agency in Leeds and Dubai, bringing film-set craft to commercial photography, video production, event coverage and social media.',
     'url': SITE + '/', 'email': 'bookings@aerastudios.org', 'logo': SITE + '/assets/img/icons/icon-512.png', 'image': OG + 'og-home.jpg',
     'foundingDate': '2026',
     'address': {'@type': 'PostalAddress', 'addressLocality': 'Leeds', 'addressRegion': 'West Yorkshire', 'addressCountry': 'GB'},
@@ -172,11 +172,10 @@ STUDIO = {
                    {'@type': 'City', 'name': 'York'}, {'@type': 'Place', 'name': 'Harrogate'}, {'@type': 'Place', 'name': 'Huddersfield'},
                    {'@type': 'AdministrativeArea', 'name': 'West Yorkshire'}, {'@type': 'AdministrativeArea', 'name': 'Yorkshire'},
                    {'@type': 'Country', 'name': 'United Kingdom'}, {'@type': 'City', 'name': 'Dubai'}],
-    'slogan': 'Looks expensive. Isn\u2019t.',
-    'currenciesAccepted': 'GBP', 'paymentAccepted': 'Bank transfer',
+    'slogan': 'Business meets cinema.',
     'founder': person_ref('jack'), 'employee': [person_ref('jack'), person_ref('toosh'), person_ref('vance')],
     'sameAs': ['https://instagram.com/aeramediastudios'],
-    'knowsAbout': ['Event photography', 'Videography', 'Social media management', 'Social media content creation', 'Commercial photography',
+    'knowsAbout': ['Creative direction', 'Film production', 'Video production', 'Content creation', 'Event photography', 'Videography', 'Social media management', 'Social media content creation', 'Commercial photography',
                    'Product photography', 'Food and restaurant photography', 'Business headshots', 'Personal branding photography',
                    'Promotional video', 'Brand films', 'Music videos'],
     'hasOfferCatalog': {'@type': 'OfferCatalog', 'name': 'Services', 'itemListElement': [
@@ -201,13 +200,11 @@ def faq_from(body):
     return {'@type': 'FAQPage', 'mainEntity': [
         {'@type': 'Question', 'name': text(q), 'acceptedAnswer': {'@type': 'Answer', 'text': text(a)}} for q, a in qa]}
 
-def offers_from(body):
-    rows = re.findall(r'<li class="sv-rate"[^>]*>\s*<h3>(.*?)</h3>\s*<p>(.*?)</p>\s*<span class="sv-price">(.*?)</span>', body, re.S)
-    out = []
-    for n, d, p in rows:
-        o = {'@type': 'Offer', 'name': text(n), 'description': text(d)}   # no prices on the public site
-        out.append(o)
-    return out
+def ways_from(body):
+    """The ways of working listed on a service page, as a plain catalogue (no prices)."""
+    rows = re.findall(r'<li class="sv-way"[^>]*>\s*<h3>(.*?)</h3>\s*<p>(.*?)</p>', body, re.S)
+    return {'@type': 'OfferCatalog', 'name': 'Ways of working', 'itemListElement': [
+        {'@type': 'Offer', 'itemOffered': {'@type': 'Service', 'name': text(n), 'description': text(d)}} for n, d in rows]}
 
 def first_image(body):
     m = re.search(r'<img[^>]+src="([^"]+)"', body)
@@ -224,7 +221,7 @@ def graph(slug, body, meta):
     elif k == 'service':
         nodes += [{'@type': 'Service', '@id': page + '#service', 'name': meta['service'], 'serviceType': meta['service'], 'url': page,
                    'description': meta['desc'], 'provider': {'@id': SITE + '/#studio'}, 'image': OG + meta['og'],
-                   'areaServed': STUDIO['areaServed'], 'offers': offers_from(body)},
+                   'areaServed': STUDIO['areaServed'], 'hasOfferCatalog': ways_from(body)},
                   crumbs(home, (meta['crumb'], page))]
     elif k == 'work':
         nodes += [{'@type': 'CollectionPage', '@id': page + '#page', 'url': page, 'name': 'Selected work', 'isPartOf': {'@id': SITE + '/#website'}},
@@ -321,6 +318,10 @@ ALTS = {
     'theatre-yellow-suit': 'An actor in a yellow check suit under orange stage light',
     'set-clapperboard': 'An actor peeking over a clapperboard on a short film set',
     'wedding-altar': 'A couple at the altar during a wedding ceremony',
+    'summer-wedding/altar': 'A couple at the altar during a wedding ceremony',
+    'theatre-stole': 'An actor in pearls and a white fur stole, leaning in to the audience',
+    'dog-sunset': 'A dog licking its nose on a hillside at sunset',
+    'socotra-stars': 'A dragon blood tree under a purple sky full of stars',
     'socotra-dragon-tree': 'Dragon blood trees on Socotra island',
     '4e1dea05': 'A Rolls-Royce Spectre on a desert road outside Dubai',
     '16daea74': 'A KIA campaign shoot on the beach',
@@ -373,7 +374,7 @@ def process(slug):
     p.write_text(head + body)
 
 def sitemap():
-    lastmod = '2026-11-23'
+    lastmod = '2026-12-28'
     prio = {'privacy': '0.3', 'index': '1.0', 'social-media': '0.9', 'brand-commercial': '0.9', 'events': '0.9', 'work': '0.8', 'team': '0.7'}
     rows = []
     for slug in PAGES_ORDER:

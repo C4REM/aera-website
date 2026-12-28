@@ -224,25 +224,28 @@ header.hero.vf{
     linear-gradient(to bottom,rgba(6,6,7,.5) 0%,transparent 20%,transparent 78%,rgba(6,6,7,.65) 100%);
 }
 
-/* the title: wide-tracked caps, then one word in italic at four times the size */
+/* the title, three lines: Business / meets / cinema. The outer words are in
+   italic at full size, the middle one small and wide-tracked. */
 .vf-center{
   position:absolute;z-index:3;left:var(--vf-pad);right:var(--vf-pad);top:50%;transform:translateY(-50%);
   display:flex;flex-direction:column;align-items:center;gap:clamp(22px,3.4vh,36px);pointer-events:none;
 }
 header.hero .vf-title{margin:0;display:flex;flex-direction:column;align-items:center;gap:.1em;color:var(--cream);font-weight:300}
 .vf-t1{
-  font-family:var(--serif);font-weight:300;text-transform:uppercase;
-  font-size:clamp(.95rem,1.55vw,1.45rem);letter-spacing:.42em;padding-left:.42em;
+  font-family:var(--serif);font-weight:300;line-height:1.3;
+  font-size:clamp(1.15rem,1.9vw,1.8rem);letter-spacing:.42em;padding-left:.42em;
   opacity:0;filter:blur(6px);
   transition:opacity 1.6s ease,letter-spacing 2.6s cubic-bezier(.16,1,.3,1),filter 1.6s ease;
 }
 .vf-t2{display:block;overflow:hidden;padding:0 .1em .08em}
 .vf-t2 em,header.hero .vf-t2 em{
   display:block;font-family:var(--serif);font-style:italic;font-weight:300;
-  font-size:clamp(4.2rem,10.5vw,10.5rem);line-height:.95;letter-spacing:-.02em;color:var(--cream);
+  font-size:clamp(4.2rem,min(10.5vw,21vh),10.5rem);line-height:.95;letter-spacing:-.02em;color:var(--cream);
   transform:translateY(102%);transition:transform 1.8s cubic-bezier(.16,1,.3,1) .45s;
 }
 .vf-title.in .vf-t1{opacity:.82;filter:none;letter-spacing:.3em;padding-left:.3em}
+.vf-title .vf-t1{margin-bottom:-.45em}
+@media(min-width:761px) and (max-width:1100px){header.hero .vf-t2 em{font-size:min(14vw,19vh)}}
 header.hero .vf-title.in .vf-t2 em{transform:none}
 .vf-sc{
   margin:0;font-family:var(--sans);font-weight:400;font-size:10.5px;line-height:2.2;
@@ -258,7 +261,8 @@ header.hero .vf-title.in .vf-t2 em{transform:none}
   color:rgba(234,223,205,.62);opacity:0;transition:opacity 1.4s ease 1.9s,color .3s ease;
 }
 .vf.vf-open .vf-edge,.vf.vf-open .vf-scroll{opacity:1}
-.vf-edge-l{left:var(--vf-pad)}
+.vf-edge-l{left:var(--vf-pad);margin:0;text-align:left;font-family:var(--serif);font-style:italic;font-weight:400;
+  font-size:clamp(1.2rem,1.6vw,1.55rem);line-height:1.15;letter-spacing:0;text-transform:none;color:var(--cream)}
 .vf-edge-r{right:var(--vf-pad);color:var(--cream);padding-bottom:4px;
   background:linear-gradient(var(--champagne),var(--champagne)) 0 100%/100% 1px no-repeat}
 .vf-edge-r:hover{color:var(--champagne)}
@@ -266,6 +270,7 @@ header.hero .vf-title.in .vf-t2 em{transform:none}
 .vf-scroll i{position:relative;display:block;width:1px;height:54px;background:rgba(234,223,205,.18);overflow:hidden}
 .vf-scroll i::after{content:'';position:absolute;left:0;top:-40%;width:1px;height:40%;background:var(--cream);animation:vfDrip 2.4s cubic-bezier(.65,0,.35,1) infinite}
 @keyframes vfDrip{to{top:100%}}
+@media(max-height:760px){.vf-scroll i{height:26px}}
 .vf-edge:focus-visible,.vf-scroll:focus-visible{outline:1px solid var(--cream);outline-offset:6px}
 
 /* the quote — a black and white still slides up over the hero */
@@ -293,11 +298,13 @@ header.hero .vf-title.in .vf-t2 em{transform:none}
 .vf-quote figcaption{font-family:var(--sans);font-size:10.5px;letter-spacing:.26em;text-transform:uppercase;color:rgba(234,223,205,.55)}
 
 @media(max-width:760px){
-  .vf-t1{letter-spacing:.3em;font-size:.82rem}
+  .vf-t1{letter-spacing:.3em;font-size:1.15rem}
   .vf-title.in .vf-t1{letter-spacing:.22em;padding-left:.22em}
-  header.hero .vf-t2 em{font-size:clamp(4.4rem,26vw,6.4rem)}
+  header.hero .vf-t2 em{font-size:clamp(4rem,23vw,6.4rem)}
   .vf-sc{font-size:9.5px}
   .vf-edge{font-size:9.5px;letter-spacing:.18em}
+  .vf-edge-l{font-size:1.15rem;letter-spacing:0}
+  .vf-edge-l .nowrap{display:block}
   .vf-scroll{display:none}
   .vf-quote{height:auto;min-height:100svh}
   .vf-quote-body{padding-top:16vh}
@@ -1529,18 +1536,6 @@ body.tm-open{overflow:hidden}
 .process .step h4{font-family:var(--serif);font-weight:400;font-size:1.25rem;margin:12px 0 8px}
 .process .step p{color:var(--stone);font-size:.92rem}
 
-/* PRICING — three quiet columns, divided by a single rule, not boxed cells */
-.pricing{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border-top:1px solid var(--smoke)}
-.price-card{padding:36px 34px 0;display:flex;flex-direction:column}
-.price-card:not(:first-child){border-left:1px solid var(--smoke)}
-.price-card .tier{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--champagne)}
-.price-card .amount{font-family:var(--serif);font-weight:300;font-size:2.4rem;margin:16px 0 8px}
-.price-card .amount .sub{font-size:.9rem;color:var(--stone);font-family:var(--sans)}
-.price-card ul{list-style:none;margin-top:22px;flex:1}
-.price-card li{color:var(--cream-dim);font-size:.92rem;padding:9px 0;border-top:1px solid var(--smoke)}
-.price-card li:first-child{border-top:none}
-.price-card .btn{margin-top:26px;text-align:center}
-.price-note{margin-top:28px;color:var(--stone);font-size:.9rem}
 
 /* FAQ */
 .faq{max-width:820px}
@@ -1620,7 +1615,6 @@ footer .foot-links a:hover{color:var(--champagne)}
   .tile.wide{grid-column:span 2}
   .about{grid-template-columns:1fr;gap:40px}
   .process{grid-template-columns:1fr 1fr}
-  .pricing{grid-template-columns:1fr}
   .related-grid{grid-template-columns:1fr}
 }
 @media(max-width:520px){
@@ -2309,7 +2303,7 @@ body:not(.pg-live) .pg-head{position:static;max-width:none;padding:clamp(90px,12
    SERVICE-PAGE SIGNATURE DEVICES
    social-media.html, brand-commercial.html and events.html were, until now,
    byte-for-byte the same template with different copy: page-hero → intro →
-   process → work → pricing → faq → related → contact, every section using the
+   process → work → ways of working → faq → related → contact, every section using the
    same .section-head + .section-title. That's why they read as one page shown
    three times. The fix isn't more animation on the same skeleton — it's giving
    each page its OWN structural device for the same underlying content, so the
@@ -3121,19 +3115,19 @@ body:not(.pg-live) .pg-head{position:static;max-width:none;padding:clamp(90px,12
 .sv-week p{margin:0;font-size:14px;line-height:1.8;color:var(--cream-dim)}
 .sv-week.is-you h3::after{content:"You";margin-left:10px;vertical-align:middle;font-family:var(--sans);font-size:9px;letter-spacing:.24em;text-transform:uppercase;color:var(--obsidian);background:var(--champagne);padding:3px 7px;border-radius:999px}
 
-/* ---- rates (all three pages): a ruled list, not cards ---- */
-.sv-rates-head{display:grid;grid-template-columns:repeat(12,1fr);column-gap:clamp(16px,2vw,32px);align-items:end;margin-bottom:clamp(50px,8vh,90px)}
-.sv-rates-head .sv-h2{grid-column:1 / span 7}
-.sv-rates-head .sv-body{grid-column:9 / span 4;margin:0}
-.sv-rates{list-style:none;margin:0;padding:0;border-top:1px solid var(--ed-line)}
-.sv-rate{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,5fr) minmax(0,2.4fr) auto;gap:clamp(16px,2.4vw,40px);align-items:baseline;
-  padding:clamp(26px,4vh,40px) 0;border-bottom:1px solid var(--ed-line);transition:background .4s ease}
-.sv-rate h3{margin:0;font-family:var(--serif);font-weight:300;line-height:1.15;font-size:clamp(1.5rem,2.4vw,2.3rem);color:var(--cream)}
-.sv-rate p{margin:0;font-size:14px;line-height:1.75;color:var(--cream-dim)}
-.sv-rate .sv-price{font-family:var(--serif);font-style:italic;font-size:clamp(1.15rem,1.6vw,1.5rem);color:var(--champagne);white-space:nowrap}
-.sv-rate .ed-link{white-space:nowrap}
-@media (hover:hover){ .sv-rate:hover{background:rgba(234,223,205,.025)} }
-.sv-note{margin:28px 0 0;font-size:13.5px;color:var(--cream-dim)}
+/* ---- ways of working (all three pages): a ruled, numbered list, not cards ---- */
+.sv-ways-head{display:grid;grid-template-columns:repeat(12,1fr);column-gap:clamp(16px,2vw,32px);align-items:end;margin-bottom:clamp(50px,8vh,90px)}
+.sv-ways-head .sv-h2{grid-column:1 / span 7}
+.sv-ways-head .sv-body{grid-column:9 / span 4;margin:0}
+.sv-ways{list-style:none;margin:0;padding:0;border-top:1px solid var(--ed-line);counter-reset:way}
+.sv-way{counter-increment:way;display:grid;grid-template-columns:repeat(12,1fr);column-gap:clamp(16px,2vw,32px);align-items:baseline;
+  padding:clamp(34px,5.4vh,58px) 0;border-bottom:1px solid var(--ed-line)}
+.sv-way::before{content:counter(way,decimal-leading-zero);grid-column:1;font-family:var(--sans);font-size:11px;letter-spacing:.2em;color:var(--champagne)}
+.sv-way h3{grid-column:2 / span 6;margin:0;font-family:var(--serif);font-weight:300;line-height:1.08;font-size:clamp(1.9rem,3.4vw,3.4rem);color:var(--cream)}
+.sv-way p{grid-column:9 / span 4;margin:0;font-size:15px;line-height:1.85;color:var(--cream-dim)}
+.sv-ways-foot{display:grid;grid-template-columns:repeat(12,1fr);column-gap:clamp(16px,2vw,32px);align-items:end;margin-top:clamp(44px,7vh,76px)}
+.sv-ways-foot p{grid-column:2 / span 6;margin:0;max-width:22em;font-family:var(--serif);font-weight:300;font-size:clamp(1.25rem,1.9vw,1.8rem);line-height:1.4;color:var(--cream)}
+.sv-ways-foot .ed-link{grid-column:9 / span 4;justify-self:start}
 
 /* ---- related: two big words, image follows on hover ---- */
 .sv-related{padding-left:var(--ed-gut);padding-right:var(--ed-gut)}
@@ -3160,7 +3154,8 @@ body:not(.pg-live) .pg-head{position:static;max-width:none;padding:clamp(90px,12
 .sv-events .sv-hero-in{position:relative;z-index:2;padding:0 var(--ed-gut) clamp(40px,7vh,80px)}
 .sv-events .sv-hero .ed-label-row{position:absolute;left:var(--ed-gut);right:var(--ed-gut);top:clamp(100px,14vh,130px);z-index:2;margin:0}
 .sv-events .sv-hero-foot{display:grid;grid-template-columns:repeat(12,1fr);column-gap:clamp(16px,2vw,32px);align-items:end;margin-top:clamp(30px,5vh,50px)}
-.sv-events .sv-hero-foot .sv-lede{grid-column:1 / span 6}
+.sv-events .sv-hero-foot .sv-ledes{grid-column:1 / span 7}
+.sv-ledes .sv-lede + .sv-lede{margin-top:.8em}
 .sv-events .sv-hero-foot .sv-credit{grid-column:9 / span 4;text-align:right}
 @media (prefers-reduced-motion:reduce){ .sv-night img{animation:none} }
 
@@ -3224,7 +3219,8 @@ body:not(.pg-live) .pg-head{position:static;max-width:none;padding:clamp(90px,12
 /* shot list: point at a line, see the picture */
 .sv-shots-head{display:grid;grid-template-columns:repeat(12,1fr);column-gap:clamp(16px,2vw,32px);align-items:end;margin-bottom:clamp(50px,8vh,90px)}
 .sv-shots-head .sv-h2{grid-column:1 / span 7}
-.sv-shots-head .sv-body{grid-column:9 / span 4;margin:0}
+.sv-shots-head .sv-shots-intro{grid-column:9 / span 4}
+.sv-shots-intro .sv-body:last-child{margin:0}
 .sv-shots{list-style:none;margin:0;padding:0;border-top:1px solid var(--ed-line);counter-reset:shot}
 .sv-shot{counter-increment:shot;display:grid;grid-template-columns:60px minmax(0,1fr) auto;gap:20px;align-items:baseline;padding:clamp(18px,3vh,30px) 0;border-bottom:1px solid var(--ed-line);cursor:default}
 .sv-shot::before{content:counter(shot,decimal-leading-zero);font-family:var(--sans);font-size:11px;letter-spacing:.2em;color:var(--cream-dim)}
@@ -3257,17 +3253,18 @@ body:not(.pg-live) .pg-head{position:static;max-width:none;padding:clamp(90px,12
   .sv-title .ed-line:nth-child(2){padding-left:.5em}
   .sv-social .sv-hero-text,.sv-phone-wrap{grid-column:1 / -1}
   .sv-phone-wrap{justify-self:center;width:min(74%,300px);margin-top:60px}
-  .sv-feed-head .sv-h2,.sv-feed-head .sv-body,.sv-rates-head .sv-h2,.sv-rates-head .sv-body,.sv-shots-head .sv-h2,.sv-shots-head .sv-body{grid-column:1 / -1}
-  .sv-feed-head .sv-body,.sv-rates-head .sv-body,.sv-shots-head .sv-body{margin-top:24px}
+  .sv-feed-head .sv-h2,.sv-feed-head .sv-body,.sv-ways-head .sv-h2,.sv-ways-head .sv-body,.sv-shots-head .sv-h2,.sv-shots-head .sv-shots-intro{grid-column:1 / -1}
+  .sv-feed-head .sv-body,.sv-ways-head .sv-body,.sv-shots-head .sv-shots-intro{margin-top:24px}
   .sv-cols{grid-template-columns:1fr 1fr}
   .sv-col:nth-child(3){display:none}
   .sv-case .ed-photo,.sv-case.flip .ed-photo,.sv-case-text,.sv-case.flip .sv-case-text{grid-column:1 / -1;grid-row:auto}
   .sv-case-text{margin-top:30px}
   .sv-weeks{grid-template-columns:1fr 1fr;row-gap:44px}
-  .sv-rate{grid-template-columns:1fr auto;row-gap:10px}
-  .sv-rate p{grid-column:1 / -1;grid-row:2}
-  .sv-rate .ed-link{grid-column:1 / -1}
-  .sv-events .sv-hero-foot .sv-lede,.sv-events .sv-hero-foot .sv-credit{grid-column:1 / -1;text-align:left}
+  .sv-way{grid-template-columns:34px minmax(0,1fr);column-gap:0;row-gap:14px}
+  .sv-way h3,.sv-way p{grid-column:2}
+  .sv-ways-foot{grid-template-columns:34px minmax(0,1fr);column-gap:0;row-gap:30px}
+  .sv-ways-foot p,.sv-ways-foot .ed-link{grid-column:2}
+  .sv-events .sv-hero-foot .sv-ledes,.sv-events .sv-hero-foot .sv-credit{grid-column:1 / -1;text-align:left}
   .sv-events .sv-hero-foot .sv-credit{margin-top:20px}
   .sv-ros-side{grid-column:1 / -1;position:sticky;top:64px;z-index:3;padding:14px 0 12px;background:linear-gradient(var(--obsidian) 78%,transparent)}
   .sv-ros-side .sv-h2{margin-bottom:18px;font-size:clamp(1.8rem,8vw,2.6rem)}
@@ -3296,7 +3293,6 @@ body:not(.pg-live) .pg-head{position:static;max-width:none;padding:clamp(90px,12
   .sv-page .ed-label-row > .ed-label:last-child{display:none}
 }
 @media (max-width:880px){
-  .sv-rate .ed-link{justify-self:start}
   .sv-ros-side{position:static;padding:0;background:none}
   .sv-ros-side .sv-h2{margin-bottom:10px}
   .sv-clock,.sv-clock-sub,.sv-ros-line{display:none}
