@@ -100,6 +100,7 @@ P['i-feel-good'] = dict(
     name='I Feel Good', credit='A short film by Jack Careem', hero=(h[0], 'A frame from I Feel Good'),
     logline='A man dances round his flat getting ready for a date, and wrecks the planet a little on the way out.',
     billing=[('Directed, shot & edited by', 'Jack Careem'), ('Year', '2024'), ('Format', 'Short film'), ('Made for', 'World Ocean Day')],
+    laurels=[('assets/img/awards/dune-creative-concept.svg?v=20261203', 'Nominee, Best Creative Concept, Dune Creative Festival 2025')],
     film=dict(src='assets/video/i-feel-good/index.m3u8', poster='assets/img/work/i-feel-good/poster.webp', title='I Feel Good', runtime='3:40'),
     frames=[f for k, f in enumerate(g) if k != 4],  # 4 is the opening picture again
     blocks=[('film',),
