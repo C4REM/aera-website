@@ -9,7 +9,7 @@ replaces everything from <body> to </html>.
 import re, pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-CSS_V = '20261228c'
+CSS_V = '20261228d'
 JS_V = '20261013b'
 
 SQ = 'https://images.squarespace-cdn.com/content/v1/67a046e3af281e412f15579a/'
@@ -152,7 +152,7 @@ def ways(label, title1, title2, intro, rows, cta, closing=''):
     return f'''
 <!-- ways of working -->
 <section class="ed sv-ways-sec" id="working-together" aria-label="{label}">
-{label_row(label, "Leeds &amp; Dubai")}
+{label_row(label, "Leeds, Bournemouth &amp; Dubai")}
   <div class="sv-ways-head">
     <h2 class="sv-h2" data-ed="rise"><span class="ed-line"><span>{title1}</span></span><span class="ed-line"><span><em>{title2}</em></span></span></h2>{intro_html}
   </div>
@@ -215,7 +215,7 @@ def contact(line1, line2, svc, subject):
   <a class="email" href="mailto:bookings@aerastudios.org?subject={subject}" data-ed="fade">bookings@aerastudios.org</a>
   <div class="ed-contact-foot" data-ed="draw">
     <a href="https://instagram.com/aeramediastudios" target="_blank" rel="noopener">Instagram &middot; @aeramediastudios</a>
-    <span>Leeds &amp; Dubai</span>
+    <span>Leeds, Bournemouth &amp; Dubai</span>
   </div>
 </section>
 '''
@@ -339,7 +339,7 @@ def social():
         ('What if we just want a one-off shoot?', 'Then that&rsquo;s what we&rsquo;ll do. No ongoing commitment, and no follow-up call trying to upsell you.'),
         ('Which platforms do you create for?', 'Mostly Instagram and TikTok, cut to the right shape for each.'),
         ('Is there a minimum contract length?', 'No. Monthly means monthly. Pause or stop whenever it stops being useful to you.'),
-        ('Do you work with local businesses in Leeds?', 'Yes. Restaurants, caf&eacute;s, barbers, salons, independent shops and gyms across Leeds and West Yorkshire: places that need a feed as good as the real thing. We also work with brands in Dubai.'),
+        ('Do you work with local businesses in Leeds?', 'Yes. Restaurants, caf&eacute;s, barbers, salons, independent shops and gyms across Leeds and West Yorkshire: places that need a feed as good as the real thing. We&rsquo;ve got people in Bournemouth and Dubai too.'),
     ]) + related([
         ('brand-commercial.html', 'Brand &amp; Commercial', 'Product &middot; portrait &middot; campaign', 'fm2'),
         ('events.html', 'Events', 'Launches &middot; nights &middot; shows', 'finale'),
@@ -457,7 +457,7 @@ def events():
         ('Can you cover multi-day events?', 'Yes. We&rsquo;ll agree what you need while it&rsquo;s still running and what can wait until after, then plan the coverage around that.'),
         ('Do you shoot video and stills together?', 'Usually, yes. Same team, same day, so the stills and the recap edit look like they belong together.'),
         ('What&rsquo;s included in the recap edit?', 'A 60 to 90 second highlight film that captures the atmosphere, not a slideshow with music slapped over it.'),
-        ('Where do you cover events?', 'Leeds, the rest of Yorkshire and Dubai, where Vance is based. For anywhere else, tell us where and we&rsquo;ll look at getting there.'),
+        ('Where do you cover events?', 'Leeds and the rest of Yorkshire, Bournemouth, where Toosh is based, and Dubai, where Vance is. For anywhere else, tell us where and we&rsquo;ll look at getting there.'),
     ]) + related([
         ('social-media.html', 'Social Media', 'Posts &middot; reels &middot; management', 'sienna2'),
         ('brand-commercial.html', 'Brand &amp; Commercial', 'Product &middot; portrait &middot; campaign', 'fm2'),
@@ -596,7 +596,7 @@ def brand():
         ('How do I use the images?', 'However you like. Full usage rights come with every delivered image, and there&rsquo;s no re-licensing later.'),
         ('Do you do food and restaurant photography in Leeds?', 'Yes. Menu shots, the room, the people behind the counter and short vertical clips for socials, shot during a quiet service or before opening so nothing goes cold.'),
         ('Can you make a promotional video for my business?', 'Yes. Short promo films and reels for websites, ads and socials, from a single location to a full campaign day.'),
-        ('Which areas do you cover?', 'Leeds and the rest of West Yorkshire as standard: Bradford, Wakefield, Huddersfield, Harrogate and York are all an easy trip. Further afield and Dubai on request.'),
+        ('Which areas do you cover?', 'Leeds and the rest of West Yorkshire as standard: Bradford, Wakefield, Huddersfield, Harrogate and York are all an easy trip. Toosh covers Bournemouth, Vance covers Dubai, and we&rsquo;ll travel for anywhere in between.'),
     ]) + related([
         ('social-media.html', 'Social Media', 'Posts &middot; reels &middot; management', 'sienna2'),
         ('events.html', 'Events', 'Launches &middot; nights &middot; shows', 'finale'),

@@ -34,26 +34,26 @@ SQ = 'https://images.squarespace-cdn.com/content/v1/67a046e3af281e412f15579a/'
 PAGES = {
     'index': dict(
         title='Aera | Creative Agency, Photographer & Videographer in Leeds',
-        desc='Business meets cinema. An independent creative agency in Leeds and Dubai for commercial photography, film and video production, events and social media.',
+        desc='Business meets cinema. An independent creative agency in Leeds, Bournemouth and Dubai for commercial photography, film and video, events and social media.',
         og='og-home.jpg', kind='home'),
     'social-media': dict(
         title='Social Media Agency in Leeds | Content & Management | Aera',
-        desc='Social media agency in Leeds. Planning, content creation, reels, photography, captions and posting for brands across Yorkshire and Dubai, by a film-trained team.',
+        desc='Social media agency in Leeds. Planning, content creation, reels, captions and posting for brands in Yorkshire, Bournemouth and Dubai, by a film-trained team.',
         og='og-social.jpg', kind='service', service='Social media content and management', crumb='Social Media'),
     'brand-commercial': dict(
         title='Commercial Photography & Video Production in Leeds | Aera',
-        desc='Commercial photography, campaign films and promotional video in Leeds, Yorkshire and Dubai. Products, food, interiors, headshots and full brand campaigns.',
+        desc='Commercial photography, campaign films and promo video in Leeds, Yorkshire, Bournemouth and Dubai. Products, food, interiors, headshots and full campaigns.',
         og='og-brand.jpg', kind='service', service='Commercial photography and video production', crumb='Brand & Commercial'),
     'events': dict(
         title='Event Photographer & Videographer in Leeds | Aera',
-        desc='Event photography and video across Leeds, Yorkshire and Dubai: launches, gigs, festivals, conferences and parties, with photos and a recap film the same week.',
+        desc='Event photography and video in Leeds, Yorkshire, Bournemouth and Dubai: launches, gigs, festivals and conferences, with photos and a recap film the same week.',
         og='og-events.jpg', kind='service', service='Event photography and videography', crumb='Events'),
     'work': dict(
-        title='Portfolio | Film Production & Photography, Leeds & Dubai | Aera',
+        title='Portfolio | Film Production & Photography | Aera',
         desc='Selected work from Aera: brand films for Rolls-Royce and KIA, music videos, event and theatre photography, wildlife and street photography.',
         og='og-work.jpg', kind='work'),
     'team': dict(
-        title='Meet the Team | Aera, a Leeds & Dubai Creative Agency',
+        title='Meet the Team | Aera, Leeds, Bournemouth & Dubai',
         desc='Meet Jack Careem, Toosh Alzaeem and Vance Serania, the photographers and filmmakers behind Aera, working from Leeds, Bournemouth and Dubai.',
         og='og-team.jpg', kind='team'),
     'jack-careem': dict(
@@ -61,8 +61,8 @@ PAGES = {
         desc='Jack Careem is the founder of Aera: a photographer and filmmaker in Leeds shooting music videos, events, motorsport, portraits and brand content.',
         og='og-jack.jpg', kind='person', person='jack'),
     'toosh-alzaeem': dict(
-        title='Toosh Alzaeem, Photographer & Videographer | Aera',
-        desc='Toosh Alzaeem shoots photo and video for Aera, from live theatre and independent film sets to weddings and travel. Based in Bournemouth.',
+        title='Toosh Alzaeem, Photographer in Bournemouth | Aera',
+        desc='Toosh Alzaeem is Head of Photography and Bournemouth Lead at Aera, shooting live theatre, gigs, film sets, weddings and travel.',
         og='og-toosh.jpg', kind='person', person='toosh'),
     'vance-serania': dict(
         title='Vance Serania, Filmmaker & Photographer in Dubai | Aera',
@@ -147,7 +147,7 @@ PAGES = {
 PEOPLE = {
     'jack': dict(name='Jack Careem', job='Founder, photographer & filmmaker', slug='jack-careem', img='assets/img/team/cast-jack.webp',
                  place='Leeds', same=['https://instagram.com/_c4rem', 'https://c4rem.co.uk']),
-    'toosh': dict(name='Toosh Alzaeem', job='Photographer & videographer', slug='toosh-alzaeem', img='assets/img/team/cast-toosh.webp',
+    'toosh': dict(name='Toosh Alzaeem', job='Head of Photography and Bournemouth Lead', slug='toosh-alzaeem', img='assets/img/team/cast-toosh.webp',
                   place='Bournemouth', same=['http://madebyzooshportfolio.com']),
     'vance': dict(name='Vance Serania', job='Middle East lead, filmmaker & photographer', slug='vance-serania', img='assets/img/team/cast-vance.webp',
                   place='Dubai', same=['https://vanceserania.myportfolio.com']),
@@ -164,14 +164,14 @@ def person_node(k):
 
 STUDIO = {
     '@type': 'ProfessionalService', '@id': SITE + '/#studio', 'name': 'Aera', 'alternateName': 'Aera Studios',
-    'description': 'Independent, production-led creative agency in Leeds and Dubai, bringing film-set craft to commercial photography, video production, event coverage and social media.',
+    'description': 'Independent, production-led creative agency in Leeds, Bournemouth and Dubai, bringing film-set craft to commercial photography, video production, event coverage and social media.',
     'url': SITE + '/', 'email': 'bookings@aerastudios.org', 'logo': SITE + '/assets/img/icons/icon-512.png', 'image': OG + 'og-home.jpg',
     'foundingDate': '2026',
     'address': {'@type': 'PostalAddress', 'addressLocality': 'Leeds', 'addressRegion': 'West Yorkshire', 'addressCountry': 'GB'},
     'areaServed': [{'@type': 'City', 'name': 'Leeds'}, {'@type': 'City', 'name': 'Bradford'}, {'@type': 'City', 'name': 'Wakefield'},
                    {'@type': 'City', 'name': 'York'}, {'@type': 'Place', 'name': 'Harrogate'}, {'@type': 'Place', 'name': 'Huddersfield'},
                    {'@type': 'AdministrativeArea', 'name': 'West Yorkshire'}, {'@type': 'AdministrativeArea', 'name': 'Yorkshire'},
-                   {'@type': 'Country', 'name': 'United Kingdom'}, {'@type': 'City', 'name': 'Dubai'}],
+                   {'@type': 'City', 'name': 'Bournemouth'}, {'@type': 'Country', 'name': 'United Kingdom'}, {'@type': 'City', 'name': 'Dubai'}],
     'slogan': 'Looks effortless. Isn’t.',
     'founder': person_ref('jack'), 'employee': [person_ref('jack'), person_ref('toosh'), person_ref('vance')],
     'sameAs': ['https://instagram.com/aeramediastudios'],

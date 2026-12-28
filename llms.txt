@@ -1,7 +1,7 @@
 # Aera
 
 > Business meets cinema. Aera is an independent, production-led creative agency
-> based in Leeds, UK, with a second base in Dubai. The team comes from
+> based in Leeds, Bournemouth and Dubai. The team comes from
 > filmmaking and brings film-set craft to commercial work: photography, film and
 > video production, event coverage, and social media content and management.
 > Clients work directly with the people who plan, shoot and edit their projects.
@@ -17,7 +17,7 @@
 ## Team
 
 - [Jack Careem](https://aerastudios.org/jack-careem): Founder, photographer and filmmaker, Leeds.
-- [Toosh Alzaeem](https://aerastudios.org/toosh-alzaeem): Photographer and videographer, Bournemouth.
+- [Toosh Alzaeem](https://aerastudios.org/toosh-alzaeem): Head of Photography and Bournemouth Lead.
 - [Vance Serania](https://aerastudios.org/vance-serania): Middle East lead, filmmaker and photographer, Dubai. Brand work for Rolls-Royce, KIA Motors and F1rst Motors.
 
 ## Selected work
@@ -35,8 +35,9 @@
 
 ## Key facts
 
-- Based in Leeds, West Yorkshire, United Kingdom, with work in Dubai, UAE.
-- Service area: Leeds and Yorkshire, the wider UK on request, and Dubai.
+- Based in Leeds, West Yorkshire, United Kingdom, with team leads in Bournemouth and Dubai, UAE.
+- Service area: Leeds and Yorkshire, the Bournemouth, the wider UK on request, and Dubai.
+- AI is used for admin (schedules, notes, paperwork) so the team's time goes into shooting and editing.
 - Contact: bookings@aerastudios.org
 - Instagram: https://instagram.com/aeramediastudios
 - Founded 2026; launched September 2026.
