@@ -54,7 +54,7 @@ This repo is the live site for Aera (aerastudios.org), an independent, productio
 ## Style
 - Write plainly, like a person. British spelling.
 - No gradient blobs, film-grain textures, pill badges, rows of three feature cards, fake stats or thin serif headings with gold italics. Keep the existing look.
-- No prices on the public site, and nothing about being affordable, cheaper than an agency, new or student-run. The headline is "Business meets cinema."; the promise is "Film-set craft on every project." The university story belongs in the founder story only.
+- No prices on the public site, and nothing about being affordable, cheaper than an agency, new or student-run. The headline is "Looks effortless. Isn't." (personality), the promise is "Film-set craft on every project." and the positioning is "Business meets cinema.", which heads the services section on the homepage. The university story belongs in the founder story only.
 - Avoid em dashes, "not just X" lines and agency words (elevate, seamless, scroll-stopping, results-driven) in public copy.
 - Use real photos only (Aera's own, the client's, or stock clearly labelled as an example). Never leave empty image boxes or drawings in place of photos.
 

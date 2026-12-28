@@ -224,28 +224,25 @@ header.hero.vf{
     linear-gradient(to bottom,rgba(6,6,7,.5) 0%,transparent 20%,transparent 78%,rgba(6,6,7,.65) 100%);
 }
 
-/* the title, three lines: Business / meets / cinema. The outer words are in
-   italic at full size, the middle one small and wide-tracked. */
+/* the title: wide-tracked caps, then one word in italic at four times the size */
 .vf-center{
   position:absolute;z-index:3;left:var(--vf-pad);right:var(--vf-pad);top:50%;transform:translateY(-50%);
   display:flex;flex-direction:column;align-items:center;gap:clamp(22px,3.4vh,36px);pointer-events:none;
 }
 header.hero .vf-title{margin:0;display:flex;flex-direction:column;align-items:center;gap:.1em;color:var(--cream);font-weight:300}
 .vf-t1{
-  font-family:var(--serif);font-weight:300;line-height:1.3;
-  font-size:clamp(1.15rem,1.9vw,1.8rem);letter-spacing:.42em;padding-left:.42em;
+  font-family:var(--serif);font-weight:300;text-transform:uppercase;
+  font-size:clamp(.95rem,1.55vw,1.45rem);letter-spacing:.42em;padding-left:.42em;
   opacity:0;filter:blur(6px);
   transition:opacity 1.6s ease,letter-spacing 2.6s cubic-bezier(.16,1,.3,1),filter 1.6s ease;
 }
 .vf-t2{display:block;overflow:hidden;padding:0 .1em .08em}
 .vf-t2 em,header.hero .vf-t2 em{
   display:block;font-family:var(--serif);font-style:italic;font-weight:300;
-  font-size:clamp(4.2rem,min(10.5vw,21vh),10.5rem);line-height:.95;letter-spacing:-.02em;color:var(--cream);
+  font-size:clamp(4.2rem,10.5vw,10.5rem);line-height:.95;letter-spacing:-.02em;color:var(--cream);
   transform:translateY(102%);transition:transform 1.8s cubic-bezier(.16,1,.3,1) .45s;
 }
 .vf-title.in .vf-t1{opacity:.82;filter:none;letter-spacing:.3em;padding-left:.3em}
-.vf-title .vf-t1{margin-bottom:-.45em}
-@media(min-width:761px) and (max-width:1100px){header.hero .vf-t2 em{font-size:min(14vw,19vh)}}
 header.hero .vf-title.in .vf-t2 em{transform:none}
 .vf-sc{
   margin:0;font-family:var(--sans);font-weight:400;font-size:10.5px;line-height:2.2;
@@ -261,8 +258,7 @@ header.hero .vf-title.in .vf-t2 em{transform:none}
   color:rgba(234,223,205,.62);opacity:0;transition:opacity 1.4s ease 1.9s,color .3s ease;
 }
 .vf.vf-open .vf-edge,.vf.vf-open .vf-scroll{opacity:1}
-.vf-edge-l{left:var(--vf-pad);margin:0;text-align:left;font-family:var(--serif);font-style:italic;font-weight:400;
-  font-size:clamp(1.2rem,1.6vw,1.55rem);line-height:1.15;letter-spacing:0;text-transform:none;color:var(--cream)}
+.vf-edge-l{left:var(--vf-pad)}
 .vf-edge-r{right:var(--vf-pad);color:var(--cream);padding-bottom:4px;
   background:linear-gradient(var(--champagne),var(--champagne)) 0 100%/100% 1px no-repeat}
 .vf-edge-r:hover{color:var(--champagne)}
@@ -270,7 +266,6 @@ header.hero .vf-title.in .vf-t2 em{transform:none}
 .vf-scroll i{position:relative;display:block;width:1px;height:54px;background:rgba(234,223,205,.18);overflow:hidden}
 .vf-scroll i::after{content:'';position:absolute;left:0;top:-40%;width:1px;height:40%;background:var(--cream);animation:vfDrip 2.4s cubic-bezier(.65,0,.35,1) infinite}
 @keyframes vfDrip{to{top:100%}}
-@media(max-height:760px){.vf-scroll i{height:26px}}
 .vf-edge:focus-visible,.vf-scroll:focus-visible{outline:1px solid var(--cream);outline-offset:6px}
 
 /* the quote — a black and white still slides up over the hero */
@@ -298,12 +293,13 @@ header.hero .vf-title.in .vf-t2 em{transform:none}
 .vf-quote figcaption{font-family:var(--sans);font-size:10.5px;letter-spacing:.26em;text-transform:uppercase;color:rgba(234,223,205,.55)}
 
 @media(max-width:760px){
-  .vf-t1{letter-spacing:.3em;font-size:1.15rem}
+  .vf-t1{letter-spacing:.3em;font-size:.82rem}
   .vf-title.in .vf-t1{letter-spacing:.22em;padding-left:.22em}
-  header.hero .vf-t2 em{font-size:clamp(4rem,23vw,6.4rem)}
+  header.hero .vf-t2 em{font-size:clamp(4.4rem,26vw,6.4rem)}
   .vf-sc{font-size:9.5px}
   .vf-edge{font-size:9.5px;letter-spacing:.18em}
-  .vf-edge-l{font-size:1.15rem;letter-spacing:0}
+  /* two lines, so it keeps clear of Start a project */
+  .vf-edge-l{line-height:1.8}
   .vf-edge-l .nowrap{display:block}
   .vf-scroll{display:none}
   .vf-quote{height:auto;min-height:100svh}
@@ -2303,7 +2299,7 @@ body:not(.pg-live) .pg-head{position:static;max-width:none;padding:clamp(90px,12
    SERVICE-PAGE SIGNATURE DEVICES
    social-media.html, brand-commercial.html and events.html were, until now,
    byte-for-byte the same template with different copy: page-hero → intro →
-   process → work → ways of working → faq → related → contact, every section using the
+   process → work → pricing → faq → related → contact, every section using the
    same .section-head + .section-title. That's why they read as one page shown
    three times. The fix isn't more animation on the same skeleton — it's giving
    each page its OWN structural device for the same underlying content, so the
@@ -2664,10 +2660,17 @@ body:not(.pg-live) .pg-head{position:static;max-width:none;padding:clamp(90px,12
 
 /* ---------- 3 · services: pinned switcher ---------- */
 .ed-svc{position:relative}
+/* the heading above the switcher: its own block, so the pinned track below is untouched */
+.ed-svc-intro{display:grid;grid-template-columns:repeat(12,1fr);column-gap:clamp(16px,2vw,32px);align-items:end;padding:clamp(84px,13vh,160px) var(--ed-gut) 0}
+.ed-svc-intro .ed-label-row{grid-column:1 / -1}
+.ed-svc-title{grid-column:1 / span 8;margin:0;font-family:var(--serif);font-weight:300;font-size:clamp(2.6rem,6.4vw,7rem);line-height:1.02;letter-spacing:-.012em;white-space:nowrap;color:var(--cream)}
+.ed-svc-title .ed-line + .ed-line{padding-left:18%}
+.ed-svc-title em{font-style:italic;color:var(--champagne)}
+.ed-svc-lede{grid-column:9 / span 4;margin:0 0 .6em;font-size:15px;line-height:1.85;color:var(--cream-dim);max-width:40ch}
 .ed-svc-track{height:440vh}
 .ed-svc-pin{position:sticky;top:0;height:100vh;overflow:hidden;padding:0 var(--ed-gut);
   display:grid;grid-template-columns:repeat(12,1fr);grid-template-rows:auto 1fr auto auto;column-gap:clamp(16px,2vw,32px)}
-.ed-svc-top{grid-column:1 / -1;grid-row:1;display:flex;justify-content:space-between;padding:clamp(100px,14vh,140px) 0 0}
+.ed-svc-top{grid-column:1 / -1;grid-row:1;display:flex;justify-content:flex-end;padding:clamp(100px,14vh,140px) 0 0}
 .ed-svc-list{grid-column:1 / span 7;grid-row:2;align-self:center;list-style:none;margin:0;padding:0}
 .ed-svc-list a{display:flex;align-items:baseline;gap:clamp(16px,2vw,30px);padding:.06em 0;color:var(--cream);opacity:.18;
   transition:opacity .7s ease,transform .9s var(--ed-ease)}
@@ -2755,6 +2758,8 @@ body:not(.pg-live) .pg-head{position:static;max-width:none;padding:clamp(90px,12
   .ed-tick{display:none}
   .ed-p3{grid-column:5 / -1;margin-top:120px}
   .ed-p4{grid-column:1 / -1;margin-top:120px}
+  .ed-svc-title{grid-column:1 / -1}
+  .ed-svc-lede{grid-column:1 / -1;margin:28px 0 0}
   .ed-svc-track{height:380vh}
   .ed-svc-pin{grid-template-rows:auto auto auto 1fr auto}
   .ed-svc-top{padding-top:96px}

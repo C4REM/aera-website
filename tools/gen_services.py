@@ -9,7 +9,7 @@ replaces everything from <body> to </html>.
 import re, pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-CSS_V = '20261228a'
+CSS_V = '20261228b'
 JS_V = '20261013b'
 
 SQ = 'https://images.squarespace-cdn.com/content/v1/67a046e3af281e412f15579a/'
@@ -251,7 +251,7 @@ def social():
         <span class="ed-line"><span>A feed people</span></span>
         <span class="ed-line"><span><em>stop on.</em></span></span>
       </h1>
-      <p class="sv-lede" data-ed="fade">We get to know your business, work out what your audience is interested in and plan a month of content around it. Then we pick up the cameras.</p>
+      <p class="sv-lede" data-ed="fade">For brands that want a feed people stop scrolling for, instead of one that quietly dies every March. We plan the month around what your business is trying to do, then pick up the cameras.</p>
       <div class="sv-acts" data-ed="fade">
         <a class="ed-link" href="#contact">Start a conversation</a>
         <a class="ed-link" href="#working-together">Ways of working</a>
@@ -330,9 +330,9 @@ def social():
 ''' + ways(
         'Working together', 'How involved', 'should we get?',
         'Some businesses need a shoot. Others would quite happily never open Instagram for work again. We can help with both.',
-        [('Content production', 'Already got someone running your socials? We&rsquo;ll work with them to produce the photography and video they need.'),
-         ('Creative partnership', 'Regular shoots, fresh ideas and a content calendar built around what&rsquo;s actually happening in your business.'),
-         ('Social management', 'Planning, creative direction, production, captions and posting. We&rsquo;ll also keep an eye on what&rsquo;s working and adjust things as we go.')],
+        [('Content production', 'Already got someone running your socials? Good. We&rsquo;ll get them the photos and video they keep asking everyone for.'),
+         ('Creative partnership', 'Regular shoots and a calendar built around what&rsquo;s actually happening in your business. National Doughnut Day only makes the cut if you sell doughnuts.'),
+         ('Social management', 'Planning, creative direction, production, captions and posting. We keep an eye on what&rsquo;s working, do more of it and quietly retire what isn&rsquo;t.')],
         'Let&rsquo;s talk social'
     ) + faq('Good to know', 'before you email.', [
         ('Do you post on our behalf or just create content?', 'Either. With content production, everything comes back to you to post. With social management we write, schedule and post it too, so you can stop thinking about it.'),
@@ -450,7 +450,7 @@ def events():
         'Coverage', 'What&rsquo;s', 'happening?', '',
         [('Private events', 'Launches, parties, dinners and celebrations. We&rsquo;ll get there early and make sure the details you spent weeks organising get their moment.'),
          ('Live events', 'Conferences, performances, sporting events and full-day productions. From the first arrivals to the last round of applause.'),
-         ('Festivals &amp; multi-day events', 'We&rsquo;ll work around your schedule, plan the coverage and make sure you&rsquo;ve got what you need during and after the event.')],
+         ('Festivals &amp; multi-day events', 'We&rsquo;ll plan the coverage around your running order, then again around what actually happens. You get what you need while it&rsquo;s still on, and the rest after.')],
         'Check availability', 'Tell us where, when and what&rsquo;s happening. We&rsquo;ll take it from there.'
     ) + faq('Good to know', 'before the night.', [
         ('How quickly do we get photos back?', 'Same week as standard. If it&rsquo;s time-sensitive, like press or a launch, say so and we&rsquo;ll move faster.'),
@@ -530,7 +530,7 @@ def brand():
     <span class="ed-line"><span>Give your brand</span></span>
     <span class="ed-line"><span><em>some direction.</em></span></span>
   </h1>
-  <p class="sv-lede" data-ed="fade">Commercial photography, campaign films and creative content. We work with you from the first conversation through to the final edit.</p>
+  <p class="sv-lede" data-ed="fade">Commercial photography and campaign films, from the first conversation to the final edit. If you&rsquo;ve got a marketing department, we&rsquo;ll work with them. If you haven&rsquo;t, hello.</p>
   <div class="sv-acts" data-ed="fade">
     <a class="ed-link" href="#contact">Start a shoot</a>
     <a class="ed-link" href="#working-together">Ways of working</a>
@@ -585,9 +585,9 @@ def brand():
 </section>
 ''' + ways(
         'Working together', 'What&rsquo;s on', 'the brief?', '',
-        [('Photography', 'Products, portraits, interiors and details. Photography for your website, campaigns, socials and wherever else your brand turns up.'),
-         ('Campaign production', 'One idea across photography, film and social. We handle the creative direction, production and edit so everything feels like it belongs together.'),
-         ('Creative partnership', 'We work alongside your team on upcoming launches, campaigns and ongoing production. The more we get to know your business, the further we can take the creative.')],
+        [('Photography', 'Products, portraits, interiors and details, for your website, campaigns and socials. Nothing lit with a phone torch and nothing that looks like stock.'),
+         ('Campaign production', 'One idea across photography, film and social. We handle the creative direction, the shoot and the edit, so nothing looks like it wandered in from another campaign.'),
+         ('Creative partnership', 'We work alongside your team on launches, campaigns and everything that turns up in between. The longer we&rsquo;re around, the less you have to explain.')],
         'Talk us through it'
     ) + faq('Good to know', 'before the shoot.', [
         ('What do we get from a shoot?', 'It depends on the brief. Half a day on site usually covers hero stills, product or interior shots and a short reel: 20 to 30 edited images, not two hundred near-duplicates.'),

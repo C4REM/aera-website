@@ -172,7 +172,7 @@ STUDIO = {
                    {'@type': 'City', 'name': 'York'}, {'@type': 'Place', 'name': 'Harrogate'}, {'@type': 'Place', 'name': 'Huddersfield'},
                    {'@type': 'AdministrativeArea', 'name': 'West Yorkshire'}, {'@type': 'AdministrativeArea', 'name': 'Yorkshire'},
                    {'@type': 'Country', 'name': 'United Kingdom'}, {'@type': 'City', 'name': 'Dubai'}],
-    'slogan': 'Business meets cinema.',
+    'slogan': 'Looks effortless. Isn’t.',
     'founder': person_ref('jack'), 'employee': [person_ref('jack'), person_ref('toosh'), person_ref('vance')],
     'sameAs': ['https://instagram.com/aeramediastudios'],
     'knowsAbout': ['Creative direction', 'Film production', 'Video production', 'Content creation', 'Event photography', 'Videography', 'Social media management', 'Social media content creation', 'Commercial photography',
