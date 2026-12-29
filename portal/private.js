@@ -20,14 +20,14 @@
   let S = null, N = null, view = 'team', open = '', links = {}, asking = '', started = false;
 
   async function api(url, payload){
-    const r = await fetch(url, { method: payload ? 'POST' : 'GET', headers: payload ? { 'Content-Type': 'application/json' } : undefined, body: payload && JSON.stringify(payload), keepalive: !!payload && payload.op === 'pay.remove' });
+    const r = await fetch(url, { method: payload ? 'POST' : 'GET', headers: payload ? { 'Content-Type': 'application/json' } : undefined, body: payload && JSON.stringify(payload), keepalive: !!payload && /\.remove$/.test(payload.op) });
     if (r.status === 401){ location.reload(); throw new Error('signed out'); }
     const d = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(d.message || d.error || 'That didn’t work');
     return d;
   }
   // Leave out a payment that was just deleted and can still be undone.
-  const take = d => { d.people.forEach(p => { p.payments = p.payments.filter(x => !AeraShell.gone.has(x.id)); }); S = d; };
+  const take = d => { d.people.forEach(p => { p.payments = p.payments.filter(x => !AeraShell.gone.has(x.id)); p.docs = p.docs.filter(x => !AeraShell.gone.has(x.id)); }); S = d; };
   async function op(payload, msg){
     try { take(await api(API, payload)); paint(); if (msg) say(msg); return true; } catch (e) { say(e.message); return false; }
   }
@@ -111,7 +111,11 @@
         <label for="${x}-n">Your notes</label><textarea id="${x}-n" name="notes" maxlength="2000">${esc(p.notes)}</textarea>
         <div class="foot"><button class="btn sm">Save</button>${p.onTeam ? '' : '<button type="button" class="linkbtn" data-removeperson>Remove from here</button>'}</div>
       </form>
-      <div><h3>Payments</h3>
+      <div><h3>Documents</h3>
+        ${p.docs.map(d => `<div class="own-doc" data-doc="${esc(d.id)}"><div><a href="${API}?doc=${encodeURIComponent(d.id)}&amp;id=${encodeURIComponent(p.id)}" target="_blank" rel="noopener">${esc(d.name)}</a><small>Added ${esc(day(d.added))}</small></div>
+          <button type="button" class="linkbtn" data-deldoc aria-label="Delete ${esc(d.name)}">Delete</button></div>`).join('') || '<p class="quiet">None yet.</p>'}
+        <div class="own-adddoc"><input type="file" accept="application/pdf,.pdf" data-file hidden aria-label="PDF for ${esc(p.name)}"><button type="button" class="btn ghost sm" data-adddoc>Add a PDF</button><small>Only you can open these.</small></div>
+        <h3>Payments</h3>
         ${p.payments.map(y => `<div class="own-pay" data-pay="${esc(y.id)}"><div>${gbp(y.amount)}${y.what ? ', ' + esc(y.what) : ''}<small>${esc(day(y.date))}</small></div>
           <label class="own-check"><input type="checkbox" data-paid${y.paid ? ' checked' : ''}> Paid</label><button type="button" class="linkbtn" data-delpay>Delete</button></div>`).join('') || '<p class="quiet">None written down.</p>'}
         <form class="own-addpay" data-form="pay"><input name="amount" inputmode="decimal" placeholder="£" aria-label="Amount in pounds" required><input name="what" maxlength="120" placeholder="What for" aria-label="What for"><input name="date" type="date" value="${today()}" aria-label="Date">
@@ -178,7 +182,14 @@
       return AeraShell.remove({ id: y.id, name: `${gbp(y.amount)} payment`, run: () => api(API, { op: 'pay.remove', id: p.id, payId: y.id }),
         back: failed => { const q = S.people.find(x => x.id === p.id); if (q && !q.payments.some(x => x.id === y.id)) q.payments.splice(at, 0, y); paint(); say(failed ? 'Couldn’t delete that' : 'It’s back'); } });
     }
-    if (on('[data-removeperson]')){ const p = person(t); if (confirm(`Remove ${p.name}, with their terms and payments?`)) op({ op: 'person.remove', id: p.id }, 'Removed'); return; }
+    if (on('[data-adddoc]')){ t.closest('.own-adddoc').querySelector('[data-file]').click(); return; }
+    if (on('[data-deldoc]')){
+      const p = person(t), d = p.docs.find(x => x.id === t.closest('[data-doc]').dataset.doc), at = p.docs.indexOf(d);
+      p.docs.splice(at, 1); paint();
+      return AeraShell.remove({ id: d.id, name: d.name, run: () => api(API, { op: 'doc.remove', id: p.id, docId: d.id }),
+        back: failed => { const q = S.people.find(x => x.id === p.id); if (q && !q.docs.some(x => x.id === d.id)) q.docs.splice(at, 0, d); paint(); say(failed ? 'Couldn’t delete that' : 'It’s back'); } });
+    }
+    if (on('[data-removeperson]')){ const p = person(t); if (confirm(`Remove ${p.name}, with their terms, documents and payments?`)) op({ op: 'person.remove', id: p.id }, 'Removed'); return; }
     if (on('[data-link]')){ const id = person(t).id; try { links[id] = (await api(API, { op: 'signin.link', id })).link; paint(); } catch (x) { say(x.message); } return; }
     if (on('[data-copylink]')){ const i = t.previousElementSibling; try { await navigator.clipboard.writeText(i.value); say('Copied'); } catch { i.select(); say('Press copy on your keyboard'); } return; }
     if (on('[data-unsign]')){ const p = person(t); if (confirm(`Remove ${p.name}’s sign-in? They’ll be signed out everywhere.`)){ delete links[p.id]; op({ op: 'signin.remove', id: p.id }, 'Sign-in removed'); } return; }
@@ -188,6 +199,18 @@
   });
   body.addEventListener('change', async e => {
     const t = e.target;
+    if (t.matches('[data-file]') && t.files[0]){
+      const f = t.files[0], id = person(t).id, b = t.parentNode.querySelector('[data-adddoc]');
+      if (f.size > 10 * 1024 * 1024){ t.value = ''; return say('That file is over 10 MB'); }
+      b.disabled = true; b.textContent = 'Adding…';
+      try {
+        const r = await fetch(`${API}?doc=${encodeURIComponent(f.name)}&id=${encodeURIComponent(id)}`, { method: 'POST', headers: { 'Content-Type': 'application/pdf' }, body: f });
+        if (r.status === 401){ location.reload(); return; }
+        const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.message || d.error || 'That didn’t upload');
+        take(d); paint(); say('Document added');
+      } catch (x) { say(x.message); b.disabled = false; b.textContent = 'Add a PDF'; t.value = ''; }
+      return;
+    }
     if (t.matches('[data-paid]')) op({ op: 'pay.set', id: person(t).id, payId: t.closest('[data-pay]').dataset.pay, paid: t.checked });
     if (t.matches('[data-ownonly]') && !await op({ op: 'signin.ownonly', on: t.checked }, t.checked ? 'The team password is off' : 'The team password works again')) t.checked = !t.checked;
   });

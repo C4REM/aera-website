@@ -6,13 +6,16 @@
 
    The repo is PUBLIC. None of what's in here is ever committed: it lives in KV
      private:team  = { people: { id: { ...terms, payments: [] } }, updated }
+     private:doc:<person>:<doc> = a signed PDF, listed in that person's docs
      private:north = { token }       lets the portal talk to North in Compass
    Nothing is filled in to start with: an empty field means Jack hasn't decided.
 
    GET            -> everything the Management and Sign-ins screens show
+   GET ?doc=ID&id=PERSON  -> one document, to read in the browser
+   POST ?doc=NAME&id=PERSON, the PDF as the body -> adds a document
    GET ?north=1   -> what North is waiting on, watching and has said
    POST { op }    -> person.save, person.add, person.remove, pay.add, pay.set,
-                     pay.remove, signin.link, signin.remove, signin.ownonly,
+                     pay.remove, doc.remove, signin.link, signin.remove, signin.ownonly,
                      north.link, north.ask, north.off
    ========================================================================== */
 import { readAccess, saveAccess, team, makeLink, ownerId } from '../../_lib/people.js';
@@ -36,8 +39,13 @@ const terms = (b, old = {}) => ({
   share: b.share !== undefined ? (n => n === null ? null : Math.min(100, Math.round(n * 100) / 100))(num(b.share)) : old.share ?? null,
   shareState: agreed(b.shareState ?? old.shareState),
   notes: str(b.notes ?? old.notes, 2000),
-  payments: old.payments || []
+  payments: old.payments || [],
+  docs: old.docs || []
 });
+
+const DOC_MAX = 10 * 1024 * 1024;
+const docKey = (person, doc) => `private:doc:${person}:${doc}`;
+const isKnown = async (env, doc, id) => !!id && (Object.hasOwn(doc.people, id) || (await team(env)).some(p => p.id === id));
 
 async function view(env) {
   const kv = env.PORTAL_KV;
@@ -78,6 +86,12 @@ export async function onRequest({ request, env, data }) {
   const kv = env.PORTAL_KV, url = new URL(request.url);
 
   if (request.method === 'GET') {
+    if (url.searchParams.has('doc')) {
+      const pid = str(url.searchParams.get('id'), 40), x = (((await get(kv, 'private:team', { people: {} })).people[pid] || {}).docs || []).find(y => y.id === url.searchParams.get('doc'));
+      const file = x && await kv.get(docKey(pid, x.id), 'arrayBuffer');
+      if (!file) return json({ error: 'That document has gone.' }, 404);
+      return new Response(file, { headers: { 'Content-Type': 'application/pdf', 'Content-Disposition': `inline; filename*=UTF-8''${encodeURIComponent(x.name).replace(/['()*]/g, c => '%' + c.charCodeAt(0).toString(16))}.pdf`, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Robots-Tag': 'noindex, nofollow' } });
+    }
     if (!url.searchParams.get('north')) return json(await view(env));
     const token = ((await get(kv, 'private:north', null)) || {}).token;
     if (!token) return json({ on: false, compass: compass(env) });
@@ -86,6 +100,21 @@ export async function onRequest({ request, env, data }) {
     return json({ on: true, compass: compass(env), waiting: q.d.waiting || [], following: q.d.following || [], messages: q.d.messages || [], thread: (t.d && t.d.thread) || [] });
   }
   if (request.method !== 'POST') return json({ error: 'Not supported' }, 405);
+  if (url.searchParams.has('doc')) {
+    const pid = str(url.searchParams.get('id'), 40), name = str(url.searchParams.get('doc'), 120).replace(/\.pdf$/i, '') || 'Document';
+    if (Number(request.headers.get('Content-Length')) > DOC_MAX) return json({ error: 'That file is over 10 MB.' }, 413);
+    const file = await request.arrayBuffer();
+    if (file.byteLength > DOC_MAX) return json({ error: 'That file is over 10 MB.' }, 413);
+    if (new TextDecoder().decode(file.slice(0, 5)) !== '%PDF-') return json({ error: 'Only PDFs can go here.' }, 400);
+    if (!await isKnown(env, await get(kv, 'private:team', { people: {} }), pid)) return json({ error: 'No one with that id.' }, 404);
+    const docId = crypto.randomUUID();
+    await kv.put(docKey(pid, docId), file);
+    const all = await get(kv, 'private:team', { people: {} }), p = all.people[pid] = terms({}, all.people[pid]);   // read again: the upload can take a while
+    p.docs = [{ id: docId, name, added: ukToday() }, ...p.docs];
+    all.updated = new Date().toISOString();
+    await kv.put('private:team', JSON.stringify(all));
+    return json(await view(env));
+  }
   let b; try { b = await request.json(); } catch { return json({ error: 'Bad request' }, 400); }
   const id = str(b.id, 40);
 
@@ -124,7 +153,7 @@ export async function onRequest({ request, env, data }) {
 
   /* ---- roles, pay and shares ---- */
   const doc = await get(kv, 'private:team', { people: {} });
-  const known = id && (Object.hasOwn(doc.people, id) || (await team(env)).some(p => p.id === id));
+  const known = await isKnown(env, doc, id);
   if (b.op === 'person.add') {
     const name = str(b.name, 60); if (!name) return json({ error: 'Give them a name.' }, 400);
     doc.people['x-' + crypto.randomUUID().slice(0, 12)] = terms({ name });
@@ -134,6 +163,7 @@ export async function onRequest({ request, env, data }) {
     if (b.op === 'person.save') { /* done above */ }
     else if (b.op === 'person.remove') {
       if ((await team(env)).some(x => x.id === id)) return json({ error: 'They’re on the team. Take them off in Week, Team first.' }, 400);
+      await Promise.all(p.docs.map(x => kv.delete(docKey(id, x.id))));
       delete doc.people[id];
     }
     else if (b.op === 'pay.add') {
@@ -143,6 +173,10 @@ export async function onRequest({ request, env, data }) {
     }
     else if (b.op === 'pay.set') { const x = p.payments.find(y => y.id === b.payId); if (!x) return json({ error: 'That payment has gone.' }, 404); x.paid = !!b.paid; }
     else if (b.op === 'pay.remove') p.payments = p.payments.filter(y => y.id !== b.payId);
+    else if (b.op === 'doc.remove') {
+      const x = p.docs.find(y => y.id === b.docId);
+      if (x) { p.docs = p.docs.filter(y => y !== x); await kv.delete(docKey(id, x.id)); }
+    }
     else return json({ error: 'Unknown op' }, 400);
   }
   doc.updated = new Date().toISOString();
