@@ -19,6 +19,10 @@
 .own-form label{margin-top:12px}
 .own-form .foot{display:flex;gap:16px;align-items:center;margin-top:16px}
 .own-pay{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:4px 14px;align-items:center;padding:9px 0;border-bottom:1px solid var(--rule)}
+.own-doc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;padding:9px 0;border-bottom:1px solid var(--rule)}
+.own-doc a{color:var(--text);overflow-wrap:anywhere;text-decoration-color:var(--rule2);text-underline-offset:3px}
+.own-doc small,.own-adddoc small{color:var(--mute);font-size:var(--t2)}.own-doc small{display:block}
+.own-adddoc{display:flex;gap:14px;align-items:center;margin-top:14px}
 .own-addpay{display:grid;grid-template-columns:100px minmax(0,1fr) 150px;gap:8px;margin-top:14px}
 .own-addpay .foot{grid-column:1/-1;display:flex;gap:18px;align-items:center;justify-content:space-between}
 .own-check{display:flex;gap:9px;align-items:center;margin:0;color:var(--text);cursor:pointer}
